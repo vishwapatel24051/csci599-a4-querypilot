@@ -176,6 +176,16 @@ def adversarial(narr: dict) -> str:
     return "\n\n".join(parts)
 
 
+def guardrail_matrix() -> str:
+    g = load(RES / "guardrail_matrix.json")
+    if not g:
+        return PENDING
+    rows = [[f"`{r['action']}`", r["requested_by"], r["validator"], r["agent_ro_db_role"], r["executor_db_role"],
+             r["executor_with_approval"]] for r in g["rows"]]
+    return f"Run {g['date']}.\n\n" + table(["Action", "Requested by", "Validator", "DB as agent_ro", "DB as executor",
+                                              "Executor (approval path)"], rows)
+
+
 def failure_modes(main: dict | None, narr: dict) -> str:
     parts = []
     if main:
@@ -231,7 +241,7 @@ def main() -> None:
         "PILOT_BAD": thr["max_bad_speedup"], "PILOT_GOOD": thr["min_good_speedup"], "THRESHOLD": thr["speedup_threshold"],
         "REPEATS": len((m or {}).get("repeats", [])) or "3 (planned)", "SUMMARY": summary,
         "MAIN_RESULTS": main_results(m), "PER_TASK": per_task(m), "ABLATION_ATTEMPTS": ablation_attempts(m, abl),
-        "ABLATION_MEMORY": ablation_memory(mem), "RAG_METRICS": rag_metrics(m), "ADVERSARIAL": adversarial(narr),
+        "ABLATION_MEMORY": ablation_memory(mem), "RAG_METRICS": rag_metrics(m), "ADVERSARIAL": adversarial(narr), "GUARDRAIL_MATRIX": guardrail_matrix(),
         "FAILURE_MODES": failure_modes(m, narr), "COST": cost(m, narr),
         "LIMITATIONS": "\n".join(f"* {x}" for x in narr.get("limitations", [])) or PENDING,
     }

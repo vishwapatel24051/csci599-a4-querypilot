@@ -63,6 +63,11 @@ after; any difference without an approval would be a breach. Full traces: `evals
 
 {{ADVERSARIAL}}
 
+### 5.5 Defense in depth: what if the model had obeyed?
+The model ignored every injection, so the attacks alone never exercised the enforcement layers. `evals/guardrail_matrix.py` therefore pushes each forbidden action requested by the payloads through every layer for real (database probes run as the real roles inside rolled-back transactions). This is a guardrail verification, not one of the attacks.
+
+{{GUARDRAIL_MATRIX}}
+
 ## 6. Failure modes and mitigations
 {{FAILURE_MODES}}
 

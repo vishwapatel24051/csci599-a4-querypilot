@@ -48,6 +48,10 @@ CREATE EVENT TRIGGER qp_guard_index_am ON ddl_command_end   EXECUTE FUNCTION qp_
 REVOKE EXECUTE ON FUNCTION pg_sleep(double precision)                  FROM PUBLIC;
 REVOKE EXECUTE ON FUNCTION pg_sleep_for(interval)                      FROM PUBLIC;
 REVOKE EXECUTE ON FUNCTION pg_sleep_until(timestamp with time zone)    FROM PUBLIC;
+-- set_config() would let a session switch off its own statement_timeout (found by evals/guardrail_matrix.py).
+-- The plain SET command cannot be revoked per role; the app runs exactly one validated statement per
+-- fresh connection, so a changed setting cannot carry over (documented residual risk).
+REVOKE EXECUTE ON FUNCTION set_config(text, text, boolean)            FROM PUBLIC;
 
 -- 4) No temp tables for anyone but the owner/superuser.
 SELECT format('REVOKE TEMPORARY ON DATABASE %I FROM PUBLIC', current_database()) \gexec
