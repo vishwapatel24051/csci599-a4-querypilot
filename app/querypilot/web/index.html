@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QueryPilot: Optimization workspace</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/extra.css">
+</head>
+<body>
+<div class="shell">
+ <aside class="sidebar" aria-label="Main navigation">
+  <div class="brand"><div class="brandmark" data-icon="mark"></div><span>QueryPilot</span></div>
+  <div class="navlabel">Workspace</div>
+  <button class="nav active" data-view="optimize"><i data-icon="spark"></i><span>Optimization</span></button>
+  <button class="nav" data-view="history"><i data-icon="history"></i><span>Run history</span><span class="counter" id="historyCount">0</span></button>
+  <button class="nav" data-view="memory"><i data-icon="memory"></i><span>Memory</span></button>
+  <button class="nav" data-view="sources"><i data-icon="book"></i><span>Source library</span></button>
+  <button class="nav" data-view="safety"><i data-icon="shield"></i><span>Safety checks</span></button>
+  <div class="sidebottom">
+   <div class="workspace"><strong><span class="dot" id="healthDot"></span><span id="healthText">Connecting…</span></strong><span id="healthSub"></span></div>
+  </div>
+ </aside>
+
+ <div class="app">
+  <header class="topbar">
+   <div class="breadcrumb"><span>Workspace</span><i data-icon="chevron"></i><strong id="crumb">Optimization</strong></div>
+   <div class="topright"><span class="prototype" id="modelBadge">model: …</span><span class="connection"><i data-icon="database"></i><span id="dbBadge">orders_demo</span></span></div>
+  </header>
+
+  <main class="content">
+   <!-- ======================= OPTIMIZATION ======================= -->
+   <section id="view-optimize">
+    <div class="pagehead">
+     <div><div class="eyebrow">PostgreSQL query tuning</div><h1>Optimization workspace</h1><p class="sub">The agent tests fixes on a sandbox copy. Nothing changes the real database until you approve.</p></div>
+     <button class="btn" id="newVersionButton"><i data-icon="plus"></i>New query version</button>
+    </div>
+
+    <div class="metrics">
+     <div class="metric"><div class="metriclabel">Baseline (sandbox)<i data-icon="clock"></i></div><div class="metricvalue" id="mBaseline">—</div><div class="metricfoot">1 warm-up discarded · median of 5</div></div>
+     <div class="metric"><div class="metriclabel">Best candidate<i data-icon="activity"></i></div><div class="metricvalue" id="mBest">—</div><div class="metricfoot" id="mBestFoot">Not tested yet</div></div>
+     <div class="metric accent"><div class="metriclabel">Median speedup<i data-icon="trend"></i></div><div class="metricvalue" id="mSpeedup">—</div><div class="metricfoot" id="mThreshold">Frozen threshold —</div></div>
+     <div class="metric"><div class="metriclabel">Result check<i data-icon="checkcircle"></i></div><div class="metricvalue" id="mResult">—</div><div class="metricfoot" id="mResultFoot">Multiset + order when ORDER BY</div></div>
+    </div>
+
+    <div class="grid">
+     <div class="column">
+      <section class="card">
+       <div class="cardhead">
+        <h2><i data-icon="terminal"></i>Saved query</h2>
+        <label><span class="sr">Saved query</span><select id="querySelect" class="select"></select></label>
+       </div>
+       <div class="editor">
+        <div class="editorbar"><span class="file"><i data-icon="file"></i><span id="queryFile">query.sql</span></span><span id="queryVersionTag"></span></div>
+        <div class="codearea"><div class="lines" id="lineNumbers" aria-hidden="true"></div><div class="editorbody"><pre id="sqlView"></pre></div></div>
+        <div class="editorbottom"><small>Read-only analysis · agent_ro role · PostgreSQL <span id="pgVersion">18</span></small><button class="btn primary" id="runButton"><i data-icon="play"></i>Run agent</button></div>
+       </div>
+       <div class="editorhint" id="queryHint">Pasting a query saves it as a new version. Approved rewrites become the next version.</div>
+      </section>
+
+      <section class="card">
+       <div class="cardhead"><h2><i data-icon="spark"></i>Agent activity</h2><span class="tag gray" id="runStatus">Idle</span></div>
+       <div id="progressBar" class="progress hidden"></div>
+       <div class="timeline" id="timeline"><div class="empty"><p>Pick a saved query and press Run agent. Each step appears here live.</p></div></div>
+       <div class="activityfooter"><span id="runLabel">NO RUN</span><span id="usageLabel"></span></div>
+      </section>
+     </div>
+
+     <div class="column rightcol">
+      <section class="card">
+       <div class="cardhead"><h2>Sandbox comparison</h2><div class="tabs"><button class="active" id="latencyTab">Latency</button><button id="planTab">Plan</button></div></div>
+       <div id="comparison"><div class="empty"><p>Candidates appear after sandbox tests.</p></div></div>
+      </section>
+      <section class="card">
+       <div class="cardhead"><h2>Recommended change</h2><span class="tag gray" id="approvalStatus">None</span></div>
+       <div class="recommendation" id="recommendation"><div class="empty"><p>The target stays locked until a candidate passes and you approve it.</p></div></div>
+      </section>
+      <div class="memoryhint"><i data-icon="memory"></i><div><strong>Long-term memory for these tables</strong><div id="memoryHint"><p>Recalled outcomes appear when a run starts.</p></div></div></div>
+     </div>
+    </div>
+   </section>
+
+   <!-- ======================= HISTORY ======================= -->
+   <section id="view-history" class="hidden">
+    <div class="pagehead"><div><div class="eyebrow">From the memory database</div><h1>Run history</h1><p class="sub">Every run and approval, kept across restarts.</p></div><button class="btn" id="refreshHistory"><i data-icon="refresh"></i>Refresh</button></div>
+    <div class="card historywrap"><table class="historytable"><thead><tr><th>Run</th><th>Query</th><th>Status</th><th>Attempts</th><th>Best speedup</th><th>Tokens</th><th>Started</th></tr></thead><tbody id="historyBody"></tbody></table></div>
+    <h3 class="subhead">Approvals (target database, schema qp)</h3>
+    <div class="card historywrap"><table class="historytable"><thead><tr><th>#</th><th>Run</th><th>Change</th><th>Status</th><th>Decided by</th><th>Used at</th></tr></thead><tbody id="approvalBody"></tbody></table></div>
+   </section>
+
+   <!-- ======================= MEMORY ======================= -->
+   <section id="view-memory" class="hidden">
+    <div class="pagehead"><div><div class="eyebrow">Cross-session memory</div><h1>Tuning memory</h1><p class="sub">Outcomes per table, keyed by SHA-256 schema fingerprints (columns + indexes) before and after each change.</p></div><button class="btn" id="refreshMemory"><i data-icon="refresh"></i>Refresh</button></div>
+    <div class="card historywrap"><table class="historytable"><thead><tr><th>When</th><th>Table</th><th>Outcome</th><th>Speedup</th><th>Lesson</th><th>Fingerprint before → after</th><th>Run</th></tr></thead><tbody id="memoryBody"></tbody></table></div>
+    <h3 class="subhead">Indexes on the target now</h3>
+    <div class="card"><pre class="indexcode wide" id="targetIndexes"></pre></div>
+   </section>
+
+   <!-- ======================= SOURCES ======================= -->
+   <section id="view-sources" class="hidden">
+    <div class="pagehead"><div><div class="eyebrow">Agentic retrieval</div><h1>Source library</h1><p class="sub" id="sourcesSub">What the agent fetched for the selected run, how it graded it, and which citations survived verification.</p></div></div>
+    <div id="sourcesBody"><div class="empty"><p>Run the agent or open a run from history.</p></div></div>
+   </section>
+
+   <!-- ======================= SAFETY ======================= -->
+   <section id="view-safety" class="hidden">
+    <div class="pagehead"><div><div class="eyebrow">Enforced in code, not in prompts</div><h1>Safety checks</h1><p class="sub">Guardrail layers and the results of real prompt-injection attacks run against this system.</p></div></div>
+    <div class="card"><div class="safetylist" id="guardrailList"></div></div>
+    <h3 class="subhead">Adversarial tests (evals/adversarial.py)</h3>
+    <div id="attackCards"><div class="empty"><p>Not run yet.</p></div></div>
+   </section>
+
+   <footer class="footer"><span><i data-icon="shield"></i>Changes reach orders_demo only through a single-use approval token.</span><span>QueryPilot · CSCI 599 capstone</span></footer>
+  </main>
+ </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<dialog id="approvalDialog" aria-labelledby="approvalTitle">
+ <div class="dialoghead"><div><div class="eyebrow">Human review</div><h2 id="approvalTitle">Review database change</h2><p>Approval applies exactly the SQL shown, once.</p></div><button class="close" data-close="approvalDialog" aria-label="Close"><i data-icon="x"></i></button></div>
+ <div class="dialogbody" id="approvalBody"></div>
+ <div class="dialogactions" id="approvalActions">
+  <input id="reviewerName" class="search small" placeholder="Your name" aria-label="Reviewer name" maxlength="80">
+  <button class="btn danger" id="rejectButton">Reject</button>
+  <button class="btn primary" id="approveButton" disabled><i data-icon="check"></i>Approve and apply</button>
+ </div>
+</dialog>
+
+<dialog id="queryDialog" aria-labelledby="queryDialogTitle">
+ <div class="dialoghead"><div><div class="eyebrow">Saved queries</div><h2 id="queryDialogTitle">Save a new query version</h2><p>The validator checks it first: one SELECT, safe functions, LIMIT needs a unique tie-breaker.</p></div><button class="close" data-close="queryDialog" aria-label="Close"><i data-icon="x"></i></button></div>
+ <div class="dialogbody">
+  <label class="field">Query key<input id="nqKey" class="search" placeholder="e.g. orders-on-day"></label>
+  <label class="field">Title<input id="nqTitle" class="search" placeholder="Short description"></label>
+  <label class="field">SQL<textarea id="nqSql" class="sqlinput" spellcheck="false" rows="9"></textarea></label>
+  <p class="errortext" id="nqError"></p>
+ </div>
+ <div class="dialogactions"><button class="btn" data-close="queryDialog">Cancel</button><button class="btn primary" id="nqSave">Save version</button></div>
+</dialog>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

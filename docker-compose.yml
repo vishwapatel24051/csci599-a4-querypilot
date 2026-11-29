@@ -93,12 +93,7 @@ services:
 
   app:
     build: ./app
-    env_file: .env
-    environment:
-      TARGET_DSN_HOST: target
-      SANDBOX_DSN_HOST: sandbox
-      MEMORY_DSN_HOST: memory
-      DB_PORT: "5432"
+    env_file: .env            # secrets stay in .env (gitignored); QP_IN_DOCKER=1 is set in the image
     depends_on:
       target: { condition: service_healthy }
       sandbox: { condition: service_healthy }
@@ -106,7 +101,8 @@ services:
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
-      - ./docs_snapshot:/app/docs_snapshot:ro
+      - ./docs_snapshot:/srv/docs_snapshot:ro     # version-matched PostgreSQL 18 docs snapshot
+      - ./evals/results:/srv/evals/results:ro     # adversarial results shown on the Safety page
     restart: unless-stopped
 
 volumes:

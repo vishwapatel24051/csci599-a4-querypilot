@@ -161,6 +161,20 @@ def _check(row: dict | None, token: str) -> None:
         raise Refused("approval expired")
 
 
+def precheck(approval_id: int, token: str) -> str | None:
+    """Cheap pre-check before resuming a paused graph (no lock, nothing consumed). Returns a refusal
+    reason (and logs it) or None. The executor repeats the full check inside its transaction."""
+    with connect("executor") as conn, conn.cursor(row_factory=dict_row) as cur:
+        cur.execute("SELECT *, expires_at <= now() AS expired FROM qp.approvals WHERE id = %s", (approval_id,))
+        row = cur.fetchone()
+    try:
+        _check(row, token)
+        return None
+    except Refused as e:
+        _log_attempt(approval_id, "refused", str(e))
+        return str(e)
+
+
 def apply(approval_id: int, token: str, reviewer: str) -> Decision:
     reviewer = (reviewer or "").strip()[:80] or "reviewer"
     try:
