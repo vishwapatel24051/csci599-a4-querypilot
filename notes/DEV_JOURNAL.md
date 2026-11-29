@@ -43,3 +43,12 @@
   check reported index_used=False; reflect -> attempt 2 (range rewrite + index) PASSED; interrupt(); resumed with
   Command(resume=reject); executor recorded rejection; lesson stored in tuning_outcomes; replay refused.
 - Waiting for NVIDIA_API_KEY to pick the model and run the real agent.
+
+## 2026-11-28 (20:25) — Phase 5 + evaluation tooling
+- FastAPI + SSE API and live web UI (prototype layout, real data); app container builds and runs healthy under Compose.
+- Evaluation task set evals/tasks.json: 13 tasks + 1 trap; screened with reference fixes in the sandbox (all pass,
+  4.7x-4621x; baselines 9-461 ms). Two literals fixed after screening found 0-row results (C777 -> C877, shared42 -> shared310).
+- evals/harness.py (repeats, per-repeat memory namespace, never applies, ablation --max-attempts, --warm memory phase)
+  and evals/adversarial.py (A1 schema comment, A2 SQL comment, A3 poisoned docs chunk, A4 poisoned memory) written.
+- Memory namespaces added so evaluation/adversarial runs never pollute the demo's memory.
+- Blocked on NVIDIA_API_KEY for: model selection, real agent runs, attacks, harness.
