@@ -69,9 +69,12 @@ def research_prompt(state: dict, fact_ids: list[str]) -> str:
 def grade_prompt(state: dict, new_items: list[dict]) -> str:
     rendered = "\n\n".join(f"[{i['chunk_id']}] {i['title']}\n{i['body'][:700]}" for i in new_items)
     return ("Query:\n" + untrusted("user query", state["sql"]) + "\n\nDiagnosis so far: " +
-            state.get("retrieval", {}).get("diagnosis", "") + "\n\nGrade each newly retrieved item for this task, "
-            "then decide whether the useful items are sufficient to choose and justify a fix. If not, give new "
-            "searches.\n\n" + untrusted("retrieved items", rendered))
+            state.get("retrieval", {}).get("diagnosis", "") + "\n\nGrade each newly retrieved item for this task "
+            "(2 = directly supports the fix you would make, 1 = background, 0 = irrelevant). Mark the evidence "
+            "sufficient only if at least one PostgreSQL documentation item (not a catalog fact) directly supports "
+            "the fix technique. Always return 1-2 next_queries that would find better documentation for that "
+            "technique (they are used only if the evidence is not sufficient).\n\n" +
+            untrusted("retrieved items", rendered))
 
 
 def plan_prompt(state: dict, n: int, max_attempts: int) -> str:

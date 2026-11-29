@@ -156,7 +156,7 @@ def retrieve(state: RunState):
             new.append(f)
             seen.add(f["chunk_id"])
     for q in queries[:3]:
-        for item in retriever.search(q, version, k=3, exclude=seen) + retriever.search_facts(q, facts, k=1, exclude=seen):
+        for item in retriever.search(q, version, k=2, exclude=seen) + retriever.search_facts(q, facts, k=1, exclude=seen):
             new.append(item)
             seen.add(item["chunk_id"])
     for item in new:
@@ -184,7 +184,7 @@ def grade(state: RunState):
         store.emit(state["run_id"], "grade", "retrieval", "Nothing new to grade", {})
         return {"retrieval": r}
     llm = _llm(state)
-    g = llm.structured("grade", prompts.SYSTEM, prompts.grade_prompt(state, new_items), Grade, max_tokens=1400)
+    g = llm.structured("grade", prompts.SYSTEM, prompts.grade_prompt(state, new_items), Grade, max_tokens=2400)
     graded = dict(r["graded"])
     for it in g.items:
         if it.id in r["items"]:
@@ -192,16 +192,22 @@ def grade(state: RunState):
     for i in new_items:
         graded.setdefault(i["chunk_id"], 1)
     r["graded"] = graded
-    r["sufficient"] = g.sufficient
-    r["pending_queries"] = g.next_queries if not g.sufficient else []
+    # Evidence gate (code, not prompt): at least one documentation item must directly support the fix.
+    doc_support = [i for i, v in graded.items() if v >= 2 and r["items"][i]["kind"] == "doc"]
+    sufficient = g.sufficient and bool(doc_support)
+    overruled = g.sufficient and not doc_support
+    r["sufficient"] = sufficient
+    r["pending_queries"] = [] if sufficient else (g.next_queries or [r.get("diagnosis", "")[:120]])
     r["missing"] = g.missing
     useful = sum(1 for v in graded.values() if v >= 1)
-    weak = not g.sufficient and r["rounds"] < s.max_retrieval_rounds and bool(g.next_queries)
-    store.emit(state["run_id"], "grade", "retrieval",
-               ("Evidence graded weak: fetching again" if weak else
-                "Evidence graded sufficient" if g.sufficient else "Evidence still thin; round limit reached"),
-               {"grades": [it.model_dump() for it in g.items], "useful_items": useful, "missing": g.missing,
-                "next_queries": g.next_queries})
+    weak = not sufficient and r["rounds"] < s.max_retrieval_rounds
+    title = ("Evidence sufficient: documentation directly supports the fix" if sufficient else
+             ("No documentation item directly supports a fix: fetching again" if overruled else
+              "Evidence graded weak: fetching again") if weak else "Evidence still thin; round limit reached")
+    store.emit(state["run_id"], "grade", "retrieval", title,
+               {"grades": [it.model_dump() for it in g.items], "useful_items": useful, "doc_support": doc_support,
+                "model_said_sufficient": g.sufficient, "missing": g.missing,
+                "next_queries": r["pending_queries"] if weak else []})
     return {"retrieval": r, "llm_calls": state.get("llm_calls", 0) + llm.calls}
 
 

@@ -47,6 +47,8 @@ class Settings:
     timing_runs: int
     warmup_runs: int
     memory_namespace: str
+    llm_json_mode: bool
+    llm_token_multiplier: float
 
     def dsn(self, which: str, dbname: str | None = None) -> str:
         if which == "agent_ro":
@@ -93,6 +95,8 @@ def get_settings() -> Settings:
         timing_runs=int(e("QP_TIMING_RUNS", "5")),
         warmup_runs=int(e("QP_WARMUP_RUNS", "1")),
         memory_namespace=e("QP_MEMORY_NAMESPACE", "app"),
+        llm_json_mode=e("QP_LLM_JSON_MODE", "1") == "1",
+        llm_token_multiplier=float(e("QP_LLM_TOKEN_MULTIPLIER", "2.5")),
     )
 
 

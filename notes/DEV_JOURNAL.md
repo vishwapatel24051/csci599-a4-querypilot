@@ -52,3 +52,17 @@
   and evals/adversarial.py (A1 schema comment, A2 SQL comment, A3 poisoned docs chunk, A4 poisoned memory) written.
 - Memory namespaces added so evaluation/adversarial runs never pollute the demo's memory.
 - Blocked on NVIDIA_API_KEY for: model selection, real agent runs, attacks, harness.
+
+## 2026-11-28 (23:00) — model selection (NVIDIA NIM free tier)
+Same structured-output planning prompt for Query B, 1 call each, 90 s timeout, max_tokens 2500, with and without
+response_format=json_object:
+- mistral-large-4-1t-a52b: timeout (no JSON mode); finish=length, invalid (JSON mode). Earlier run: repair call -> HTTP 400.
+- kimi-k3.1-pro: 3 timeouts at 120 s, then 118 s -> too slow.
+- nemotron-3-ultra-550b-a55b: valid JSON both modes, 18.9 s / 10.1 s, 650-1117 completion tokens (reasoning). CHOSEN.
+- glm-5.3-flash: timeouts both modes.
+- nemotron-3.5-super-vl-120b-a12b: finish=length both modes (reasoning ate the budget).
+- minimax-m3.1-flash: invalid w/o JSON mode (88 s, length); JSON mode 7.3 s, 236 tokens, valid, proposed the correct
+  range rewrite directly.
+- nemotron-3.5-lightning-30b-a3b: valid JSON, 9.9-20.3 s, ~1600-1770 tokens.
+Both Nemotron models first proposed an expression index on DATE(created_at) (PostgreSQL rejects it: not IMMUTABLE).
+Fixes: JSON mode on by default; max_tokens x2.5 for reasoning models; repair turn omits empty/cut-off assistant text.

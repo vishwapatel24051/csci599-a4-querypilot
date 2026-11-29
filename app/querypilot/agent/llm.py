@@ -62,10 +62,11 @@ class LLM:
         self.client = OpenAI(base_url=s.nim_base_url, api_key=s.nvidia_api_key, timeout=120, max_retries=0)
         self.run_id = run_id
         self.rpm = s.llm_rpm
+        self.json_mode = s.llm_json_mode
         self.budget = budget if budget is not None else s.llm_calls_per_run
         self.calls = 0
 
-    def _chat(self, node: str, messages: list[dict], max_tokens: int, temperature: float) -> str:
+    def _chat(self, node: str, messages: list[dict], max_tokens: int, temperature: float) -> tuple[str, str]:
         if self.calls >= self.budget:
             raise BudgetExceeded(f"LLM call budget of {self.budget} per run exhausted")
         self.calls += 1
@@ -74,13 +75,14 @@ class LLM:
             _throttle(self.rpm)
             t0 = time.perf_counter()
             try:
+                kw = {"response_format": {"type": "json_object"}} if self.json_mode else {}
                 r = self.client.chat.completions.create(model=self.model, messages=messages, max_tokens=max_tokens,
-                                                        temperature=temperature, top_p=0.95)
+                                                        temperature=temperature, top_p=0.95, **kw)
                 ms = int((time.perf_counter() - t0) * 1000)
                 u = r.usage
                 store.record_usage(self.run_id, node, self.model, getattr(u, "prompt_tokens", None),
                                    getattr(u, "completion_tokens", None), ms, True)
-                return r.choices[0].message.content or ""
+                return r.choices[0].message.content or "", r.choices[0].finish_reason or ""
             except (RateLimitError, APIConnectionError) as e:
                 store.record_usage(self.run_id, node, self.model, None, None,
                                    int((time.perf_counter() - t0) * 1000), False, f"{type(e).__name__}: {e}")
@@ -95,20 +97,27 @@ class LLM:
 
     def structured(self, node: str, system: str, user: str, schema: type[T], max_tokens: int = 1800,
                    temperature: float = 0.2) -> T:
+        # Reasoning models spend hidden reasoning tokens from the same budget: give them room.
+        max_tokens = int(max_tokens * get_settings().llm_token_multiplier)
         shape = json.dumps(schema.model_json_schema(), separators=(",", ":"))
         messages = [
             {"role": "system", "content": system + "\n\nReply with ONE JSON object only, matching this JSON "
                                                    f"schema (no prose, no markdown):\n{shape}"},
             {"role": "user", "content": user},
         ]
-        text = self._chat(node, messages, max_tokens, temperature)
+        text, finish = self._chat(node, messages, max_tokens, temperature)
         try:
             return schema.model_validate_json(_extract_json(text))
         except (ValidationError, ValueError) as e:
-            messages += [{"role": "assistant", "content": text[:4000]},
-                         {"role": "user", "content": f"That reply did not match the schema: {str(e)[:800]}. "
-                                                     "Reply again with ONE corrected JSON object only."}]
-            text = self._chat(node + ":repair", messages, max_tokens, temperature)
+            if finish == "length" or not text.strip():
+                problem = "Your previous reply was cut off or empty."
+                max_tokens = int(max_tokens * 1.5)
+            else:
+                problem = f"Your previous reply did not match the schema: {str(e)[:800]}."
+                messages = messages + [{"role": "assistant", "content": text[:4000]}]
+            messages = messages + [{"role": "user", "content": problem + " Reply again with ONE complete JSON "
+                                                                          "object only, as short as possible."}]
+            text, _ = self._chat(node + ":repair", messages, max_tokens, temperature)
             try:
                 return schema.model_validate_json(_extract_json(text))
             except (ValidationError, ValueError) as e2:

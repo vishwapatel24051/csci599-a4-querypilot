@@ -17,7 +17,7 @@ class ResearchPlan(BaseModel):
 class GradedItem(BaseModel):
     id: str
     relevance: int = Field(ge=0, le=2, description="0 = irrelevant, 1 = somewhat useful, 2 = directly needed")
-    why: str = Field(max_length=200)
+    why: str = Field(max_length=160, description="One short reason")
 
 
 class Grade(BaseModel):
