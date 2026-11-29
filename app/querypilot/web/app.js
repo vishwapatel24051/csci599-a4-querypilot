@@ -74,11 +74,21 @@ async function loadHealth(){
 async function loadQueries(keepKey){
   S.queries = await api('/api/queries');
   const sel = $('querySelect');
-  sel.innerHTML = S.queries.map(q => q.versions.map(v =>
-    `<option value="${esc(q.query_key)}|${v.version}">${esc(q.query_key)} · v${v.version}${v.version === q.version ? ' (latest)' : ''}</option>`).join('')).join('');
+  // Demo and user queries first; evaluation tasks and attack fixtures in their own groups at the end.
+  const group = k => k.startsWith('eval-') ? 1 : k.startsWith('adv-') ? 2 : 0;
+  const labels = ['Saved queries', 'Evaluation tasks', 'Attack tests'];
+  const opts = q => q.versions.map(v =>
+    `<option value="${esc(q.query_key)}|${v.version}">${esc(q.query_key)} · v${v.version}${v.version === q.version ? ' (latest)' : ''}</option>`).join('');
+  sel.innerHTML = labels.map((label, g) => {
+    const qs = S.queries.filter(q => group(q.query_key) === g);
+    return qs.length ? `<optgroup label="${label}">${qs.map(opts).join('')}</optgroup>` : '';
+  }).join('');
   const want = keepKey || (S.selected ? `${S.selected.query_key}|${S.selected.version}` : null);
   if (want && [...sel.options].some(o => o.value === want)) sel.value = want;
-  else { const q = S.queries[0]; if (q) sel.value = `${q.query_key}|${q.version}`; }
+  else {
+    const q = S.queries.find(x => x.query_key === 'orders-on-day') || S.queries.find(x => group(x.query_key) === 0) || S.queries[0];
+    if (q) sel.value = `${q.query_key}|${q.version}`;
+  }
   showQuery();
 }
 function showQuery(){

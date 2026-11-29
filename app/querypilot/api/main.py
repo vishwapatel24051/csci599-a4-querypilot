@@ -30,6 +30,15 @@ RESULTS = Path(__file__).resolve().parents[3] / "evals" / "results"
 app = FastAPI(title="QueryPilot", docs_url="/api/docs")
 app.mount("/static", StaticFiles(directory=WEB), name="static")
 
+
+@app.middleware("http")
+async def revalidate_ui(request: Request, call_next):
+    # The page and its scripts are small: make browsers re-check them (ETag) so a rebuilt UI is never served stale.
+    response = await call_next(request)
+    if request.url.path == "/" or request.url.path.startswith("/static/"):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
+
 # ------------------------------------------------------------------ guardrail: API rate limits
 _LIMITS = {"run": (6, 60), "decision": (20, 60), "save": (20, 60)}
 _hits: dict[str, deque] = defaultdict(deque)

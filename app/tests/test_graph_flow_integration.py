@@ -2,19 +2,61 @@
 sandbox, approval service, checkpointer and memory. The stub's first candidate is a real mistake
 (index without the rewrite), so the sandbox genuinely fails it; the second candidate passes.
 The reviewer rejects, so the target is never changed by this test.
+It runs in its own memory namespace and removes everything it wrote, so the scripted run and its
+lesson never appear in the demo's run history or recall.
 """
+import os
 import re
 
+import psycopg
 import pytest
 
 from querypilot.agent import graph as G
 from querypilot.agent import runner
 from querypilot.agent.schemas import Candidate, Grade, GradedItem, Reflection, ResearchPlan
 from querypilot.approval import service
+from querypilot.config import get_settings
+from querypilot.db import connect
 from querypilot.memory import store
 from querypilot.rag import retriever
 
 pytestmark = pytest.mark.integration
+
+TEST_NS = "test-pytest"
+
+
+def _cleanup_namespace() -> None:
+    with connect("memory") as conn:
+        ids = [r[0] for r in conn.execute("SELECT run_id FROM runs WHERE config->>'namespace' = %s", (TEST_NS,))]
+        for sql in ("DELETE FROM run_events WHERE run_id = ANY(%s)", "DELETE FROM llm_usage WHERE run_id = ANY(%s)",
+                    "DELETE FROM checkpoint_writes WHERE thread_id = ANY(%s)",
+                    "DELETE FROM checkpoint_blobs WHERE thread_id = ANY(%s)",
+                    "DELETE FROM checkpoints WHERE thread_id = ANY(%s)", "DELETE FROM runs WHERE run_id = ANY(%s)"):
+            conn.execute(sql, (ids,))
+        conn.execute("DELETE FROM tuning_outcomes WHERE namespace = %s", (TEST_NS,))
+    if ids:
+        s = get_settings()
+        with psycopg.connect(f"host={s.target_host} port={s.target_port} dbname=orders_demo user=qp_admin "
+                             f"password={os.environ['TARGET_ADMIN_PASSWORD']}", autocommit=True) as a:
+            a.execute("DELETE FROM qp.approval_attempts WHERE approval_id IN "
+                      "(SELECT id FROM qp.approvals WHERE run_id = ANY(%s))", (ids,))
+            a.execute("DELETE FROM qp.approvals WHERE run_id = ANY(%s)", (ids,))
+
+
+@pytest.fixture
+def isolated_memory():
+    previous = os.environ.get("QP_MEMORY_NAMESPACE")
+    os.environ["QP_MEMORY_NAMESPACE"] = TEST_NS
+    get_settings.cache_clear()
+    try:
+        yield
+    finally:
+        _cleanup_namespace()
+        if previous is None:
+            os.environ.pop("QP_MEMORY_NAMESPACE", None)
+        else:
+            os.environ["QP_MEMORY_NAMESPACE"] = previous
+        get_settings.cache_clear()
 
 RANGE = ("SELECT id, customer_id, total\nFROM orders\nWHERE created_at >= DATE '2026-03-08' "
          "AND created_at < DATE '2026-03-09'\nORDER BY id")
@@ -33,7 +75,8 @@ class FakeLLM:
         return value(user) if callable(value) else value
 
 
-def test_fail_reflect_pass_interrupt_reject(monkeypatch):
+def test_fail_reflect_pass_interrupt_reject(monkeypatch, isolated_memory):
+    assert get_settings().memory_namespace == TEST_NS
     store.migrate()
     retriever.load_snapshot(18)
     FakeLLM.script = [
