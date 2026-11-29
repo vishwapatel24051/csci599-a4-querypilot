@@ -34,7 +34,7 @@ Original plan: `~/Downloads/QueryPilot working demo implementation plan.pdf`. Pr
 * Laptop must stay awake, lid open, on charger. Previous session ran `caffeinate -i -t 43200`; restart it if needed.
 
 ## 3. Current state (all committed and pushed on `main`)
-Project: `/Users/vishwa/csci599-a4`. Docker Compose project `querypilot`, 4 services up and healthy:
+Project: `/Users/vishwa/Desktop/csci599-a4`. Docker Compose project `querypilot`, 4 services up and healthy:
 `target` (127.0.0.1:55432, db orders_demo), `sandbox` (:55433, orders_template → qp_trial clones), `memory`
 (:55434, qp_memory), `app` (http://127.0.0.1:8000). Host venv: `.venv` (Python 3.12). `.env` has random DB
 passwords from `scripts/make_env.sh`; `NVIDIA_API_KEY` and `NIM_MODEL` are **still empty** (the blocker).
