@@ -148,6 +148,20 @@ class Baseline:
         return self.timing
 
 
+def plan_uses_change(index_names: list[str], plan_nodes: list[dict], has_rewrite: bool) -> tuple[bool, str]:
+    """A speedup only counts if the candidate changed the plan. An index-only candidate whose indexes appear
+    nowhere in the measured plan runs the baseline plan, so any timing difference is cache warmth or noise
+    (seen on a VM with slower disks: same Seq Scan, 2.95x faster only because CREATE INDEX had read the table)."""
+    if has_rewrite:
+        return True, "query rewritten: the plan comes from the new SQL"
+    wanted = {n.lower() for n in index_names}
+    used = sorted({(n.get("index") or "").lower() for n in plan_nodes} & wanted)
+    if used:
+        return True, f"plan uses {', '.join(used)}"
+    return False, (f"the plan did not use {', '.join(sorted(wanted)) or 'any new index'}: it is the baseline plan, "
+                   "so the timing difference is caching/noise, not an effect of the change")
+
+
 def run_trial(baseline: Baseline, index_ddls: list[str], rewrite_sql: str | None,
               catalog: Catalog, threshold: float | None = None) -> TrialResult:
     """Test one candidate (0-2 indexes and/or a rewrite). Caller has validated it; we re-validate."""
@@ -207,6 +221,9 @@ def run_trial(baseline: Baseline, index_ddls: list[str], rewrite_sql: str | None
         "detail": f"median {baseline.timing.median_ms:.2f} ms -> {timing.median_ms:.2f} ms = {res.speedup}x "
                   f"(threshold {threshold}x)",
     }
+    used_ok, used_detail = plan_uses_change([validate_index(d, catalog).info["name"] for d in index_ddls],
+                                            timing.plan_nodes, rewrite_sql is not None)
+    res.checks["plan_uses_change"] = {"ok": used_ok, "detail": used_detail}
     res.passed = all(c["ok"] for c in res.checks.values())
     res.elapsed_s = round(time.perf_counter() - t0, 2)
     return res
