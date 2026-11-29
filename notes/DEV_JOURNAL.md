@@ -1,0 +1,20 @@
+# Development journal (factual log; source material for PROCESS_LOG.md, which the author writes)
+
+## 2026-11-28 — Phase 0: databases
+- Stack fixed: PostgreSQL 18.7 (postgres:18 image), pglast 8.9 (parser = PostgreSQL 18.6 grammar), Python 3.12,
+  LangGraph 1.2.24, langgraph-checkpoint-postgres 3.2.1, psycopg 3.3.9, FastAPI 0.165, openai SDK 3.60 (pointed at NVIDIA NIM).
+- Plan PG16 -> PG18 so validator parser, server and docs snapshot are the same major version.
+- Seed: 200k customers, 10k products, 3,000,365 orders, 6,000,731 order_items; 909 MB; 35 s to seed.
+  Hard cases: 2% NULL customer_id, ~1% duplicate emails, 35% NULL referred_by, 25 orders of customer 4821 sharing one
+  created_at, 40 orders at midnight/DST boundaries around 2026-03-08 (US DST start).
+- Timings with parallel workers on (10 CPUs): Query A 122 ms, Query B 132-155 ms. Set max_parallel_workers_per_gather=0:
+  Query A ~150 ms, Query B ~370 ms (serial).
+- Guardrail checks (manual, psql):
+  - agent_ro: CREATE INDEX -> "read-only transaction"; after SET default_transaction_read_only=off -> "must be owner";
+    pg_sleep -> permission denied; qp.approvals -> permission denied for schema; temp table -> denied.
+  - executor: DROP INDEX / ALTER TABLE / CREATE TABLE -> blocked by qp_guard_ddl event trigger;
+    SET session_replication_role -> denied; hash index and CONCURRENTLY -> blocked pre-build; btree in txn -> allowed.
+- Bugs found while testing: (1) CREATE INDEX needs CREATE on the schema, so executor keeps it (event trigger blocks other
+  DDL). (2) Guard reading the role name from a custom GUC was bypassable (session can SET it) -> hard-coded names.
+  (3) Non-btree check only at ddl_command_end let a hash index build for >2 min before failing -> added pre-build check.
+- Sandbox clone from template: FILE_COPY 1.2-2.0 s, WAL_LOG 3.6 s -> use FILE_COPY.

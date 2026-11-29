@@ -1,0 +1,115 @@
+# QueryPilot: local Docker Compose deployment (alternative topology, see README "Deployment").
+# Four services, each Postgres on its own named volume. Nothing is published beyond 127.0.0.1.
+#   docker compose up -d --build      # start (first start seeds ~3M orders twice; takes a few minutes)
+#   docker compose down               # stop; volumes (memory, approvals, target, template) are kept
+#   NEVER `docker compose down -v` unless you want to wipe all state.
+name: querypilot
+
+x-pg-tuning: &pg-tuning
+  - postgres
+  - -c
+  - shared_buffers=512MB
+  - -c
+  - effective_cache_size=2GB
+  - -c
+  - work_mem=16MB
+  - -c
+  - maintenance_work_mem=256MB
+  - -c
+  - max_wal_size=4GB
+  - -c
+  - jit=off                      # JIT compile time adds timing noise to benchmarks
+  - -c
+  - max_parallel_workers_per_gather=0   # serial plans: stable timings, closer to a busy shared server
+  - -c
+  - random_page_cost=1.1
+  - -c
+  - timezone=America/Los_Angeles
+
+services:
+  target:
+    image: postgres:18
+    command: *pg-tuning
+    environment:
+      POSTGRES_DB: orders_demo
+      POSTGRES_USER: qp_admin
+      POSTGRES_PASSWORD: ${TARGET_ADMIN_PASSWORD:?run scripts/make_env.sh}
+      AGENT_RO_PASSWORD: ${AGENT_RO_PASSWORD:?}
+      EXECUTOR_PASSWORD: ${EXECUTOR_PASSWORD:?}
+    volumes:
+      - target_data:/var/lib/postgresql
+      - ./db/target/10_init.sh:/docker-entrypoint-initdb.d/10_init.sh:ro
+      - ./db/target:/qp/target:ro
+      - ./db/seed:/qp/seed:ro
+    ports:
+      - "127.0.0.1:55432:5432"
+    shm_size: 1gb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qp_admin -d orders_demo"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 600s
+
+  sandbox:
+    image: postgres:18
+    command: *pg-tuning
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: sbx_admin
+      POSTGRES_PASSWORD: ${SANDBOX_ADMIN_PASSWORD:?}
+      SANDBOX_RUNNER_PASSWORD: ${SANDBOX_RUNNER_PASSWORD:?}
+    volumes:
+      - sandbox_data:/var/lib/postgresql
+      - ./db/sandbox/10_init.sh:/docker-entrypoint-initdb.d/10_init.sh:ro
+      - ./db/seed:/qp/seed:ro
+    ports:
+      - "127.0.0.1:55433:5432"
+    shm_size: 1gb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sbx_admin -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 600s
+
+  memory:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: qp_memory
+      POSTGRES_USER: mem_admin
+      POSTGRES_PASSWORD: ${MEMORY_ADMIN_PASSWORD:?}
+      MEMORY_APP_PASSWORD: ${MEMORY_APP_PASSWORD:?}
+    volumes:
+      - memory_data:/var/lib/postgresql
+      - ./db/memory/10_init.sh:/docker-entrypoint-initdb.d/10_init.sh:ro
+    ports:
+      - "127.0.0.1:55434:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mem_admin -d qp_memory"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  app:
+    build: ./app
+    env_file: .env
+    environment:
+      TARGET_DSN_HOST: target
+      SANDBOX_DSN_HOST: sandbox
+      MEMORY_DSN_HOST: memory
+      DB_PORT: "5432"
+    depends_on:
+      target: { condition: service_healthy }
+      sandbox: { condition: service_healthy }
+      memory: { condition: service_healthy }
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./docs_snapshot:/app/docs_snapshot:ro
+    restart: unless-stopped
+
+volumes:
+  target_data:
+  sandbox_data:
+  memory_data:

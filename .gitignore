@@ -1,0 +1,17 @@
+# secrets
+.env
+*.pem
+*.key
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# local artifacts
+.DS_Store
+evals/results/tmp/
+docs/video/
