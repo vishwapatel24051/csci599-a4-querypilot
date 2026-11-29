@@ -1,6 +1,6 @@
 # Session handoff: CSCI 599 Assignment 4 capstone ("QueryPilot")
 
-Written 2026-11-28 ~20:40 PT, updated 2026-11-29 ~04:00 PT, by the previous Claude Code session, for the next one. Read this whole file first,
+Written 2026-11-28 ~20:40 PT, updated 2026-11-29 ~04:00 PT and ~15:20 PT, by the previous Claude Code session, for the next one. Read this whole file first,
 then `notes/DEV_JOURNAL.md` (factual build log with measured numbers), then `README.md`.
 
 ## 1. The assignment (what is graded)
@@ -75,18 +75,42 @@ Done, committed and pushed:
   session scratchpad). Not visually previewed in the unattended run: check slides 14–16 (results, ablations, cost).
 * README results table + Capability-to-Code Map regenerated; pytest 61 passed.
 
+### 2026-11-29 afternoon (user-approved: GCE deployment + lighter-model ablation)
+* Fixes: UI opens on `orders-on-day`, test queries grouped; UI files `Cache-Control: no-cache`. The graph-flow
+  integration test used to write a scripted run + lesson into the DEMO namespace (the "03:31 run" was that stub, not
+  a real model failure); it now uses namespace `test-pytest` and deletes what it wrote.
+* Query B cold, real model: first attempt passed 5/5 → it cannot show self-correction on camera. New seed query
+  `customers-email-prefix` (LIKE 'shared31%', en_US.utf8 collation: plain B-tree unusable, needs text_pattern_ops):
+  attempt 1 failed in 3 of 4 cold real runs (2/3 laptop, 1/1 cloud) and recovered (150-212x laptop, 86.95x cloud).
+* New sandbox check `plan_uses_change`: index-only candidates fail unless one of their indexes appears in the
+  measured plan (on the VM an unused index "passed" at 2.95x from cache warmth). Re-checked all 102 stored passing
+  results: all still pass, reported numbers unchanged.
+* Health checks use `pg_isready -h 127.0.0.1` (fresh volumes: app started before the seed finished). Checkpointer
+  pool `check=ConnectionPool.check_connection` (dead connections after a memory-DB restart → AdminShutdown).
+* **GCE deployment** (approved; budget: education credit, user wants no extra charges): project `csci599-a4-618547`
+  (id also in gitignored `deploy/gce/project.local`), billing "Billing Account for Education", VM `qp-vm`
+  e2-standard-2 us-central1-a, 30 GB pd-balanced, Shielded, OS Login, `--max-run-duration=12h` STOP; VPC `qp-net`,
+  only inbound rule SSH from 35.235.240.0/20 (default network deleted); logs → Cloud Logging (gcplogs); budget alert
+  $20 (25/50/90/100%). Scripts in `deploy/gce/` (create, push, tunnel → 127.0.0.1:8080, vm start/stop/status/
+  reset-demo, delete). Cloud smoke 13/13. **Keep the VM stopped when idle** (`deploy/gce/vm.sh stop`). Est. ~$12.80/
+  week if running 24/7, ~$0.70/week stopped. Delete the project after grading (`deploy/gce/delete.sh --yes`).
+* Lighter-model ablation running since 14:56 (approved): `NIM_MODEL=nvidia/nemotron-3.5-lightning-30b-a3b`,
+  labels `lightning-main` / `lightning-1attempt`, 3 repeats, results in `evals/results/harness_extra/` (kept out of
+  the main report's numbers), logs in `evals/results/logs/`. ~2.8 min/task → done ~18:45-19:00 PT. Then: add an
+  "extra model" section to `scripts/make_report.py`, regenerate the report, reset the laptop demo.
+
 Open (needs the user):
-1. **Optional, needs explicit approval (model choice rule):** a disclosed extra ablation with a lighter free NIM
-   model (`nvidia/nemotron-3.5-lightning-30b-a3b`, which proposed the non-IMMUTABLE DATE() index first in the
-   bake-off) to measure self-correction's effect size: `--max-attempts 3` vs `1`, ~1.5–2 h, $0. Main results stay
-   on nemotron-3-ultra. Do NOT run without the user's "yes".
-2. Before recording: `scripts/reset_demo.sh --yes`; the user records the video with `docs/DEMO_SCRIPT.md`.
-   Self-correction must be real: Query B often triggers the DATE() idea; record several takes, never script a failure.
-3. The user writes `PROCESS_LOG.md` (200–300 words, own words). Do not write it.
-4. Export the deck (Slides › download .pptx/PDF) for submission; rotate the NVIDIA key after Dec 7.
+1. Video: `docs/DEMO_SCRIPT.md` now records on the cloud VM and uses `customers-email-prefix` for self-correction.
+2. The user writes `PROCESS_LOG.md` (200–300 words, own words). Do not write it.
+3. Final pass (user said slides + report come last): report cost section (cloud cost/week), deployment, lighter-model
+   results, new check; slides (deployment, cost, f-selfcorrect, f-memory "seen in practice" sentence is unverified
+   → replace with the memory-ablation evidence); check slides 14–16 visually. Export the deck.
+4. After Dec 7: delete the GCP project, rotate the NVIDIA key.
 
 ## 5. Gotchas
 * Never `docker compose down -v` (wipes volumes).
+* Do not run integration tests or `reset_demo.sh` while a harness is running (they share the sandbox trial DB / approvals).
+* `deploy/gce/common.sh` is bash-only: run the scripts, do not `source` them from zsh.
 * The harness never approves (rejects every approval) so the target schema is constant; approvals in demo DO change
   the target → use `scripts/reset_demo.sh --yes` before recording.
 * After an approved index, `sandbox.sync_template()` replays target indexes into the template (template must have no

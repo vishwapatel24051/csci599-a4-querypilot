@@ -77,3 +77,19 @@ Fixes: JSON mode on by default; max_tokens x2.5 for reasoning models; repair tur
   "functions in index expression must be marked IMMUTABLE"; reflect explained the time-zone dependence; attempt 2 =
   date_range rewrite + (created_at) INCLUDE (total) → 641.81×. Exported with scripts/export_recoveries.py.
 - Slowest run 515.8 s, 503 s of it in 7 LLM calls (free-tier latency).
+
+## 2026-11-29 (14:00–15:20) — smoke tests, fixes, GCE deployment
+- Web smoke test through the HTTP API (what the browser calls), Query B: 13/13 (approve → index applied, v2 saved,
+  replay refused). UI opened on an attack fixture → grouped dropdown, default orders-on-day, no-cache headers.
+- Found: test_graph_flow_integration wrote a stub run + lesson into the demo namespace; real runs recalled it. Now
+  isolated (namespace test-pytest) and cleaned up.
+- Query B cold with the real model: attempt 1 passed 5/5 (105-332x). New seed query customers-email-prefix:
+  plain B-tree on email 0.93x / 1.08x (planner cannot use it for LIKE under en_US.utf8), text_pattern_ops 0.21 ms;
+  attempt 1 failed 2/3 cold real runs on the laptop and recovered (212x, 150.5x).
+- GCE: e2-standard-2 VM, IAP-only SSH, logs to Cloud Logging. First deploy: app started before the seed finished
+  (pg_isready over the unix socket passes during init) → TCP health checks. Redeploy: AdminShutdown from dead pooled
+  checkpointer connections → pool check_connection; verified by restarting the memory DB, then 13/13.
+- On the VM a plain email index "passed" at 2.95x with an identical Seq Scan (baseline samples 107/59/48/58/45 ms on a
+  cold clone vs ~20 ms after CREATE INDEX warmed the cache) → new sandbox check plan_uses_change. All 102 stored
+  passing harness results still pass it. Cloud run after the fix: attempt 1 failed (speedup, plan_uses_change),
+  reflect named the collation, 2 more retrieval rounds, attempt 2 text_pattern_ops 86.95x, approved, replay refused.

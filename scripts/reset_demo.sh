@@ -20,7 +20,9 @@ UPDATE qp.saved_queries SET approval_id = NULL;
 DELETE FROM qp.approval_attempts;
 DELETE FROM qp.approvals;
 COMMENT ON TABLE orders IS NULL;
+COMMENT ON TABLE customers IS NULL;
 ANALYZE orders;
+ANALYZE customers;
 EOSQL
 
 docker compose exec -T sandbox psql -v ON_ERROR_STOP=1 -U sbx_admin -d orders_template -q <<'EOSQL'

@@ -133,10 +133,11 @@ def build() -> str:
          "<br>`evals/results/harness/*.json`, `scripts/export_recoveries.py`, `scripts/make_report.py` → `docs/EVALUATION_REPORT.md`",
          "`run_task`, `summarize`", "Success rate, speedup, attempts, refetch rate, tokens and latency per task; 3 repeats; "
          "ablations (1 attempt; warm memory). Report numbers are generated from the result files."),
-        ("Deployment / Persistence", "Docker Compose (local) + Postgres named volumes",
-         "`docker-compose.yml`, `app/Dockerfile`, `db/*/10_init.sh`, " +
+        ("Deployment / Persistence", "Docker Compose (laptop and Google Compute Engine VM) + Postgres named volumes",
+         "`docker-compose.yml`, `app/Dockerfile`, `db/*/10_init.sh`, `deploy/gce/` (`create.sh`, `push.sh`, "
+         "`tunnel.sh`, `vm.sh`, `compose.gce.yml`), " +
          ref(f"{PKG}/agent/runner.py", ("graph()", py_range(f"{PKG}/agent/runner.py", "graph"))),
-         "`PostgresSaver`, `store`", "target/sandbox/memory each on a named volume; state survives restarts and app redeploys."),
+         "`PostgresSaver`, `store`", "target/sandbox/memory each on a named volume; state survives restarts, app redeploys and VM stop/start. Cloud: IAP-only access, logs in Cloud Logging."),
     ]
     out = ["| Category | Claimed Feature / Guardrail / Eval | Source File(s) & Line Numbers | Key Class / Function | Notes / Scope |",
            "|---|---|---|---|---|"]
