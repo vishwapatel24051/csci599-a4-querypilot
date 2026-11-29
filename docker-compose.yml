@@ -29,6 +29,7 @@ x-pg-tuning: &pg-tuning
 services:
   target:
     image: postgres:18
+    restart: unless-stopped        # come back after a reboot / VM start (data is on the volume)
     command: *pg-tuning
     environment:
       POSTGRES_DB: orders_demo
@@ -53,6 +54,7 @@ services:
 
   sandbox:
     image: postgres:18
+    restart: unless-stopped        # come back after a reboot / VM start (data is on the volume)
     command: *pg-tuning
     environment:
       POSTGRES_DB: postgres
@@ -75,6 +77,7 @@ services:
 
   memory:
     image: postgres:18
+    restart: unless-stopped        # come back after a reboot / VM start (data is on the volume)
     environment:
       POSTGRES_DB: qp_memory
       POSTGRES_USER: mem_admin
