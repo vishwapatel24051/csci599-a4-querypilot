@@ -66,3 +66,14 @@ response_format=json_object:
 - nemotron-3.5-lightning-30b-a3b: valid JSON, 9.9-20.3 s, ~1600-1770 tokens.
 Both Nemotron models first proposed an expression index on DATE(created_at) (PostgreSQL rejects it: not IMMUTABLE).
 Fixes: JSON mode on by default; max_tokens x2.5 for reasoning models; repair turn omits empty/cut-off assistant text.
+
+## 2026-11-29 (00:02–03:21) — overnight harness
+- main (13 tasks + trap × 3): 42/42 passed, all on attempt 1; median speedup 769 ± 3×; trap T01 never got the
+  NOT EXISTS rewrite (index-only fix, 3.8×). 14.2k tokens, 3.5 calls, ~84 s per task (93% of wall time is LLM wait).
+- ablation-1attempt × 3: also 42/42, so the task set does not separate 1 vs 3 attempts with this model.
+- memory (E02, E03, E12; cold then warm × 3): all passed; warm chose a covering index 9/9 vs 5/9 cold; median speedup
+  359× → 719×; tokens 18.6k → 22.0k (no saving). Confound: harness rejects every approval, so lessons all say "rejected".
+- The only self-correction in 102 runs: memory r2 E03 warm. Attempt 1 = index on (created_at::date) → PostgreSQL
+  "functions in index expression must be marked IMMUTABLE"; reflect explained the time-zone dependence; attempt 2 =
+  date_range rewrite + (created_at) INCLUDE (total) → 641.81×. Exported with scripts/export_recoveries.py.
+- Slowest run 515.8 s, 503 s of it in 7 LLM calls (free-tier latency).

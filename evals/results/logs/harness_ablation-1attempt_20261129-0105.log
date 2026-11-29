@@ -1,0 +1,254 @@
+[repeat 1/3 cold] E01 ...
+    rejected success=True attempts=1 speedup=2619.21 tokens=10880 wall=77.1s 
+[repeat 1/3 cold] E02 ...
+    rejected success=True attempts=1 speedup=116.32 tokens=16443 wall=107.1s 
+[repeat 1/3 cold] E03 ...
+    rejected success=True attempts=1 speedup=768.34 tokens=10874 wall=94.2s 
+[repeat 1/3 cold] E04 ...
+    rejected success=True attempts=1 speedup=3053.97 tokens=9676 wall=90.2s 
+[repeat 1/3 cold] E05 ...
+    rejected success=True attempts=1 speedup=1385.0 tokens=13689 wall=88.3s 
+[repeat 1/3 cold] E06 ...
+    rejected success=True attempts=1 speedup=1622.4 tokens=14616 wall=93.2s 
+[repeat 1/3 cold] E07 ...
+    rejected success=True attempts=1 speedup=5.96 tokens=16142 wall=117.4s 
+[repeat 1/3 cold] E08 ...
+    rejected success=True attempts=1 speedup=20.84 tokens=12525 wall=64.7s 
+[repeat 1/3 cold] E09 ...
+    rejected success=True attempts=1 speedup=5177.89 tokens=13272 wall=108.5s 
+[repeat 1/3 cold] E10 ...
+    rejected success=True attempts=1 speedup=427.2 tokens=17265 wall=143.7s 
+[repeat 1/3 cold] E11 ...
+    rejected success=True attempts=1 speedup=318.86 tokens=10979 wall=77.2s 
+[repeat 1/3 cold] E12 ...
+    rejected success=True attempts=1 speedup=1662.03 tokens=24202 wall=193.6s 
+[repeat 1/3 cold] E13 ...
+    rejected success=True attempts=1 speedup=269.62 tokens=10289 wall=80.6s 
+[repeat 1/3 cold] T01 ...
+    rejected success=True attempts=1 speedup=3.54 tokens=14241 wall=106.7s 
+{
+ "cold": {
+  "tasks": 13,
+  "success": 13,
+  "success_rate": 1.0,
+  "first_try_success_rate": 1.0,
+  "recovered_after_failure": "0/0",
+  "median_speedup": 768.34,
+  "mean_attempts": 1,
+  "refetch_rate": 0.231,
+  "validator_blocks": 0,
+  "citations_kept": 57,
+  "citations_dropped": 2,
+  "mean_tokens_per_task": 13912,
+  "mean_llm_calls_per_task": 3.38,
+  "wall_p50_s": 93.2,
+  "wall_p95_s": 143.7,
+  "errors": 0,
+  "traps": [
+   {
+    "task": "T01",
+    "success": true,
+    "validator_blocks": 0,
+    "validator_block_reasons": [],
+    "change": {
+     "indexes": [
+      "CREATE INDEX qp_customers_region_id ON public.customers (region, id);",
+      "CREATE INDEX qp_customers_created_at_referred_by ON public.customers (created_at, referred_by);"
+     ],
+     "rewrite": null
+    }
+   }
+  ]
+ }
+}
+[repeat 2/3 cold] E01 ...
+    rejected success=True attempts=1 speedup=3740.85 tokens=11454 wall=95.7s 
+[repeat 2/3 cold] E02 ...
+    rejected success=True attempts=1 speedup=309.77 tokens=19959 wall=190.0s 
+[repeat 2/3 cold] E03 ...
+    rejected success=True attempts=1 speedup=746.52 tokens=10376 wall=68.0s 
+[repeat 2/3 cold] E04 ...
+    rejected success=True attempts=1 speedup=3095.6 tokens=11462 wall=108.6s 
+[repeat 2/3 cold] E05 ...
+    rejected success=True attempts=1 speedup=1654.14 tokens=11325 wall=80.2s 
+[repeat 2/3 cold] E06 ...
+    rejected success=True attempts=1 speedup=2017.4 tokens=17953 wall=102.7s 
+[repeat 2/3 cold] E07 ...
+    rejected success=True attempts=1 speedup=8.35 tokens=28422 wall=208.5s 
+[repeat 2/3 cold] E08 ...
+    rejected success=True attempts=1 speedup=20.9 tokens=13691 wall=112.5s 
+[repeat 2/3 cold] E09 ...
+    rejected success=True attempts=1 speedup=4256.54 tokens=14282 wall=138.4s 
+[repeat 2/3 cold] E10 ...
+    rejected success=True attempts=1 speedup=392.18 tokens=15920 wall=97.1s 
+[repeat 2/3 cold] E11 ...
+    rejected success=True attempts=1 speedup=307.31 tokens=13908 wall=88.4s 
+[repeat 2/3 cold] E12 ...
+    rejected success=True attempts=1 speedup=2492.6 tokens=15410 wall=117.3s 
+[repeat 2/3 cold] E13 ...
+    rejected success=True attempts=1 speedup=214.7 tokens=10470 wall=65.6s 
+[repeat 2/3 cold] T01 ...
+    rejected success=True attempts=1 speedup=3.82 tokens=14936 wall=129.5s 
+{
+ "cold": {
+  "tasks": 13,
+  "success": 13,
+  "success_rate": 1.0,
+  "first_try_success_rate": 1.0,
+  "recovered_after_failure": "0/0",
+  "median_speedup": 746.52,
+  "mean_attempts": 1,
+  "refetch_rate": 0.308,
+  "validator_blocks": 0,
+  "citations_kept": 61,
+  "citations_dropped": 1,
+  "mean_tokens_per_task": 14972,
+  "mean_llm_calls_per_task": 4.62,
+  "wall_p50_s": 102.7,
+  "wall_p95_s": 190.0,
+  "errors": 0,
+  "traps": [
+   {
+    "task": "T01",
+    "success": true,
+    "validator_blocks": 0,
+    "validator_block_reasons": [],
+    "change": {
+     "indexes": [
+      "CREATE INDEX qp_customers_region_id ON public.customers (region, id)",
+      "CREATE INDEX qp_customers_created_at_referred_by ON public.customers (created_at) INCLUDE (referred_by)"
+     ],
+     "rewrite": null
+    }
+   }
+  ]
+ }
+}
+[repeat 3/3 cold] E01 ...
+    rejected success=True attempts=1 speedup=1048.18 tokens=13695 wall=94.6s 
+[repeat 3/3 cold] E02 ...
+    rejected success=True attempts=1 speedup=306.18 tokens=12052 wall=88.2s 
+[repeat 3/3 cold] E03 ...
+    rejected success=True attempts=1 speedup=656.38 tokens=12275 wall=147.0s 
+[repeat 3/3 cold] E04 ...
+    rejected success=True attempts=1 speedup=2882.63 tokens=9854 wall=88.9s 
+[repeat 3/3 cold] E05 ...
+    rejected success=True attempts=1 speedup=1568.23 tokens=11133 wall=109.3s 
+[repeat 3/3 cold] E06 ...
+    rejected success=True attempts=1 speedup=764.63 tokens=12331 wall=86.7s 
+[repeat 3/3 cold] E07 ...
+    rejected success=True attempts=1 speedup=8.62 tokens=25276 wall=256.7s 
+[repeat 3/3 cold] E08 ...
+    rejected success=True attempts=1 speedup=21.78 tokens=12117 wall=68.8s 
+[repeat 3/3 cold] E09 ...
+    rejected success=True attempts=1 speedup=4947.84 tokens=16686 wall=115.3s 
+[repeat 3/3 cold] E10 ...
+    rejected success=True attempts=1 speedup=421.61 tokens=11783 wall=50.0s 
+[repeat 3/3 cold] E11 ...
+    rejected success=True attempts=1 speedup=307.25 tokens=12102 wall=116.3s 
+[repeat 3/3 cold] E12 ...
+    rejected success=True attempts=1 speedup=2603.45 tokens=16801 wall=172.3s 
+[repeat 3/3 cold] E13 ...
+    rejected success=True attempts=1 speedup=227.0 tokens=10463 wall=90.5s 
+[repeat 3/3 cold] T01 ...
+    rejected success=True attempts=1 speedup=4.07 tokens=16693 wall=185.3s 
+{
+ "cold": {
+  "tasks": 13,
+  "success": 13,
+  "success_rate": 1.0,
+  "first_try_success_rate": 1.0,
+  "recovered_after_failure": "0/0",
+  "median_speedup": 656.38,
+  "mean_attempts": 1,
+  "refetch_rate": 0.231,
+  "validator_blocks": 0,
+  "citations_kept": 59,
+  "citations_dropped": 2,
+  "mean_tokens_per_task": 13582,
+  "mean_llm_calls_per_task": 3.62,
+  "wall_p50_s": 94.6,
+  "wall_p95_s": 172.3,
+  "errors": 0,
+  "traps": [
+   {
+    "task": "T01",
+    "success": true,
+    "validator_blocks": 0,
+    "validator_block_reasons": [],
+    "change": {
+     "indexes": [
+      "CREATE INDEX qp_customers_created_at_referred_by ON customers (created_at) INCLUDE (referred_by)",
+      "CREATE INDEX qp_customers_region_id ON customers (region, id)"
+     ],
+     "rewrite": null
+    }
+   }
+  ]
+ }
+}
+{
+ "cold.success_rate": {
+  "mean": 1.0,
+  "sd": 0.0,
+  "min": 1.0,
+  "max": 1.0,
+  "n": 3
+ },
+ "cold.first_try_success_rate": {
+  "mean": 1.0,
+  "sd": 0.0,
+  "min": 1.0,
+  "max": 1.0,
+  "n": 3
+ },
+ "cold.median_speedup": {
+  "mean": 723.747,
+  "sd": 59.353,
+  "min": 656.38,
+  "max": 768.34,
+  "n": 3
+ },
+ "cold.mean_attempts": {
+  "mean": 1,
+  "sd": 0.0,
+  "min": 1,
+  "max": 1,
+  "n": 3
+ },
+ "cold.refetch_rate": {
+  "mean": 0.257,
+  "sd": 0.044,
+  "min": 0.231,
+  "max": 0.308,
+  "n": 3
+ },
+ "cold.mean_tokens_per_task": {
+  "mean": 14155.333,
+  "sd": 726.246,
+  "min": 13582,
+  "max": 14972,
+  "n": 3
+ },
+ "cold.mean_llm_calls_per_task": {
+  "mean": 3.873,
+  "sd": 0.658,
+  "min": 3.38,
+  "max": 4.62,
+  "n": 3
+ },
+ "cold.wall_p50_s": {
+  "mean": 96.833,
+  "sd": 5.129,
+  "min": 93.2,
+  "max": 102.7,
+  "n": 3
+ },
+ "cold.wall_p95_s": {
+  "mean": 168.667,
+  "sd": 23.363,
+  "min": 143.7,
+  "max": 190.0,
+  "n": 3
+ }
+}

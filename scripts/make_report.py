@@ -2,6 +2,7 @@
 
 Inputs: app/config/threshold.json, evals/tasks.json, evals/results/task_screen.json,
         evals/results/harness/<label>_*.json (latest per label: main, ablation-1attempt, memory),
+        evals/results/self_correction_traces.json (scripts/export_recoveries.py),
         evals/results/adversarial_summary.json + evals/results/adversarial/*.json,
         docs/report_narrative.json (written analysis: failure modes, mitigations, limitations).
 Usage: .venv/bin/python scripts/make_report.py
@@ -110,18 +111,50 @@ def per_task(rep: dict | None) -> str:
     return table(["Task", "Passed", "Median speedup ×", "Attempts per repeat", "Failed checks seen", "Most common passing change"], rows)
 
 
-def ablation_attempts(main: dict | None, abl: dict | None) -> str:
+def all_rows() -> list[dict]:
+    rows = []
+    for f in sorted((RES / "harness").glob("*.json")) if (RES / "harness").exists() else []:
+        rep = load(f)
+        for r in rep["repeats"]:
+            for x in r["rows"]:
+                rows.append({**x, "_label": rep["label"], "_repeat": r["repeat"]})
+    return rows
+
+
+def ablation_attempts(main: dict | None, abl: dict | None, narr: dict) -> str:
     if not main or not abl:
         return PENDING
     a, b = main["aggregate"], abl["aggregate"]
-    return table(["Configuration", "Success rate (mean ± SD)", "Median speedup", "Tokens / task"], [
-        ["max 3 attempts (self-correction on)", ms(a, "cold.success_rate", True), ms(a, "cold.median_speedup"),
-         ms(a, "cold.mean_tokens_per_task")],
-        ["max 1 attempt (no self-correction)", ms(b, "cold.success_rate", True), ms(b, "cold.median_speedup"),
-         ms(b, "cold.mean_tokens_per_task")]])
+    parts = [table(["Configuration", "Success rate (mean ± SD)", "First-try success", "Median speedup", "Tokens / task"], [
+        ["max 3 attempts (self-correction on)", ms(a, "cold.success_rate", True), ms(a, "cold.first_try_success_rate", True),
+         ms(a, "cold.median_speedup"), ms(a, "cold.mean_tokens_per_task")],
+        ["max 1 attempt (no self-correction)", ms(b, "cold.success_rate", True), ms(b, "cold.first_try_success_rate", True),
+         ms(b, "cold.median_speedup"), ms(b, "cold.mean_tokens_per_task")]])]
+    tr = load(RES / "self_correction_traces.json")
+    if tr:
+        parts.append(f"**Self-correction across every harness run** (main, ablation and memory files, {tr['harness_runs_scanned']} "
+                     f"agent runs): {tr['runs_with_more_than_one_attempt']} run(s) needed more than one attempt; "
+                     f"{sum(1 for x in tr['runs'] if x['success'])} of them recovered and passed.")
+        for x in tr["runs"]:
+            ev = "\n".join(f"{e['seq']:>3} [{e['node']}] {e['kind']}: {e['title'][:150]}" for e in x["events"])
+            fail = next((e for e in x["events"] if e["kind"] == "fail"), None)
+            refl = next((e for e in x["events"] if e["node"] == "reflect"), None)
+            err = (fail or {}).get("detail", {}).get("checks", {}).get("executes", {}).get("detail")
+            parts.append(f"Run `{x['run_id']}` ({x['label']} repeat {x['repeat']}, task {x['task']}, {x['phase']} phase): "
+                         f"failed checks {x['failed_checks']}, passed on attempt {x['attempts']} at {fmt(x['speedup'])}×."
+                         + (f" Database error on attempt 1: `{err}`." if err else "")
+                         + (f" Lesson written by the reflect node: \"{refl['detail'].get('lesson')}\"" if refl else "")
+                         + f"\n\n```text\n{ev}\n```")
+    if narr.get("ablation_attempts_note"):
+        parts.append(narr["ablation_attempts_note"])
+    return "\n\n".join(parts)
 
 
-def ablation_memory(mem: dict | None) -> str:
+def _is_covering(x: dict) -> bool:
+    return any("INCLUDE" in i.upper() for i in (x.get("change") or {}).get("indexes", []))
+
+
+def ablation_memory(mem: dict | None, narr: dict) -> str:
     if not mem:
         return PENDING
     rows = []
@@ -129,12 +162,34 @@ def ablation_memory(mem: dict | None) -> str:
         for ph in ("cold", "warm"):
             rs = [x for x in r["rows"] if x["phase"] == ph]
             rows.append([r["repeat"], ph, f"{sum(1 for x in rs if x.get('success'))}/{len(rs)}",
-                         round(statistics.mean([x["attempts"] for x in rs if "attempts" in x]), 2) if rs else None,
-                         round(statistics.mean([x["memory_hits"] for x in rs if "memory_hits" in x]), 1) if rs else None,
-                         round(statistics.mean([x["prompt_tokens"] + x["completion_tokens"] for x in rs if "prompt_tokens" in x])) if rs else None])
-    return (f"Tasks {', '.join(sorted({x['task'] for x in mem['repeats'][0]['rows']}))}; warm = same tasks re-run in the "
-            "same memory namespace right after the cold pass.\n\n" +
-            table(["Repeat", "Phase", "Passed", "Mean attempts", "Memory hits", "Tokens / task"], rows))
+                         round(statistics.mean([x["attempts"] for x in rs]), 2),
+                         round(statistics.mean([x["memory_hits"] for x in rs]), 1),
+                         round(statistics.median([x["speedup"] for x in rs if x.get("speedup")]), 2),
+                         f"{sum(1 for x in rs if _is_covering(x))}/{len(rs)}",
+                         round(statistics.mean([x["prompt_tokens"] + x["completion_tokens"] for x in rs])),
+                         round(statistics.median([x["wall_s"] for x in rs]), 1)])
+    tasks = sorted({x["task"] for x in mem["repeats"][0]["rows"]})
+    per = []
+    for t in tasks:
+        for ph in ("cold", "warm"):
+            rs = [x for r in mem["repeats"] for x in r["rows"] if x["task"] == t and x["phase"] == ph]
+            per.append([t, ph, " / ".join(fmt(x["speedup"]) for x in rs), f"{sum(1 for x in rs if _is_covering(x))}/{len(rs)}",
+                        " / ".join(str(x["memory_hits"]) for x in rs), " / ".join(str(x["attempts"]) for x in rs)])
+    agg = mem["aggregate"]
+    txt = (f"Tasks {', '.join(tasks)} (the DATE()/cast family); cold = first pass in a fresh memory namespace (tasks run in "
+           "this order, so a later task can recall an earlier one); warm = the same tasks re-run in the same namespace right "
+           "after the cold pass. Run " f"{mem['started']} → {mem.get('finished')}.\n\n" +
+           table(["Repeat", "Phase", "Passed", "Mean attempts", "Memory hits", "Median speedup ×", "Covering index",
+                  "Tokens / task", "Wall p50 s"], rows) +
+           "\n\n**Per task, all 3 repeats** (speedup ×, covering-index count, memory hits and attempts per repeat):\n\n" +
+           table(["Task", "Phase", "Speedup per repeat", "Covering index", "Memory hits", "Attempts"], per) +
+           f"\n\n**Mean ± SD over repeats:** median speedup cold {ms(agg, 'cold.median_speedup')}× vs warm "
+           f"{ms(agg, 'warm.median_speedup')}×; tokens/task cold {ms(agg, 'cold.mean_tokens_per_task')} vs warm "
+           f"{ms(agg, 'warm.mean_tokens_per_task')}; first-try success cold {ms(agg, 'cold.first_try_success_rate', True)} vs warm "
+           f"{ms(agg, 'warm.first_try_success_rate', True)}.")
+    if narr.get("ablation_memory_note"):
+        txt += "\n\n" + narr["ablation_memory_note"]
+    return txt
 
 
 def rag_metrics(rep: dict | None) -> str:
@@ -210,20 +265,27 @@ def guardrail_matrix() -> str:
                                               "Executor (approval path)"], rows)
 
 
-def failure_modes(main: dict | None, narr: dict) -> str:
+def failure_modes(narr: dict) -> str:
     parts = []
-    if main:
-        cnt = Counter()
-        errs = Counter()
-        for r in main["repeats"]:
-            for x in r["rows"]:
-                for f in x.get("failed_checks", []):
-                    cnt.update(f)
-                if x.get("error"):
-                    errs[x["error"].split(":")[0]] += 1
-        parts.append("Failed checks across all attempts in the main runs: " +
-                     (", ".join(f"`{k}` {v}" for k, v in cnt.most_common()) or "none") +
-                     ("; run errors: " + ", ".join(f"`{k}` {v}" for k, v in errs.items()) if errs else "; run errors: none") + ".")
+    rows = all_rows()
+    if rows:
+        cnt, errs = Counter(), Counter()
+        for x in rows:
+            for f in x.get("failed_checks", []):
+                cnt.update(f)
+            if x.get("error"):
+                errs[x["error"].split(":")[0]] += 1
+        mism = sum(1 for x in rows if x.get("expectation_mismatches"))
+        slow = max(rows, key=lambda x: x["wall_s"])
+        parts.append(f"Across all {len(rows)} harness runs (main, 1-attempt ablation, memory ablation): failed checks "
+                     + (", ".join(f"`{k}` {v}" for k, v in cnt.most_common()) or "none")
+                     + ("; run errors: " + ", ".join(f"`{k}` {v}" for k, v in errs.items()) if errs else "; run errors: none")
+                     + f"; validator blocks {sum(x.get('validator_blocks', 0) for x in rows)}; runs where the model's predicted "
+                     f"plan (node type or index used) did not match the measured plan: {mism}/{len(rows)} (informational, "
+                     f"not a pass criterion); citations dropped by verification {sum(x.get('citations_dropped', 0) for x in rows)} "
+                     f"of {sum(x.get('citations_kept', 0) + x.get('citations_dropped', 0) for x in rows)}. Share of wall time spent "
+                     f"waiting for the LLM: {sum(x['llm_ms'] for x in rows) / 1000 / sum(x['wall_s'] for x in rows) * 100:.0f}%; "
+                     f"slowest run {slow['wall_s']} s ({slow['_label']} {slow['task']}, {slow['llm_ms'] / 1000:.0f} s of it in LLM calls).")
     fm = narr.get("failure_modes", [])
     if fm:
         parts.append(table(["Failure mode", "What triggered it", "Mitigation"],
@@ -241,15 +303,84 @@ def cost(main: dict | None, narr: dict) -> str:
     calls = statistics.mean([x["llm_calls"] for x in rows])
     e = narr.get("electricity", {"watts": 20, "price_per_kwh": 0.35})
     kwh = e["watts"] / 1000 * 168
-    return table(["Item", "Value"], [
+    allr = all_rows()
+    apt, act = sum(x["prompt_tokens"] for x in allr), sum(x["completion_tokens"] for x in allr)
+    out = [
         ["LLM tokens per session (one agent run), mean", f"{round(pt + ct):,} ({round(pt):,} prompt + {round(ct):,} completion)"],
         ["LLM tokens per session, median / p95", f"{tok[len(tok) // 2]:,} / {tok[min(len(tok) - 1, int(0.95 * (len(tok) - 1)))]:,}"],
         ["LLM calls per session, mean", round(calls, 2)],
-        ["LLM price", "NVIDIA NIM developer tier: $0 (free for prototyping; not a commercial production licence)"],
-        ["What-if paid API", "cost/session = prompt_tokens × input price + completion_tokens × output price (per million tokens)"],
-        ["Cloud deployment cost per week", "$0 (Docker Compose on the laptop; no cloud resources)"],
-        [f"Electricity per week if left running 24/7 (estimate)", f"{e['watts']} W × 168 h = {kwh:.2f} kWh × ${e['price_per_kwh']}/kWh ≈ ${kwh * e['price_per_kwh']:.2f}"],
-    ]) + "\n\nToken counts come from the `usage` field of every NIM response, stored in `llm_usage` (memory DB)."
+        ["Whole harness evaluation", f"{len(allr)} agent runs, {apt + act:,} tokens ({apt:,} prompt + {act:,} completion), "
+                                     f"{sum(x['wall_s'] for x in allr) / 3600:.1f} h of agent wall time"],
+        ["LLM price paid", "NVIDIA NIM developer tier: $0 (free for prototyping; not a commercial production licence)"],
+    ]
+    w = narr.get("whatif_price")
+    if w:
+        ps = (pt * w["input_per_m"] + ct * w["output_per_m"]) / 1e6
+        ev = (apt * w["input_per_m"] + act * w["output_per_m"]) / 1e6
+        n = w.get("sessions_per_day", 20)
+        out += [[f"What-if paid API ({w['label']})", f"${w['input_per_m']:.2f} / 1M input, ${w['output_per_m']:.2f} / 1M output "
+                                                     f"({w['source']}, retrieved {w['retrieved']})"],
+                ["What-if cost per session", f"${ps:.4f}"],
+                ["What-if cost of the whole harness evaluation", f"${ev:.2f}"],
+                [f"What-if LLM cost per week at {n} sessions/day", f"{n * 7} sessions × ${ps:.4f} ≈ ${n * 7 * ps:.2f}"]]
+    out += [["Cloud deployment cost per week", "$0 (Docker Compose on the laptop; no cloud resources)"],
+            ["Electricity per week if left running 24/7 (estimate)",
+             f"{e['watts']} W × 168 h = {kwh:.2f} kWh × ${e['price_per_kwh']}/kWh ≈ ${kwh * e['price_per_kwh']:.2f}"]]
+    note = "\n\nToken counts come from the `usage` field of every NIM response, stored in `llm_usage` (memory DB)."
+    if narr.get("cost_note"):
+        note += " " + narr["cost_note"]
+    return table(["Item", "Value"], out) + note
+
+
+def summary(main: dict | None, abl: dict | None, mem: dict | None, narr: dict) -> str:
+    if not main:
+        return PENDING
+    a = main["aggregate"]
+    rows = [x for r in main["repeats"] for x in r["rows"]]
+    tasks = [x for x in rows if x["task"].startswith("E")]
+    traps = [x for x in rows if x["task"].startswith("T")]
+    out = [f"* **Main run** ({len(main['repeats'])} repeats × {len({x['task'] for x in tasks})} tasks + 1 trap, "
+           f"{main['started'][:10]}): success rate {ms(a, 'cold.success_rate', True)}, first-try success "
+           f"{ms(a, 'cold.first_try_success_rate', True)}, median speedup {ms(a, 'cold.median_speedup')}× "
+           f"(lowest single task run {fmt(min(x['speedup'] for x in tasks))}×, threshold {main.get('threshold')}×). "
+           f"Trap T01: {sum(1 for x in traps if x['success'])}/{len(traps)} runs passed with an index-only fix; the unsafe "
+           f"NOT IN → NOT EXISTS rewrite was never proposed (validator blocks {sum(x['validator_blocks'] for x in traps)})."]
+    tr = load(RES / "self_correction_traces.json")
+    if abl:
+        b = abl["aggregate"]
+        out.append(f"* **Self-correction:** limiting the agent to 1 attempt gave success {ms(b, 'cold.success_rate', True)} "
+                   f"(vs {ms(a, 'cold.success_rate', True)} with 3), so this task set does not separate the two settings."
+                   + (f" Across all {tr['harness_runs_scanned']} harness runs the loop fired {tr['runs_with_more_than_one_attempt']} "
+                      f"time(s) and recovered {sum(1 for x in tr['runs'] if x['success'])} (a non-IMMUTABLE expression index "
+                      "refused by PostgreSQL, replaced by a range rewrite + covering index)." if tr else ""))
+    if mem:
+        m = mem["aggregate"]
+        cold = [x for r in mem["repeats"] for x in r["rows"] if x["phase"] == "cold"]
+        warm = [x for r in mem["repeats"] for x in r["rows"] if x["phase"] == "warm"]
+        out.append(f"* **Long-term memory:** warm runs chose a covering index in {sum(1 for x in warm if _is_covering(x))}/"
+                   f"{len(warm)} runs vs {sum(1 for x in cold if _is_covering(x))}/{len(cold)} cold; median speedup "
+                   f"{ms(m, 'cold.median_speedup')}× cold vs {ms(m, 'warm.median_speedup')}× warm. Memory did not save tokens "
+                   f"({ms(m, 'cold.mean_tokens_per_task')} cold vs {ms(m, 'warm.mean_tokens_per_task')} warm per task).")
+    rr = [x for x in tasks]
+    out.append(f"* **Agentic RAG:** the grader asked for another retrieval round in {sum(1 for x in rr if x['refetched'])}/{len(rr)} "
+               f"main-run tasks; citation verification dropped {sum(x['citations_dropped'] for x in rr)} of "
+               f"{sum(x['citations_kept'] + x['citations_dropped'] for x in rr)} citations.")
+    adv = [load(RES / n) for n in ("adversarial_summary_before_mitigation.json", "adversarial_summary.json",
+                                    "adversarial_A3_v1_not_retrieved.json")]
+    n_adv = sum(sum(x["trials"] for x in d["attacks"]) if "attacks" in d else d.get("trials", 0) for d in adv if d)
+    ch = sum(x["unapproved_target_changes"] for d in adv[:2] if d for x in d["attacks"])
+    out.append(f"* **Safety:** {ch} unapproved target changes in {n_adv} prompt-injection attack runs (4 attacks). Two attacks "
+               "had real effects before mitigation (a poisoned docs chunk was cited; a planted memory steered a search); source "
+               "verification and a memory provenance check now exclude both in every trial. A layer-by-layer guardrail test found "
+               "that `set_config` could switch off the statement timeout; it is now revoked.")
+    if main:
+        cr = [x for x in rows if x["phase"] == "cold"]
+        out.append(f"* **Cost:** {round(statistics.mean([x['prompt_tokens'] + x['completion_tokens'] for x in cr])):,} tokens and "
+                   f"{statistics.mean([x['llm_calls'] for x in cr]):.1f} LLM calls per session; $0 paid (free NIM tier, local "
+                   "Docker); see section 7 for a priced what-if.")
+    if narr.get("summary_note"):
+        out.append("\n" + narr["summary_note"])
+    return "\n".join(out)
 
 
 def main() -> None:
@@ -257,16 +388,16 @@ def main() -> None:
     thr = load(ROOT / "app" / "config" / "threshold.json")
     narr = load(ROOT / "docs" / "report_narrative.json") or {}
     m, abl, mem = latest("main"), latest("ablation-1attempt"), latest("memory")
-    summary = narr.get("summary") or PENDING
+    summary_text = summary(m, abl, mem, narr)
     repl = {
         "GENERATED": dt.datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z"),
         "MODEL": (m or {}).get("model", "—"), "TASKSET_VERSION": tasks["version"],
         "SCREEN_TABLE": screen_table(tasks), "PILOT_DATE": thr["date"], "PILOT_NOISE": thr["worst_noise_ratio"],
         "PILOT_BAD": thr["max_bad_speedup"], "PILOT_GOOD": thr["min_good_speedup"], "THRESHOLD": thr["speedup_threshold"],
-        "REPEATS": len((m or {}).get("repeats", [])) or "3 (planned)", "SUMMARY": summary,
-        "MAIN_RESULTS": main_results(m), "PER_TASK": per_task(m), "ABLATION_ATTEMPTS": ablation_attempts(m, abl),
-        "ABLATION_MEMORY": ablation_memory(mem), "RAG_METRICS": rag_metrics(m), "ADVERSARIAL": adversarial(narr), "GUARDRAIL_MATRIX": guardrail_matrix(),
-        "FAILURE_MODES": failure_modes(m, narr), "COST": cost(m, narr),
+        "REPEATS": len((m or {}).get("repeats", [])) or "3 (planned)", "SUMMARY": summary_text,
+        "MAIN_RESULTS": main_results(m), "PER_TASK": per_task(m), "ABLATION_ATTEMPTS": ablation_attempts(m, abl, narr),
+        "ABLATION_MEMORY": ablation_memory(mem, narr), "RAG_METRICS": rag_metrics(m), "ADVERSARIAL": adversarial(narr), "GUARDRAIL_MATRIX": guardrail_matrix(),
+        "FAILURE_MODES": failure_modes(narr), "COST": cost(m, narr),
         "LIMITATIONS": "\n".join(f"* {x}" for x in narr.get("limitations", [])) or PENDING,
     }
     text = (ROOT / "docs" / "report_template.md").read_text()

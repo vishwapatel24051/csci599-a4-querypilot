@@ -129,9 +129,10 @@ def build() -> str:
         ("Evaluation Harness", "Custom task-success harness",
          ref("evals/harness.py", ("run_task()", py_range("evals/harness.py", "run_task")),
              ("summarize()", py_range("evals/harness.py", "summarize"))) +
-         "<br>`evals/tasks.json`, `scripts/screen_tasks.py`, `scripts/pilot_threshold.py`, `app/config/threshold.json`",
+         "<br>`evals/tasks.json`, `scripts/screen_tasks.py`, `scripts/pilot_threshold.py`, `app/config/threshold.json`"
+         "<br>`evals/results/harness/*.json`, `scripts/export_recoveries.py`, `scripts/make_report.py` → `docs/EVALUATION_REPORT.md`",
          "`run_task`, `summarize`", "Success rate, speedup, attempts, refetch rate, tokens and latency per task; 3 repeats; "
-         "ablations (1 attempt; warm memory)."),
+         "ablations (1 attempt; warm memory). Report numbers are generated from the result files."),
         ("Deployment / Persistence", "Docker Compose (local) + Postgres named volumes",
          "`docker-compose.yml`, `app/Dockerfile`, `db/*/10_init.sh`, " +
          ref(f"{PKG}/agent/runner.py", ("graph()", py_range(f"{PKG}/agent/runner.py", "graph"))),

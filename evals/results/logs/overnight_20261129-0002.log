@@ -1,1 +1,8 @@
 === 2026-11-29 00:02:22 start main --repeats 3
+=== 2026-11-29 01:05:50 end main exit=0
+=== 2026-11-29 01:05:50 start ablation-1attempt --repeats 3 --max-attempts 1
+=== 2026-11-29 02:24:27 end ablation-1attempt exit=0
+=== 2026-11-29 02:24:27 start memory --repeats 3 --tasks E02,E03,E12 --warm
+=== 2026-11-29 03:21:44 end memory exit=0
+wrote docs/EVALUATION_REPORT.md
+=== 2026-11-29 03:21:44 all evaluations finished

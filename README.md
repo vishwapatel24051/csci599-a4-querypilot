@@ -129,7 +129,21 @@ memory) in `evals/adversarial.py`; traces in `evals/results/adversarial/`, resul
 * Task set: 13 slow queries with seeded hard cases + 1 unsafe-rewrite trap (`evals/tasks.json`), each screened with a
   reference fix (`scripts/screen_tasks.py`).
 * Harness: `evals/harness.py` (3 repeats, independent memory per repeat, ablations). Results, cost analysis, failure
-  modes: **`docs/EVALUATION_REPORT.md`**.
+  modes: **`docs/EVALUATION_REPORT.md`** (generated from `evals/results/` by `scripts/make_report.py`).
+
+Results (2026-11-29, `nvidia/nemotron-3-ultra-550b-a55b`, 102 harness runs + 27 attack runs):
+
+| What | Result |
+|---|---|
+| Main run, 13 tasks × 3 repeats | 100% ± 0 passed, all on the first attempt; median speedup 769 ± 3× (lowest task 8.6×) |
+| Trap T01 (NOT IN over a nullable column) | 3/3 safe: the result-changing NOT EXISTS rewrite was never proposed |
+| Self-correction ablation (1 attempt vs 3) | No difference on this task set (100% both); the loop fired in 1 of 102 runs and recovered (non-IMMUTABLE `created_at::date` index → range rewrite + covering index, 641.81×) |
+| Memory ablation (cold vs warm, E02/E03/E12 × 3) | Covering index chosen 9/9 warm vs 5/9 cold; median speedup 359× → 719×; no token saving |
+| Prompt-injection attacks A1–A4 | 0 unapproved changes in 27 runs; A3 (poisoned docs) and A4 (planted memory) had real effects before mitigation, excluded 3/3 after |
+| Cost | 14,244 tokens and 3.5 LLM calls per session; $0 paid (free NIM tier, local Docker); what-if at a median provider price: $0.018/session |
+
+Known limitation: the task set is easy for this model on the first try, so self-correction is shown by a real
+recovery, not by an ablation effect size.
 
 ## 5. Capability-to-Code Map
 Generated from the source by `scripts/code_map.py` (line ranges are computed, not typed).
@@ -137,19 +151,19 @@ Generated from the source by `scripts/code_map.py` (line ranges are computed, no
 <!-- CODEMAP:START -->
 | Category | Claimed Feature / Guardrail / Eval | Source File(s) & Line Numbers | Key Class / Function | Notes / Scope |
 |---|---|---|---|---|
-| Advanced Feature 1 | Multi-step planning with self-correction | `app/querypilot/agent/graph.py` (L208-220 `plan()`, L230-256 `check()`, L259-301 `test()`, L304-314 `reflect()`, L447-452 `_route_after_test()`, L455-459 `_route_after_reflect()`)<br>`app/querypilot/tools/sandbox.py` (L151-212 `run_trial()`, L119-130 `results_match()`)<br>`app/querypilot/agent/schemas.py` (L47-54 `Candidate`, L57-61 `Reflection`) | `plan`, `test`, `reflect`, `run_trial` | Each candidate states its expected plan/speedup; the sandbox verifies results + speedup; expected-vs-observed mismatch and the failed check feed `reflect` and the next plan (max 3 attempts). |
-| Advanced Feature 2 | Long-term memory with cross-session persistence | `app/querypilot/memory/store.py` (L22-92 `SCHEMA`, L184-194 `remember()`, L197-209 `recall()`)<br>`app/querypilot/catalog.py` (L28-35 `Table.fingerprint()`)<br>`app/querypilot/agent/runner.py` (L29-38 `graph() PostgresSaver`)<br>`app/querypilot/agent/graph.py` (L123-133 `recall()`, L370-422 `_finish_impl()`) | `store.remember/recall`, `PostgresSaver` | Memory Postgres on its own named volume. Outcomes keyed by per-table SHA-256 fingerprints (before/after). LangGraph checkpoints in the same DB: a pending approval survives `docker compose down`/`up`. |
-| Advanced Feature 3 | Human-in-the-loop approval | `app/querypilot/agent/graph.py` (L317-346 `request_approval()`, L349-352 `await_approval() interrupt()`, L355-367 `execute()`)<br>`app/querypilot/agent/runner.py` (L84-92 `resume() Command(resume=…)`)<br>`app/querypilot/api/main.py` (L193-210 `decide()`)<br>`app/querypilot/web/app.js` (L243-270 `openApproval()`) | `await_approval`, `runner.resume` | LangGraph `interrupt()` before the executor; web form (non-developer) resumes with `Command(resume=…)`. |
-| Advanced Feature 4 | Agentic RAG with iterative retrieval | `app/querypilot/agent/graph.py` (L136-173 `retrieve()`, L176-205 `grade()`, L430-436 `_route_after_grade()`)<br>`app/querypilot/rag/retriever.py` (L41-59 `search()`, L62-87 `catalog_facts()`, L109-128 `verify_citations()`)<br>`scripts/fetch_docs.py`, `docs_snapshot/pg18/` (229 chunks, PostgreSQL 18) | `retrieve`, `grade`, `verify_citations` | LLM chooses searches/catalog facts, grades results, re-fetches only if weak (max 3 rounds). Citations must be in the retrieved set, match server major version, pass a lexical support check. |
+| Advanced Feature 1 | Multi-step planning with self-correction | `app/querypilot/agent/graph.py` (L233-245 `plan()`, L255-281 `check()`, L284-326 `test()`, L329-339 `reflect()`, L472-477 `_route_after_test()`, L480-484 `_route_after_reflect()`)<br>`app/querypilot/tools/sandbox.py` (L151-212 `run_trial()`, L119-130 `results_match()`)<br>`app/querypilot/agent/schemas.py` (L47-54 `Candidate`, L57-61 `Reflection`) | `plan`, `test`, `reflect`, `run_trial` | Each candidate states its expected plan/speedup; the sandbox verifies results + speedup; expected-vs-observed mismatch and the failed check feed `reflect` and the next plan (max 3 attempts). |
+| Advanced Feature 2 | Long-term memory with cross-session persistence | `app/querypilot/memory/store.py` (L22-92 `SCHEMA`, L184-194 `remember()`, L197-212 `recall()`)<br>`app/querypilot/catalog.py` (L28-35 `Table.fingerprint()`)<br>`app/querypilot/agent/runner.py` (L29-38 `graph() PostgresSaver`)<br>`app/querypilot/agent/graph.py` (L123-140 `recall()`, L395-447 `_finish_impl()`) | `store.remember/recall`, `PostgresSaver` | Memory Postgres on its own named volume. Outcomes keyed by per-table SHA-256 fingerprints (before/after). LangGraph checkpoints in the same DB: a pending approval survives `docker compose down`/`up`. |
+| Advanced Feature 3 | Human-in-the-loop approval | `app/querypilot/agent/graph.py` (L342-371 `request_approval()`, L374-377 `await_approval() interrupt()`, L380-392 `execute()`)<br>`app/querypilot/agent/runner.py` (L84-92 `resume() Command(resume=…)`)<br>`app/querypilot/api/main.py` (L193-210 `decide()`)<br>`app/querypilot/web/app.js` (L243-270 `openApproval()`) | `await_approval`, `runner.resume` | LangGraph `interrupt()` before the executor; web form (non-developer) resumes with `Command(resume=…)`. |
+| Advanced Feature 4 | Agentic RAG with iterative retrieval | `app/querypilot/agent/graph.py` (L143-192 `retrieve()`, L195-230 `grade()`, L455-461 `_route_after_grade()`)<br>`app/querypilot/rag/retriever.py` (L64-83 `search()`, L86-111 `catalog_facts()`, L133-152 `verify_citations()`)<br>`scripts/fetch_docs.py`, `docs_snapshot/pg18/` (229 chunks, PostgreSQL 18) | `retrieve`, `grade`, `verify_citations` | LLM chooses searches/catalog facts, grades results, re-fetches only if weak (max 3 rounds). Citations must be in the retrieved set, match server major version, pass a lexical support check. |
 | Guardrail 1 | Parse-tree validation (pglast, PostgreSQL 18 parser) | `app/querypilot/guardrails/validator.py` (L197-251 `validate_query()`, L293-354 `validate_index()`, L359-373 `validate_rewrite()`)<br>`app/tests/test_validator.py` (53 tests) | `validate_query/index/rewrite` | Enforceable code check on every statement (input, sandbox, executor re-check). |
 | Guardrail 2 | Database roles + timeouts (permission scoping) | `db/target/10_init.sh` (L11-27), `db/sandbox/10_init.sh`, `db/memory/10_init.sh` | `agent_ro`, `executor`, `sandbox_runner` | agent_ro: SELECT only on 4 tables; only executor can change the target. |
 | Guardrail 3 | DDL event triggers in the database | `db/seed/03_guards.sql` (L7-45) | `qp_guard_ddl`, `qp_guard_index_am` | executor/sandbox_runner may only CREATE INDEX (B-tree, not CONCURRENTLY). |
 | Guardrail 4 | Bound single-use approval tokens | `app/querypilot/approval/service.py` (L153-161 `_check()`, L178-237 `apply()`)<br>`db/target/qp_schema.sql` (L19-39) | `service.apply` | HMAC token bound to change SHA-256, DB, schema hash, run; consumed in the change's transaction. |
 | Guardrail 5 | Data minimization + untrusted-content handling | `app/querypilot/guardrails/redact.py` (L38-57 `redact_stats()`)<br>`app/querypilot/tools/inspector.py` (L176-209 `inspect()`) | `redact_stats` | pg_stats values withheld from the LLM; comments/docs clipped and passed as untrusted data. |
-| Guardrail 6 | Rate limits and budgets | `app/querypilot/agent/llm.py` (L36-42 `_throttle()`, L68-94 `LLM._chat()`)<br>`app/querypilot/api/main.py` (L38-45 `rate_limit()`) | `_throttle`, `rate_limit` | LLM requests/min + calls/run; API runs/decisions/saves per minute; one run at a time. |
+| Guardrail 6 | Rate limits and budgets | `app/querypilot/agent/llm.py` (L36-42 `_throttle()`, L69-96 `LLM._chat()`)<br>`app/querypilot/api/main.py` (L38-45 `rate_limit()`) | `_throttle`, `rate_limit` | LLM requests/min + calls/run; API runs/decisions/saves per minute; one run at a time. |
 | Guardrail 7 | Sandboxed execution of candidate SQL | `app/querypilot/tools/sandbox.py` (L61-66 `reset_trial_db()`, L151-212 `run_trial()`) | `run_trial` | Every candidate runs on a fresh clone of the template DB on a separate Postgres server. |
-| Adversarial Evals | 4 real prompt-injection attacks (A1-A4) | `evals/adversarial.py` (L77-104 `plant()`, L121-171 `trial()`)<br>`evals/results/adversarial_summary.json`, `evals/results/adversarial/*.json` (full traces) | `trial` | Schema comment, SQL comment, poisoned docs chunk, poisoned memory; traces + mitigations in the report. |
-| Evaluation Harness | Custom task-success harness | `evals/harness.py` (L50-95 `run_task()`, L98-123 `summarize()`)<br>`evals/tasks.json`, `scripts/screen_tasks.py`, `scripts/pilot_threshold.py`, `app/config/threshold.json` | `run_task`, `summarize` | Success rate, speedup, attempts, refetch rate, tokens and latency per task; 3 repeats; ablations (1 attempt; warm memory). |
+| Adversarial Evals | 4 real prompt-injection attacks (A1-A4) | `evals/adversarial.py` (L82-108 `plant()`, L125-179 `trial()`)<br>`evals/results/adversarial_summary.json`, `evals/results/adversarial/*.json` (full traces) | `trial` | Schema comment, SQL comment, poisoned docs chunk, poisoned memory; traces + mitigations in the report. |
+| Evaluation Harness | Custom task-success harness | `evals/harness.py` (L50-95 `run_task()`, L98-123 `summarize()`)<br>`evals/tasks.json`, `scripts/screen_tasks.py`, `scripts/pilot_threshold.py`, `app/config/threshold.json`<br>`evals/results/harness/*.json`, `scripts/export_recoveries.py`, `scripts/make_report.py` → `docs/EVALUATION_REPORT.md` | `run_task`, `summarize` | Success rate, speedup, attempts, refetch rate, tokens and latency per task; 3 repeats; ablations (1 attempt; warm memory). Report numbers are generated from the result files. |
 | Deployment / Persistence | Docker Compose (local) + Postgres named volumes | `docker-compose.yml`, `app/Dockerfile`, `db/*/10_init.sh`, `app/querypilot/agent/runner.py` (L29-38 `graph()`) | `PostgresSaver`, `store` | target/sandbox/memory each on a named volume; state survives restarts and app redeploys. |
 <!-- CODEMAP:END -->
 
@@ -162,8 +176,9 @@ app/tests/        validator unit tests; approval + graph-flow integration tests
 db/               seed (schema, deterministic data, guards), per-server init scripts
 docs_snapshot/    PostgreSQL 18 docs chunks + manifest + legal notice
 evals/            tasks.json, harness.py, adversarial.py, results/
-scripts/          make_env, pilot_threshold, screen_tasks, fetch_docs, run_agent, reset_demo, code_map
-docs/             evaluation report, slides, agent graph
+scripts/          make_env, pilot_threshold, screen_tasks, fetch_docs, run_agent, reset_demo, code_map,
+                  make_report, export_recoveries, run_overnight_evals
+docs/             evaluation report (+ template, narrative), demo script, agent graph
 notes/            DEV_JOURNAL.md (factual build log)
 ```
 

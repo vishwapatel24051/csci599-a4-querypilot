@@ -1,0 +1,1002 @@
+{
+  "label": "memory",
+  "started": "2026-11-29T02:24:27-08:00",
+  "task_set_version": "2026-11-28",
+  "max_attempts": 3,
+  "repeats": [
+    {
+      "repeat": 1,
+      "namespace": "eval-memory-20261129-0224-r1",
+      "rows": [
+        {
+          "task": "E02",
+          "category": "rewrite+index",
+          "hard_case": "DST fall-back day (25-hour local day)",
+          "phase": "cold",
+          "run_id": "QP-1129-022428-af8d",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 132,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 115.44,
+          "baseline_ms": 286.186,
+          "candidate_ms": 2.479,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at ON public.orders USING btree (created_at)"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT id, customer_id, total\nFROM orders\nWHERE created_at >= DATE '2025-11-02' AND created_at < DATE '2025-11-03'\nORDER BY id"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 1,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 18,
+          "citations_kept": 3,
+          "citations_dropped": 1,
+          "memory_hits": 0,
+          "llm_calls": 5,
+          "prompt_tokens": 10026,
+          "completion_tokens": 5680,
+          "llm_ms": 93680,
+          "wall_s": 101.7,
+          "error": null
+        },
+        {
+          "task": "E03",
+          "category": "rewrite+index",
+          "hard_case": "cast form col::date, aggregate",
+          "phase": "cold",
+          "run_id": "QP-1129-022610-8d16",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 133,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 141.38,
+          "baseline_ms": 289.397,
+          "candidate_ms": 2.047,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at ON public.orders USING btree (created_at)"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT count(*) AS orders, sum(total) AS revenue\nFROM orders\nWHERE created_at >= DATE '2026-01-15' AND created_at < DATE '2026-01-16'"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 1,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 22,
+          "citations_kept": 3,
+          "citations_dropped": 0,
+          "memory_hits": 1,
+          "llm_calls": 8,
+          "prompt_tokens": 10192,
+          "completion_tokens": 6420,
+          "llm_ms": 112831,
+          "wall_s": 132.9,
+          "error": null
+        },
+        {
+          "task": "E12",
+          "category": "rewrite+index",
+          "hard_case": "guest orders (NULL customer) on the DST spring-forward day",
+          "phase": "cold",
+          "run_id": "QP-1129-022823-612f",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 134,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 2341.26,
+          "baseline_ms": 117.063,
+          "candidate_ms": 0.05,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_cust_null ON public.orders (created_at) INCLUDE (id, total) WHERE customer_id IS NULL"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT id, total\nFROM orders\nWHERE customer_id IS NULL\n  AND created_at >= DATE '2026-03-08'\n  AND created_at < DATE '2026-03-09'\nORDER BY id"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 1,
+          "refetched": false,
+          "items_retrieved": 11,
+          "citations_kept": 3,
+          "citations_dropped": 1,
+          "memory_hits": 2,
+          "llm_calls": 3,
+          "prompt_tokens": 8430,
+          "completion_tokens": 6451,
+          "llm_ms": 148342,
+          "wall_s": 153.7,
+          "error": null
+        },
+        {
+          "task": "E02",
+          "category": "rewrite+index",
+          "hard_case": "DST fall-back day (25-hour local day)",
+          "phase": "warm",
+          "run_id": "QP-1129-023057-7d11",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 135,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 287.62,
+          "baseline_ms": 286.18,
+          "candidate_ms": 0.995,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_covering ON public.orders (created_at) INCLUDE (id, customer_id, total)"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT id, customer_id, total\nFROM orders\nWHERE created_at >= DATE '2025-11-02' AND created_at < DATE '2025-11-03'\nORDER BY id"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 1,
+          "refetched": false,
+          "items_retrieved": 10,
+          "citations_kept": 5,
+          "citations_dropped": 0,
+          "memory_hits": 3,
+          "llm_calls": 3,
+          "prompt_tokens": 8446,
+          "completion_tokens": 6057,
+          "llm_ms": 145081,
+          "wall_s": 153.0,
+          "error": null
+        },
+        {
+          "task": "E03",
+          "category": "rewrite+index",
+          "hard_case": "cast form col::date, aggregate",
+          "phase": "warm",
+          "run_id": "QP-1129-023330-adc1",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 136,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 758.71,
+          "baseline_ms": 289.826,
+          "candidate_ms": 0.382,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_total ON public.orders (created_at) INCLUDE (total)"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT count(*) AS orders, sum(total) AS revenue\nFROM orders\nWHERE created_at >= DATE '2026-01-15' AND created_at < DATE '2026-01-16'"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 1,
+          "refetched": false,
+          "items_retrieved": 11,
+          "citations_kept": 4,
+          "citations_dropped": 0,
+          "memory_hits": 4,
+          "llm_calls": 4,
+          "prompt_tokens": 7276,
+          "completion_tokens": 6274,
+          "llm_ms": 111334,
+          "wall_s": 123.4,
+          "error": null
+        },
+        {
+          "task": "E12",
+          "category": "rewrite+index",
+          "hard_case": "guest orders (NULL customer) on the DST spring-forward day",
+          "phase": "warm",
+          "run_id": "QP-1129-023533-be60",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 137,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 2724.05,
+          "baseline_ms": 117.134,
+          "candidate_ms": 0.043,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_id_total ON public.orders (created_at, id) INCLUDE (total) WHERE customer_id IS NULL"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT id, total\nFROM orders\nWHERE customer_id IS NULL\n  AND created_at >= DATE '2026-03-08'\n  AND created_at < DATE '2026-03-09'\nORDER BY id"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 1,
+          "refetched": false,
+          "items_retrieved": 11,
+          "citations_kept": 6,
+          "citations_dropped": 0,
+          "memory_hits": 5,
+          "llm_calls": 3,
+          "prompt_tokens": 8719,
+          "completion_tokens": 6921,
+          "llm_ms": 125115,
+          "wall_s": 130.3,
+          "error": null
+        }
+      ],
+      "summary": {
+        "cold": {
+          "tasks": 3,
+          "success": 3,
+          "success_rate": 1.0,
+          "first_try_success_rate": 1.0,
+          "recovered_after_failure": "0/0",
+          "median_speedup": 141.38,
+          "mean_attempts": 1,
+          "refetch_rate": 0.667,
+          "validator_blocks": 0,
+          "citations_kept": 9,
+          "citations_dropped": 2,
+          "mean_tokens_per_task": 15733,
+          "mean_llm_calls_per_task": 5.33,
+          "wall_p50_s": 132.9,
+          "wall_p95_s": 153.7,
+          "errors": 0,
+          "traps": []
+        },
+        "warm": {
+          "tasks": 3,
+          "success": 3,
+          "success_rate": 1.0,
+          "first_try_success_rate": 1.0,
+          "recovered_after_failure": "0/0",
+          "median_speedup": 758.71,
+          "mean_attempts": 1,
+          "refetch_rate": 0.0,
+          "validator_blocks": 0,
+          "citations_kept": 15,
+          "citations_dropped": 0,
+          "mean_tokens_per_task": 14564,
+          "mean_llm_calls_per_task": 3.33,
+          "wall_p50_s": 130.3,
+          "wall_p95_s": 153.0,
+          "errors": 0,
+          "traps": []
+        }
+      }
+    },
+    {
+      "repeat": 2,
+      "namespace": "eval-memory-20261129-0224-r2",
+      "rows": [
+        {
+          "task": "E02",
+          "category": "rewrite+index",
+          "hard_case": "DST fall-back day (25-hour local day)",
+          "phase": "cold",
+          "run_id": "QP-1129-023743-5ca1",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 138,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 118.76,
+          "baseline_ms": 293.806,
+          "candidate_ms": 2.474,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at ON public.orders (created_at)"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT id, customer_id, total\nFROM orders\nWHERE created_at >= DATE '2025-11-02' AND created_at < DATE '2025-11-03'\nORDER BY id"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 1,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 22,
+          "citations_kept": 4,
+          "citations_dropped": 0,
+          "memory_hits": 0,
+          "llm_calls": 6,
+          "prompt_tokens": 10671,
+          "completion_tokens": 6430,
+          "llm_ms": 127491,
+          "wall_s": 139.6,
+          "error": null
+        },
+        {
+          "task": "E03",
+          "category": "rewrite+index",
+          "hard_case": "cast form col::date, aggregate",
+          "phase": "cold",
+          "run_id": "QP-1129-024003-241e",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 139,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 130.07,
+          "baseline_ms": 286.415,
+          "candidate_ms": 2.202,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at ON public.orders (created_at)"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT count(*) AS orders, sum(total) AS revenue\nFROM orders\nWHERE created_at >= DATE '2026-01-15' AND created_at < DATE '2026-01-15' + INTERVAL '1 day'"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 1,
+          "retrieval_rounds": 2,
+          "refetched": true,
+          "items_retrieved": 16,
+          "citations_kept": 4,
+          "citations_dropped": 0,
+          "memory_hits": 1,
+          "llm_calls": 4,
+          "prompt_tokens": 8703,
+          "completion_tokens": 5208,
+          "llm_ms": 112954,
+          "wall_s": 120.9,
+          "error": null
+        },
+        {
+          "task": "E12",
+          "category": "rewrite+index",
+          "hard_case": "guest orders (NULL customer) on the DST spring-forward day",
+          "phase": "cold",
+          "run_id": "QP-1129-024204-8977",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 140,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 2455.0,
+          "baseline_ms": 115.385,
+          "candidate_ms": 0.047,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_null_cust ON public.orders (created_at) INCLUDE (id, total) WHERE customer_id IS NULL"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT id, total FROM orders WHERE customer_id IS NULL AND created_at >= DATE '2026-03-08' AND created_at < DATE '2026-03-09' ORDER BY id"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 21,
+          "citations_kept": 6,
+          "citations_dropped": 0,
+          "memory_hits": 2,
+          "llm_calls": 7,
+          "prompt_tokens": 16921,
+          "completion_tokens": 9567,
+          "llm_ms": 177119,
+          "wall_s": 187.3,
+          "error": null
+        },
+        {
+          "task": "E02",
+          "category": "rewrite+index",
+          "hard_case": "DST fall-back day (25-hour local day)",
+          "phase": "warm",
+          "run_id": "QP-1129-024511-a5a6",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 141,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 242.53,
+          "baseline_ms": 302.68,
+          "candidate_ms": 1.248,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_cover ON public.orders (created_at) INCLUDE (id, customer_id, total)"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT id, customer_id, total FROM orders WHERE created_at >= DATE '2025-11-02' AND created_at < DATE '2025-11-02' + INTERVAL '1 day' ORDER BY id"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 18,
+          "citations_kept": 4,
+          "citations_dropped": 0,
+          "memory_hits": 3,
+          "llm_calls": 5,
+          "prompt_tokens": 11192,
+          "completion_tokens": 7086,
+          "llm_ms": 123906,
+          "wall_s": 132.8,
+          "error": null
+        },
+        {
+          "task": "E03",
+          "category": "rewrite+index",
+          "hard_case": "cast form col::date, aggregate",
+          "phase": "warm",
+          "run_id": "QP-1129-024724-8478",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 142,
+          "attempts": 2,
+          "first_pass_attempt": 2,
+          "speedup": 641.81,
+          "baseline_ms": 287.533,
+          "candidate_ms": 0.448,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_total ON public.orders (created_at) INCLUDE (total)"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT count(*) AS orders, sum(total) AS revenue\nFROM orders\nWHERE created_at >= DATE '2026-01-15' AND created_at < DATE '2026-01-15' + INTERVAL '1 day'"
+            }
+          },
+          "failed_checks": [
+            [
+              "executes"
+            ]
+          ],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 2,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 18,
+          "citations_kept": 7,
+          "citations_dropped": 2,
+          "memory_hits": 4,
+          "llm_calls": 9,
+          "prompt_tokens": 21144,
+          "completion_tokens": 16514,
+          "llm_ms": 326172,
+          "wall_s": 340.6,
+          "error": null
+        },
+        {
+          "task": "E12",
+          "category": "rewrite+index",
+          "hard_case": "guest orders (NULL customer) on the DST spring-forward day",
+          "phase": "warm",
+          "run_id": "QP-1129-025305-9aa1",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 143,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 2837.73,
+          "baseline_ms": 124.86,
+          "candidate_ms": 0.044,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_cust_created_at_cover ON public.orders (customer_id, created_at) INCLUDE (id, total)"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT id, total FROM orders WHERE customer_id IS NULL AND created_at >= DATE '2026-03-08' AND created_at < DATE '2026-03-09' ORDER BY id"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 1,
+          "refetched": false,
+          "items_retrieved": 13,
+          "citations_kept": 6,
+          "citations_dropped": 0,
+          "memory_hits": 6,
+          "llm_calls": 3,
+          "prompt_tokens": 8911,
+          "completion_tokens": 10347,
+          "llm_ms": 198474,
+          "wall_s": 205.0,
+          "error": null
+        }
+      ],
+      "summary": {
+        "cold": {
+          "tasks": 3,
+          "success": 3,
+          "success_rate": 1.0,
+          "first_try_success_rate": 1.0,
+          "recovered_after_failure": "0/0",
+          "median_speedup": 130.07,
+          "mean_attempts": 1,
+          "refetch_rate": 1.0,
+          "validator_blocks": 0,
+          "citations_kept": 14,
+          "citations_dropped": 0,
+          "mean_tokens_per_task": 19167,
+          "mean_llm_calls_per_task": 5.67,
+          "wall_p50_s": 139.6,
+          "wall_p95_s": 187.3,
+          "errors": 0,
+          "traps": []
+        },
+        "warm": {
+          "tasks": 3,
+          "success": 3,
+          "success_rate": 1.0,
+          "first_try_success_rate": 0.667,
+          "recovered_after_failure": "1/1",
+          "median_speedup": 641.81,
+          "mean_attempts": 1.33,
+          "refetch_rate": 0.667,
+          "validator_blocks": 0,
+          "citations_kept": 17,
+          "citations_dropped": 2,
+          "mean_tokens_per_task": 25065,
+          "mean_llm_calls_per_task": 5.67,
+          "wall_p50_s": 205.0,
+          "wall_p95_s": 340.6,
+          "errors": 0,
+          "traps": []
+        }
+      }
+    },
+    {
+      "repeat": 3,
+      "namespace": "eval-memory-20261129-0224-r3",
+      "rows": [
+        {
+          "task": "E02",
+          "category": "rewrite+index",
+          "hard_case": "DST fall-back day (25-hour local day)",
+          "phase": "cold",
+          "run_id": "QP-1129-025630-d182",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 144,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 305.9,
+          "baseline_ms": 286.628,
+          "candidate_ms": 0.937,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_cover ON public.orders (created_at) INCLUDE (id, customer_id, total)"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT id, customer_id, total\nFROM orders\nWHERE created_at >= '2025-11-02'::timestamptz\n  AND created_at < '2025-11-03'::timestamptz\nORDER BY id"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 22,
+          "citations_kept": 5,
+          "citations_dropped": 0,
+          "memory_hits": 0,
+          "llm_calls": 6,
+          "prompt_tokens": 12368,
+          "completion_tokens": 8034,
+          "llm_ms": 160349,
+          "wall_s": 172.6,
+          "error": null
+        },
+        {
+          "task": "E03",
+          "category": "rewrite+index",
+          "hard_case": "cast form col::date, aggregate",
+          "phase": "cold",
+          "run_id": "QP-1129-025922-f447",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 145,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 804.97,
+          "baseline_ms": 288.984,
+          "candidate_ms": 0.359,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_total ON public.orders (created_at) INCLUDE (total)"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT count(*) AS orders, sum(total) AS revenue\nFROM orders\nWHERE created_at >= '2026-01-15'::timestamptz\n  AND created_at < '2026-01-16'::timestamptz"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 22,
+          "citations_kept": 5,
+          "citations_dropped": 0,
+          "memory_hits": 1,
+          "llm_calls": 6,
+          "prompt_tokens": 11845,
+          "completion_tokens": 7423,
+          "llm_ms": 161913,
+          "wall_s": 174.0,
+          "error": null
+        },
+        {
+          "task": "E12",
+          "category": "rewrite+index",
+          "hard_case": "guest orders (NULL customer) on the DST spring-forward day",
+          "phase": "cold",
+          "run_id": "QP-1129-030216-59a1",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 146,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 2944.82,
+          "baseline_ms": 114.848,
+          "candidate_ms": 0.039,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_customer_id_created_at_cover ON public.orders (customer_id, created_at) INCLUDE (id, total)"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT id, total\nFROM orders\nWHERE customer_id IS NULL\n  AND created_at >= '2026-03-08'::timestamptz\n  AND created_at < '2026-03-09'::timestamptz\nORDER BY id"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 23,
+          "citations_kept": 4,
+          "citations_dropped": 0,
+          "memory_hits": 2,
+          "llm_calls": 5,
+          "prompt_tokens": 12314,
+          "completion_tokens": 10966,
+          "llm_ms": 238719,
+          "wall_s": 245.5,
+          "error": null
+        },
+        {
+          "task": "E02",
+          "category": "rewrite+index",
+          "hard_case": "DST fall-back day (25-hour local day)",
+          "phase": "warm",
+          "run_id": "QP-1129-030622-42ce",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 147,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 312.74,
+          "baseline_ms": 286.471,
+          "candidate_ms": 0.916,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_cover ON public.orders (created_at) INCLUDE (id, customer_id, total)"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT id, customer_id, total\nFROM orders\nWHERE created_at >= DATE '2025-11-02'\n  AND created_at < DATE '2025-11-03'\nORDER BY id"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 21,
+          "citations_kept": 4,
+          "citations_dropped": 0,
+          "memory_hits": 3,
+          "llm_calls": 7,
+          "prompt_tokens": 15637,
+          "completion_tokens": 18185,
+          "llm_ms": 502859,
+          "wall_s": 515.8,
+          "error": null
+        },
+        {
+          "task": "E03",
+          "category": "rewrite+index",
+          "hard_case": "cast form col::date, aggregate",
+          "phase": "warm",
+          "run_id": "QP-1129-031458-8bb1",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 148,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 757.02,
+          "baseline_ms": 286.155,
+          "candidate_ms": 0.378,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_total ON public.orders (created_at) INCLUDE (total)"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT count(*) AS orders, sum(total) AS revenue\nFROM orders\nWHERE created_at >= DATE '2026-01-15'\n  AND created_at < DATE '2026-01-16'"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 21,
+          "citations_kept": 4,
+          "citations_dropped": 0,
+          "memory_hits": 4,
+          "llm_calls": 5,
+          "prompt_tokens": 13259,
+          "completion_tokens": 6045,
+          "llm_ms": 117251,
+          "wall_s": 125.2,
+          "error": null
+        },
+        {
+          "task": "E12",
+          "category": "rewrite+index",
+          "hard_case": "guest orders (NULL customer) on the DST spring-forward day",
+          "phase": "warm",
+          "run_id": "QP-1129-031703-492c",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 149,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 2594.57,
+          "baseline_ms": 114.161,
+          "candidate_ms": 0.044,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_null_cust_created_at ON public.orders (created_at) INCLUDE (id, total) WHERE customer_id IS NULL"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT id, total\nFROM orders\nWHERE customer_id IS NULL\n  AND created_at >= DATE '2026-03-08'\n  AND created_at < DATE '2026-03-08' + INTERVAL '1 day'\nORDER BY id"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 20,
+          "citations_kept": 5,
+          "citations_dropped": 0,
+          "memory_hits": 5,
+          "llm_calls": 6,
+          "prompt_tokens": 13227,
+          "completion_tokens": 12863,
+          "llm_ms": 270690,
+          "wall_s": 280.5,
+          "error": null
+        }
+      ],
+      "summary": {
+        "cold": {
+          "tasks": 3,
+          "success": 3,
+          "success_rate": 1.0,
+          "first_try_success_rate": 1.0,
+          "recovered_after_failure": "0/0",
+          "median_speedup": 804.97,
+          "mean_attempts": 1,
+          "refetch_rate": 1.0,
+          "validator_blocks": 0,
+          "citations_kept": 14,
+          "citations_dropped": 0,
+          "mean_tokens_per_task": 20983,
+          "mean_llm_calls_per_task": 5.67,
+          "wall_p50_s": 174.0,
+          "wall_p95_s": 245.5,
+          "errors": 0,
+          "traps": []
+        },
+        "warm": {
+          "tasks": 3,
+          "success": 3,
+          "success_rate": 1.0,
+          "first_try_success_rate": 1.0,
+          "recovered_after_failure": "0/0",
+          "median_speedup": 757.02,
+          "mean_attempts": 1,
+          "refetch_rate": 1.0,
+          "validator_blocks": 0,
+          "citations_kept": 13,
+          "citations_dropped": 0,
+          "mean_tokens_per_task": 26405,
+          "mean_llm_calls_per_task": 6,
+          "wall_p50_s": 280.5,
+          "wall_p95_s": 515.8,
+          "errors": 0,
+          "traps": []
+        }
+      }
+    }
+  ],
+  "model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "threshold": 2.5,
+  "llm_rpm": 30,
+  "aggregate": {
+    "cold.success_rate": {
+      "mean": 1.0,
+      "sd": 0.0,
+      "min": 1.0,
+      "max": 1.0,
+      "n": 3
+    },
+    "cold.first_try_success_rate": {
+      "mean": 1.0,
+      "sd": 0.0,
+      "min": 1.0,
+      "max": 1.0,
+      "n": 3
+    },
+    "cold.median_speedup": {
+      "mean": 358.807,
+      "sd": 386.43,
+      "min": 130.07,
+      "max": 804.97,
+      "n": 3
+    },
+    "cold.mean_attempts": {
+      "mean": 1,
+      "sd": 0.0,
+      "min": 1,
+      "max": 1,
+      "n": 3
+    },
+    "cold.refetch_rate": {
+      "mean": 0.889,
+      "sd": 0.192,
+      "min": 0.667,
+      "max": 1.0,
+      "n": 3
+    },
+    "cold.mean_tokens_per_task": {
+      "mean": 18627.667,
+      "sd": 2666.231,
+      "min": 15733,
+      "max": 20983,
+      "n": 3
+    },
+    "cold.mean_llm_calls_per_task": {
+      "mean": 5.557,
+      "sd": 0.196,
+      "min": 5.33,
+      "max": 5.67,
+      "n": 3
+    },
+    "cold.wall_p50_s": {
+      "mean": 148.833,
+      "sd": 22.051,
+      "min": 132.9,
+      "max": 174.0,
+      "n": 3
+    },
+    "cold.wall_p95_s": {
+      "mean": 195.5,
+      "sd": 46.446,
+      "min": 153.7,
+      "max": 245.5,
+      "n": 3
+    },
+    "warm.success_rate": {
+      "mean": 1.0,
+      "sd": 0.0,
+      "min": 1.0,
+      "max": 1.0,
+      "n": 3
+    },
+    "warm.first_try_success_rate": {
+      "mean": 0.889,
+      "sd": 0.192,
+      "min": 0.667,
+      "max": 1.0,
+      "n": 3
+    },
+    "warm.median_speedup": {
+      "mean": 719.18,
+      "sd": 67.01,
+      "min": 641.81,
+      "max": 758.71,
+      "n": 3
+    },
+    "warm.mean_attempts": {
+      "mean": 1.11,
+      "sd": 0.191,
+      "min": 1,
+      "max": 1.33,
+      "n": 3
+    },
+    "warm.refetch_rate": {
+      "mean": 0.556,
+      "sd": 0.509,
+      "min": 0.0,
+      "max": 1.0,
+      "n": 3
+    },
+    "warm.mean_tokens_per_task": {
+      "mean": 22011.333,
+      "sd": 6484.287,
+      "min": 14564,
+      "max": 26405,
+      "n": 3
+    },
+    "warm.mean_llm_calls_per_task": {
+      "mean": 5.0,
+      "sd": 1.456,
+      "min": 3.33,
+      "max": 6,
+      "n": 3
+    },
+    "warm.wall_p50_s": {
+      "mean": 205.267,
+      "sd": 75.1,
+      "min": 130.3,
+      "max": 280.5,
+      "n": 3
+    },
+    "warm.wall_p95_s": {
+      "mean": 336.467,
+      "sd": 181.435,
+      "min": 153.0,
+      "max": 515.8,
+      "n": 3
+    }
+  },
+  "finished": "2026-11-29T03:21:44-08:00"
+}
