@@ -1,0 +1,19 @@
+# Google Compute Engine override: same four services as docker-compose.yml, plus container logs shipped to
+# Google Cloud Logging (gcplogs driver; the VM's service account has only the logging.write and
+# monitoring.write scopes). Docker keeps a local copy, so `docker compose logs` still works on the VM.
+#   docker compose -f docker-compose.yml -f deploy/gce/compose.gce.yml up -d --build
+# Ports stay bound to 127.0.0.1 on the VM; the UI is reached only through an IAP SSH tunnel (deploy/gce/tunnel.sh).
+x-gcp-logging: &gcp-logging
+  driver: gcplogs
+  options:
+    labels: com.docker.compose.service
+
+services:
+  target:
+    logging: *gcp-logging
+  sandbox:
+    logging: *gcp-logging
+  memory:
+    logging: *gcp-logging
+  app:
+    logging: *gcp-logging

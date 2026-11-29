@@ -130,14 +130,18 @@ def main() -> None:
     ap.add_argument("--max-attempts", type=int)
     ap.add_argument("--tasks", help="comma-separated task ids (default: all tasks + traps)")
     ap.add_argument("--warm", action="store_true", help="re-run the same tasks once more with memory from the first pass")
+    ap.add_argument("--outdir", default="harness",
+                    help="folder under evals/results/ (extra-model runs go to harness_extra so they never mix into "
+                         "the main report's numbers)")
     a = ap.parse_args()
+    out = ROOT / "evals" / "results" / a.outdir
     spec = json.loads((ROOT / "evals" / "tasks.json").read_text())
     tasks = spec["tasks"] + spec["traps"]
     if a.tasks:
         want = set(a.tasks.split(","))
         tasks = [t for t in tasks if t["id"] in want]
     stamp = dt.datetime.now().strftime("%Y%m%d-%H%M")
-    OUT.mkdir(parents=True, exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)
     report = {"label": a.label, "started": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
               "task_set_version": spec["version"], "max_attempts": a.max_attempts or 3, "repeats": []}
     for r in range(1, a.repeats + 1):
@@ -161,7 +165,7 @@ def main() -> None:
                       f"wall={row.get('wall_s')}s {row.get('error') or ''}", flush=True)
         summ = {ph: summarize([x for x in rows if x["phase"] == ph]) for ph in phases}
         report["repeats"].append({"repeat": r, "namespace": s.memory_namespace, "rows": rows, "summary": summ})
-        (OUT / f"{a.label}_{stamp}.json").write_text(json.dumps(report, indent=2, default=str) + "\n")
+        (out / f"{a.label}_{stamp}.json").write_text(json.dumps(report, indent=2, default=str) + "\n")
         print(json.dumps(summ, indent=1, default=str), flush=True)
     agg = {}
     for ph in report["repeats"][0]["summary"]:
@@ -174,7 +178,7 @@ def main() -> None:
                                     "min": min(vals), "max": max(vals), "n": len(vals)}
     report["aggregate"] = agg
     report["finished"] = dt.datetime.now().astimezone().isoformat(timespec="seconds")
-    (OUT / f"{a.label}_{stamp}.json").write_text(json.dumps(report, indent=2, default=str) + "\n")
+    (out / f"{a.label}_{stamp}.json").write_text(json.dumps(report, indent=2, default=str) + "\n")
     print(json.dumps(agg, indent=1))
 
 

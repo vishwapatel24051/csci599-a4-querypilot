@@ -15,3 +15,6 @@ __pycache__/
 .DS_Store
 evals/results/tmp/
 docs/video/
+
+# cloud deployment: personal project id stays local
+deploy/gce/project.local

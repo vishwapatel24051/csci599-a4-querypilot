@@ -62,6 +62,13 @@ LIMIT 50$q$, '', 'seed', 'seed'),
 $q$SELECT id, customer_id, total
 FROM orders
 WHERE DATE(created_at) = DATE '2026-03-08'
+ORDER BY id$q$, '', 'seed', 'seed'),
+-- Prefix LIKE under en_US.utf8: a plain B-tree on email is not usable for LIKE 'x%' (needs text_pattern_ops),
+-- so a first attempt with a plain index genuinely fails the sandbox speedup check.
+('customers-email-prefix', 1, 'Customers whose email starts with a prefix',
+$q$SELECT id, name, region
+FROM customers
+WHERE email LIKE 'shared31%'
 ORDER BY id$q$, '', 'seed', 'seed');
 
 UPDATE qp.saved_queries SET sql_sha256 = encode(sha256(convert_to(sql_text, 'UTF8')), 'hex');
