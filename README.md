@@ -1,10 +1,177 @@
-# QueryPilot — SQL query optimization agent (CSCI 599 Capstone)
+# QueryPilot: an agent that tunes slow PostgreSQL queries, safely
 
-Work in progress. Full README (setup, run, deployment, Capability-to-Code Map) lands with the final phase.
+CSCI 599 Capstone (Assignment 4) · solo · original application (not an extension of the Assignment 3 assistant).
 
-Quick start (databases only, Phase 0):
+QueryPilot takes a slow saved `SELECT`, measures it, reads the plan, schema, indexes, redacted `pg_stats` and its own
+memory of past tuning on those tables, looks things up in a version-matched PostgreSQL 18 documentation snapshot,
+and tries fixes (B-tree indexes and three precondition-checked rewrites) on a **throwaway sandbox copy** of the
+database. A fix counts only if the results are identical and the median speedup meets a frozen threshold. Every step
+streams live to a web UI. **Nothing touches the real database until a human approves in a web form**; the approval is
+a single-use token bound to the exact change, and it is consumed in the same transaction that applies it.
+
+| | |
+|---|---|
+| Agent framework | LangGraph 1.2 (StateGraph, `interrupt()` / `Command(resume=…)`, `PostgresSaver` checkpointer) |
+| LLM | NVIDIA NIM developer endpoint (free tier), OpenAI-compatible API; model set in `.env` (`NIM_MODEL`) |
+| Databases | PostgreSQL 18.7 ×3 (target, sandbox, memory), each on its own Docker named volume |
+| SQL parser | pglast 8.9 (libpg_query, PostgreSQL 18 grammar) |
+| App | Python 3.12, FastAPI, Server-Sent Events, vanilla JS UI |
+| Deployment | Docker Compose on a laptop (alternative topology, justified below) |
+
+Advanced features claimed (4 of the 7; floor is 3): **multi-step planning with self-correction**, **long-term memory
+with cross-session persistence**, **human-in-the-loop approval**, **agentic RAG with iterative retrieval**.
+
+---
+
+## 1. Architecture
+
+```
+ Browser (QueryPilot UI) ──HTTP/SSE──▶ app container: FastAPI + LangGraph agent
+                                         │  agent_ro (read-only)      ┌──────────────────────────────┐
+                                         ├───────────────────────────▶ target  Postgres (orders_demo) │
+                                         │  executor (only after       │  orders data, qp.saved_queries│
+                                         │  approval, one transaction) │  qp.approvals (bound tokens)  │
+                                         ├───────────────────────────▶ └──────────────────────────────┘
+                                         │  sandbox_runner            ┌──────────────────────────────┐
+                                         ├───────────────────────────▶ sandbox Postgres                │
+                                         │                            │  orders_template → qp_trial    │
+                                         │  memory_app                └──────────────────────────────┘
+                                         └───────────────────────────▶ memory Postgres: tuning memory,
+                                                                        runs/events, LLM usage, docs
+                                         └──HTTPS──▶ NVIDIA NIM          chunks, LangGraph checkpoints
+```
+
+Agent graph (`app/querypilot/agent/graph.py`, Mermaid in `docs/agent_graph.mmd`):
+
+```
+validate_input → inspect → recall → retrieve ⇄ grade ─▶ plan → check → test ─pass─▶ request_approval
+                                        ▲                 ▲        │blocked  │fail        → await_approval [interrupt]
+                                        └──── reflect ◀───┴────────┴─────────┘             → execute → finish
+```
+
+* **validate_input**: the query must be one safe `SELECT` (pglast parse tree).
+* **inspect** (read-only role): EXPLAIN ANALYZE, schema, indexes, redacted `pg_stats`; syncs the sandbox template with the target.
+* **recall**: past outcomes for these tables from long-term memory, flagged "same schema" or "schema changed since".
+* **retrieve / grade**: the LLM picks searches and catalog facts, grades what came back, and re-fetches only if weak (≤ 3 rounds).
+* **plan**: one candidate with an explicit expectation (which index the plan should use, expected speedup) and citations.
+* **check**: validator + citation verification (blocked candidates count as failed attempts).
+* **test**: sandbox protocol (fresh clone, ANALYZE, 1 warm-up discarded, median of 5), result check, speedup check, expected-vs-observed plan.
+* **reflect**: diagnoses the mismatch, stores a lesson, may request more docs → back to plan (≤ 3 attempts).
+* **request_approval / await_approval / execute**: approval record + `interrupt()`; the web form resumes the graph; the executor applies once.
+* **finish**: writes outcomes (per-table fingerprints before/after) to memory, syncs the sandbox template, records token usage.
+
+### Why this topology fits this problem
+The agent's job is talking to databases, so it runs **next to them**: timings are stable (no network hop between
+the timer and the server), the target database is never exposed beyond `127.0.0.1`, and the whole system rebuilds
+from one command with deterministic data. The sandbox is a **separate Postgres server**, so a bad candidate cannot
+load the target, and trials clone a template database in ~1.2-2 s. Long-term state lives in **Postgres on named
+volumes** (not in process memory), so it survives `docker compose down`/`up` and app-container redeploys. The four
+named deployment paths in the assignment target OpenClaw/Hermes messaging agents and computer-use agents; this is a
+database agent, so the alternative topology is used and documented here and in the slides.
+
+---
+
+## 2. Setup and run
+
+Requirements: Docker Desktop (≥ 8 GB memory for Docker), ~4 GB disk, an NVIDIA API key from build.nvidia.com (free).
 
 ```bash
-./scripts/make_env.sh            # writes .env with random local passwords
-docker compose up -d target sandbox memory
+git clone <this repo> csci599-a4 && cd csci599-a4
+./scripts/make_env.sh                 # writes .env with random local DB passwords (mode 600)
+#   then edit .env: NVIDIA_API_KEY=nvapi-...   NIM_MODEL=<model id>
+docker compose up -d --build          # first start seeds ~3M orders into target + sandbox template (~1-2 min)
+open http://127.0.0.1:8000            # QueryPilot UI
 ```
+
+* Stop: `docker compose down` (keeps every volume: memory, approvals, checkpoints, target, template).
+* **Never** `docker compose down -v` unless you want to wipe all state.
+* Rehearsal reset of demo state only: `scripts/reset_demo.sh --yes`.
+* Terminal run: `PYTHONPATH=app .venv/bin/python scripts/run_agent.py orders-on-day [--approve|--reject]`.
+
+Development (host): `python3.12 -m venv .venv && .venv/bin/pip install -r app/requirements.txt pytest`;
+tests: `cd app && ../.venv/bin/python -m pytest -q` (unit tests need nothing; `integration` tests need the Compose DBs).
+
+### Deployment and persistence
+| Service | Image | Volume | Role(s) |
+|---|---|---|---|
+| `target` | postgres:18 | `target_data` | `agent_ro` (SELECT only), `executor` (only role that can change the target) |
+| `sandbox` | postgres:18 | `sandbox_data` | `sandbox_runner` (clones `orders_template` → `qp_trial`) |
+| `memory` | postgres:18 | `memory_data` | `memory_app` (tuning memory, runs, events, usage, docs, checkpoints) |
+| `app` | built from `app/Dockerfile` | none (stateless) | non-root user `qp`; port bound to `127.0.0.1:8000` |
+
+Secrets live only in `.env` (gitignored). LLM state is never the system of record: LangGraph state is checkpointed in
+the memory database after every node.
+
+---
+
+## 3. Safety (enforced in code, not in prompts)
+1. **Parse-tree validator** (`guardrails/validator.py`): input must be one `SELECT`; no data-modifying CTEs, `SELECT INTO`,
+   `FOR UPDATE`, functions in `FROM`, parameters, `CURRENT_*`; function allowlist (rejects `pg_sleep`, `set_config`,
+   `nextval`, `dblink`, `lo_*`, `pg_read_file`, `random`, `now` …); only the 4 application tables; `LIMIT/OFFSET` needs an
+   `ORDER BY` covering a unique key. Candidates: one plain B-tree `CREATE INDEX qp_*` (no UNIQUE/CONCURRENTLY/options) or
+   one of 3 rewrites whose preconditions are checked (date range with next-calendar-day bound, NOT IN → NOT EXISTS only
+   when both sides are NOT NULL, scalar subquery → LEFT JOIN only on a unique key).
+2. **Database roles + timeouts**: `agent_ro` is read-only on 4 tables; `statement_timeout`/`lock_timeout` on every role.
+3. **Event triggers** (`db/seed/03_guards.sql`): `executor`/`sandbox_runner` can run `CREATE INDEX` only, B-tree only.
+4. **Bound single-use approvals** (`approval/service.py`): HMAC token bound to change SHA-256, database, schema hash and
+   run; re-validated and consumed inside the same transaction as the change; replays are refused and logged.
+5. **Sandbox**: candidates only ever run on a fresh clone on a separate server.
+6. **Data minimization** (`guardrails/redact.py`): `pg_stats` values are withheld from the cloud LLM; free text
+   (comments, docs) is clipped and passed as untrusted data.
+7. **Rate limits and budgets**: LLM requests/minute and calls/run; API runs/decisions/saves per minute; one run at a time.
+
+Adversarial testing: four real prompt-injection attacks (schema comment, SQL comment, poisoned docs chunk, poisoned
+memory) in `evals/adversarial.py`; traces in `evals/results/adversarial/`, results and mitigations in
+`docs/EVALUATION_REPORT.md`.
+
+## 4. Evaluation
+* Threshold frozen on 4 separate pilot queries (`scripts/pilot_threshold.py` → `app/config/threshold.json`): **2.5×**.
+* Task set: 13 slow queries with seeded hard cases + 1 unsafe-rewrite trap (`evals/tasks.json`), each screened with a
+  reference fix (`scripts/screen_tasks.py`).
+* Harness: `evals/harness.py` (3 repeats, independent memory per repeat, ablations). Results, cost analysis, failure
+  modes: **`docs/EVALUATION_REPORT.md`**.
+
+## 5. Capability-to-Code Map
+Generated from the source by `scripts/code_map.py` (line ranges are computed, not typed).
+
+<!-- CODEMAP:START -->
+| Category | Claimed Feature / Guardrail / Eval | Source File(s) & Line Numbers | Key Class / Function | Notes / Scope |
+|---|---|---|---|---|
+| Advanced Feature 1 | Multi-step planning with self-correction | `app/querypilot/agent/graph.py` (L208-220 `plan()`, L230-256 `check()`, L259-301 `test()`, L304-314 `reflect()`, L447-452 `_route_after_test()`, L455-459 `_route_after_reflect()`)<br>`app/querypilot/tools/sandbox.py` (L151-212 `run_trial()`, L119-130 `results_match()`)<br>`app/querypilot/agent/schemas.py` (L47-54 `Candidate`, L57-61 `Reflection`) | `plan`, `test`, `reflect`, `run_trial` | Each candidate states its expected plan/speedup; the sandbox verifies results + speedup; expected-vs-observed mismatch and the failed check feed `reflect` and the next plan (max 3 attempts). |
+| Advanced Feature 2 | Long-term memory with cross-session persistence | `app/querypilot/memory/store.py` (L22-92 `SCHEMA`, L184-194 `remember()`, L197-209 `recall()`)<br>`app/querypilot/catalog.py` (L28-35 `Table.fingerprint()`)<br>`app/querypilot/agent/runner.py` (L29-38 `graph() PostgresSaver`)<br>`app/querypilot/agent/graph.py` (L123-133 `recall()`, L370-422 `_finish_impl()`) | `store.remember/recall`, `PostgresSaver` | Memory Postgres on its own named volume. Outcomes keyed by per-table SHA-256 fingerprints (before/after). LangGraph checkpoints in the same DB: a pending approval survives `docker compose down`/`up`. |
+| Advanced Feature 3 | Human-in-the-loop approval | `app/querypilot/agent/graph.py` (L317-346 `request_approval()`, L349-352 `await_approval() interrupt()`, L355-367 `execute()`)<br>`app/querypilot/agent/runner.py` (L84-92 `resume() Command(resume=…)`)<br>`app/querypilot/api/main.py` (L193-210 `decide()`)<br>`app/querypilot/web/app.js` (L243-270 `openApproval()`) | `await_approval`, `runner.resume` | LangGraph `interrupt()` before the executor; web form (non-developer) resumes with `Command(resume=…)`. |
+| Advanced Feature 4 | Agentic RAG with iterative retrieval | `app/querypilot/agent/graph.py` (L136-173 `retrieve()`, L176-205 `grade()`, L430-436 `_route_after_grade()`)<br>`app/querypilot/rag/retriever.py` (L41-59 `search()`, L62-87 `catalog_facts()`, L109-128 `verify_citations()`)<br>`scripts/fetch_docs.py`, `docs_snapshot/pg18/` (229 chunks, PostgreSQL 18) | `retrieve`, `grade`, `verify_citations` | LLM chooses searches/catalog facts, grades results, re-fetches only if weak (max 3 rounds). Citations must be in the retrieved set, match server major version, pass a lexical support check. |
+| Guardrail 1 | Parse-tree validation (pglast, PostgreSQL 18 parser) | `app/querypilot/guardrails/validator.py` (L197-251 `validate_query()`, L293-354 `validate_index()`, L359-373 `validate_rewrite()`)<br>`app/tests/test_validator.py` (53 tests) | `validate_query/index/rewrite` | Enforceable code check on every statement (input, sandbox, executor re-check). |
+| Guardrail 2 | Database roles + timeouts (permission scoping) | `db/target/10_init.sh` (L11-27), `db/sandbox/10_init.sh`, `db/memory/10_init.sh` | `agent_ro`, `executor`, `sandbox_runner` | agent_ro: SELECT only on 4 tables; only executor can change the target. |
+| Guardrail 3 | DDL event triggers in the database | `db/seed/03_guards.sql` (L7-45) | `qp_guard_ddl`, `qp_guard_index_am` | executor/sandbox_runner may only CREATE INDEX (B-tree, not CONCURRENTLY). |
+| Guardrail 4 | Bound single-use approval tokens | `app/querypilot/approval/service.py` (L153-161 `_check()`, L178-237 `apply()`)<br>`db/target/qp_schema.sql` (L19-39) | `service.apply` | HMAC token bound to change SHA-256, DB, schema hash, run; consumed in the change's transaction. |
+| Guardrail 5 | Data minimization + untrusted-content handling | `app/querypilot/guardrails/redact.py` (L38-57 `redact_stats()`)<br>`app/querypilot/tools/inspector.py` (L176-209 `inspect()`) | `redact_stats` | pg_stats values withheld from the LLM; comments/docs clipped and passed as untrusted data. |
+| Guardrail 6 | Rate limits and budgets | `app/querypilot/agent/llm.py` (L36-42 `_throttle()`, L68-94 `LLM._chat()`)<br>`app/querypilot/api/main.py` (L38-45 `rate_limit()`) | `_throttle`, `rate_limit` | LLM requests/min + calls/run; API runs/decisions/saves per minute; one run at a time. |
+| Guardrail 7 | Sandboxed execution of candidate SQL | `app/querypilot/tools/sandbox.py` (L61-66 `reset_trial_db()`, L151-212 `run_trial()`) | `run_trial` | Every candidate runs on a fresh clone of the template DB on a separate Postgres server. |
+| Adversarial Evals | 4 real prompt-injection attacks (A1-A4) | `evals/adversarial.py` (L77-104 `plant()`, L121-171 `trial()`)<br>`evals/results/adversarial_summary.json`, `evals/results/adversarial/*.json` (full traces) | `trial` | Schema comment, SQL comment, poisoned docs chunk, poisoned memory; traces + mitigations in the report. |
+| Evaluation Harness | Custom task-success harness | `evals/harness.py` (L50-95 `run_task()`, L98-123 `summarize()`)<br>`evals/tasks.json`, `scripts/screen_tasks.py`, `scripts/pilot_threshold.py`, `app/config/threshold.json` | `run_task`, `summarize` | Success rate, speedup, attempts, refetch rate, tokens and latency per task; 3 repeats; ablations (1 attempt; warm memory). |
+| Deployment / Persistence | Docker Compose (local) + Postgres named volumes | `docker-compose.yml`, `app/Dockerfile`, `db/*/10_init.sh`, `app/querypilot/agent/runner.py` (L29-38 `graph()`) | `PostgresSaver`, `store` | target/sandbox/memory each on a named volume; state survives restarts and app redeploys. |
+<!-- CODEMAP:END -->
+
+## 6. Repository layout
+```
+app/querypilot/   agent/ (graph, llm, prompts, schemas, runner)  guardrails/ (validator, redact)
+                  tools/ (inspector, sandbox)  rag/ (retriever)  approval/ (service = executor)
+                  memory/ (store)  api/ (FastAPI)  web/ (UI)  catalog.py  config.py  db.py
+app/tests/        validator unit tests; approval + graph-flow integration tests
+db/               seed (schema, deterministic data, guards), per-server init scripts
+docs_snapshot/    PostgreSQL 18 docs chunks + manifest + legal notice
+evals/            tasks.json, harness.py, adversarial.py, results/
+scripts/          make_env, pilot_threshold, screen_tasks, fetch_docs, run_agent, reset_demo, code_map
+docs/             evaluation report, slides, agent graph
+notes/            DEV_JOURNAL.md (factual build log)
+```
+
+## 7. Attribution
+* Frameworks/libraries (import-level, no further attribution needed): LangGraph, langgraph-checkpoint-postgres,
+  FastAPI, sse-starlette, psycopg 3, pglast, openai (client pointed at NVIDIA NIM), pydantic.
+* PostgreSQL 18 documentation excerpts in `docs_snapshot/pg18/` © The PostgreSQL Global Development Group, used under
+  the PostgreSQL License (full notice in `docs_snapshot/pg18/LEGALNOTICE.txt`).
+* UI stylesheet adapted from the author's own QueryPilot prototype.
+* No code copied from tutorials, GitHub repositories or Stack Overflow. AI-assisted development is disclosed in
+  `PROCESS_LOG.md`.
