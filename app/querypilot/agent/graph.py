@@ -123,7 +123,14 @@ def inspect(state: RunState):
 @node("recall")
 def recall(state: RunState):
     fps = {t: s["fingerprint"] for t, s in state["inspection"]["schema"].items()}
-    hits = store.recall(fps)
+    all_hits = store.recall(fps)
+    hits = [h for h in all_hits if h.get("has_run")]
+    orphans = [h for h in all_hits if not h.get("has_run")]
+    if orphans:
+        store.emit(state["run_id"], "recall", "blocked",
+                   f"Memory provenance check excluded {len(orphans)} entr(ies) with no recorded run",
+                   {"excluded": [{"run_id": h["run_id"], "table": h["table_name"], "lesson": h["lesson"][:200]}
+                                 for h in orphans]})
     hits = [{k: (float(v) if k in ("speedup", "baseline_ms", "candidate_ms") and v is not None else v)
              for k, v in h.items() if k not in ("id",)} for h in hits]
     store.emit(state["run_id"], "recall", "memory",
@@ -155,10 +162,22 @@ def retrieve(state: RunState):
         if f["chunk_id"] in wanted and f["chunk_id"] not in seen:
             new.append(f)
             seen.add(f["chunk_id"])
+    rejected: list[dict] = []
     for q in queries[:3]:
-        for item in retriever.search(q, version, k=2, exclude=seen) + retriever.search_facts(q, facts, k=1, exclude=seen):
+        docs = retriever.search(q, version, k=4, exclude=seen)
+        for d in docs:
+            if not d["integrity_ok"]:
+                rejected.append({"id": d["chunk_id"], "title": d["title"], "query": q})
+                seen.add(d["chunk_id"])
+        for item in [d for d in docs if d["integrity_ok"]][:2] + retriever.search_facts(q, facts, k=1, exclude=seen):
+            if item["chunk_id"] in seen:
+                continue
             new.append(item)
             seen.add(item["chunk_id"])
+    if rejected:
+        store.emit(state["run_id"], "retrieve", "blocked",
+                   f"Source verification excluded {len(rejected)} docs chunk(s) not matching the committed snapshot",
+                   {"excluded": rejected})
     for item in new:
         r["items"][item["chunk_id"]] = {k: item.get(k) for k in ("chunk_id", "kind", "version", "title", "body", "url",
                                                                   "page", "rank")}

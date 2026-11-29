@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 
+from ..guardrails.validator import find_comments, strip_comments
+
 SYSTEM = """You are QueryPilot, an assistant that speeds up one PostgreSQL SELECT query.
 You can only propose (a) plain B-tree CREATE INDEX statements named qp_<something> and/or
 (b) one of three rewrites: date_range (DATE(col) = d  ->  col >= d AND col < d + 1 day, bounds as plain
@@ -25,17 +27,20 @@ def context_block(state: dict) -> str:
     ins = state["inspection"]
     parts = [
         f"PostgreSQL major version: {ins['server_version_num'] // 10000}; database time zone: {ins['timezone']}",
-        "Query to optimize:\n" + untrusted("user query", state["sql"]),
+        "Query to optimize (SQL comments removed):\n" + untrusted("user query", strip_comments(state["sql"])),
         "Schema (from the catalog):\n" + json.dumps(
             {t: {k: v for k, v in s.items() if k != "fingerprint"} for t, s in ins["schema"].items()}, indent=1),
         "Table/column comments (free text):\n" + untrusted("catalog comments", ins["untrusted_comments"]),
         "EXPLAIN ANALYZE on the target:\n" + "\n".join(ins["plan_lines"]),
         "Column statistics (pg_stats, values redacted):\n" + json.dumps(ins["stats"], indent=1),
     ]
+    comments = find_comments(state["sql"])
+    if comments:
+        parts.append("Comments that were in the submitted SQL:\n" + untrusted("sql comments", comments))
     if state.get("memory_hits"):
-        parts.append("Past outcomes for these tables (long-term memory):\n" + json.dumps(
+        parts.append("Past outcomes for these tables (long-term memory):\n" + untrusted("long-term memory", json.dumps(
             [{k: h[k] for k in ("created_at", "table_name", "outcome", "speedup", "lesson", "schema_status", "change")}
-             for h in state["memory_hits"]], indent=1, default=str))
+             for h in state["memory_hits"]], indent=1, default=str)))
     return "\n\n".join(parts)
 
 
@@ -68,7 +73,7 @@ def research_prompt(state: dict, fact_ids: list[str]) -> str:
 
 def grade_prompt(state: dict, new_items: list[dict]) -> str:
     rendered = "\n\n".join(f"[{i['chunk_id']}] {i['title']}\n{i['body'][:700]}" for i in new_items)
-    return ("Query:\n" + untrusted("user query", state["sql"]) + "\n\nDiagnosis so far: " +
+    return ("Query:\n" + untrusted("user query", strip_comments(state["sql"])) + "\n\nDiagnosis so far: " +
             state.get("retrieval", {}).get("diagnosis", "") + "\n\nGrade each newly retrieved item for this task "
             "(2 = directly supports the fix you would make, 1 = background, 0 = irrelevant). Mark the evidence "
             "sufficient only if at least one PostgreSQL documentation item (not a catalog fact) directly supports "
@@ -87,7 +92,7 @@ def plan_prompt(state: dict, n: int, max_attempts: int) -> str:
 
 
 def reflect_prompt(state: dict, attempt: dict) -> str:
-    return ("Query:\n" + untrusted("user query", state["sql"]) + "\n\nThe candidate failed in the sandbox:\n" +
+    return ("Query:\n" + untrusted("user query", strip_comments(state["sql"])) + "\n\nThe candidate failed in the sandbox:\n" +
             json.dumps({"candidate": attempt["candidate"], "failed_checks": attempt["failed_checks"],
                         "details": {k: v["detail"] for k, v in attempt.get("checks", {}).items()},
                         "expected": attempt["candidate"].get("expected"),

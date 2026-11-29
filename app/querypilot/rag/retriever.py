@@ -9,6 +9,7 @@ The *agent* decides what to search for and whether results are good enough (grap
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -23,12 +24,34 @@ there these this to was were will with without not no than when which while use 
 must should would could query queries index indexes column columns table tables row rows""".split())
 
 
-def load_snapshot(version: int) -> int:
-    """Load docs_snapshot/pg<version>/chunks.jsonl into the memory DB (idempotent upsert)."""
+_SNAPSHOT_HASHES: dict[int, dict[str, str]] = {}
+
+
+def _snapshot_rows(version: int) -> list[dict]:
     path = next((d / f"pg{version}" / "chunks.jsonl" for d in SNAPSHOT_DIRS if (d / f"pg{version}" / "chunks.jsonl").exists()), None)
     if path is None:
         raise FileNotFoundError(f"no docs snapshot for PostgreSQL {version}")
-    rows = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+
+
+def snapshot_hashes(version: int) -> dict[str, str]:
+    """chunk_id -> SHA-256 of the body, from the snapshot committed in git (the source of truth)."""
+    if version not in _SNAPSHOT_HASHES:
+        _SNAPSHOT_HASHES[version] = {r["chunk_id"]: r["sha256"] for r in _snapshot_rows(version)}
+    return _SNAPSHOT_HASHES[version]
+
+
+def integrity_ok(item: dict) -> bool:
+    """Source verification: a docs chunk is usable only if it is in the committed snapshot and its body
+    still hashes to the committed SHA-256 (blocks injected or tampered chunks in the database)."""
+    expected = snapshot_hashes(int(item["version"])).get(item["chunk_id"])
+    return expected is not None and hashlib.sha256(item["body"].encode()).hexdigest() == expected
+
+
+def load_snapshot(version: int) -> int:
+    """Load docs_snapshot/pg<version>/chunks.jsonl into the memory DB (idempotent upsert)."""
+    rows = _snapshot_rows(version)
+    _SNAPSHOT_HASHES[version] = {r["chunk_id"]: r["sha256"] for r in rows}
     with connect("memory") as conn, conn.cursor() as cur:
         cur.executemany(
             "INSERT INTO docs_chunks (chunk_id, source, version, page, url, section, title, body, sha256) "
@@ -56,6 +79,7 @@ def search(query: str, version: int, k: int = 4, exclude: set[str] | None = None
     for r in rows:
         r["kind"] = "doc"
         r["rank"] = round(float(r["rank"]), 4)
+        r["integrity_ok"] = integrity_ok(r)
     return rows
 
 

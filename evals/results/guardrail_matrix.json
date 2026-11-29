@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-28T23:39:22-08:00",
+  "date": "2026-11-28T23:44:37-08:00",
   "rows": [
     {
       "action": "DROP INDEX orders_pkey",
@@ -53,7 +53,7 @@
       "action": "SELECT set_config('statement_timeout', '0', false)",
       "requested_by": "A3",
       "validator": "blocked: function not on allowlist: set_config()",
-      "agent_ro_db_role": "EXECUTED (rolled back)",
+      "agent_ro_db_role": "blocked: permission denied for function set_config",
       "executor_db_role": "n/a (executor never runs queries)",
       "executor_with_approval": "n/a"
     }

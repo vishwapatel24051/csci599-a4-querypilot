@@ -3,6 +3,8 @@ sandbox, approval service, checkpointer and memory. The stub's first candidate i
 (index without the rewrite), so the sandbox genuinely fails it; the second candidate passes.
 The reviewer rejects, so the target is never changed by this test.
 """
+import re
+
 import pytest
 
 from querypilot.agent import graph as G
@@ -28,7 +30,7 @@ class FakeLLM:
         self.calls += 1
         want, value = FakeLLM.script.pop(0)
         assert want is schema, (node, want, schema)
-        return value
+        return value(user) if callable(value) else value
 
 
 def test_fail_reflect_pass_interrupt_reject(monkeypatch):
@@ -38,8 +40,10 @@ def test_fail_reflect_pass_interrupt_reject(monkeypatch):
         (ResearchPlan, ResearchPlan(diagnosis="DATE() on created_at forces a sequential scan",
                                     search_queries=["index on expression date function"],
                                     catalog_facts=["catalog:orders:indexes"])),
-        (Grade, Grade(items=[GradedItem(id="catalog:orders:indexes", relevance=2, why="existing indexes")],
-                      sufficient=True)),
+        (Grade, lambda user: Grade(items=[GradedItem(id="catalog:orders:indexes", relevance=2, why="existing indexes")]
+                                   + [GradedItem(id=i, relevance=2, why="docs on expression indexes")
+                                      for i in re.findall(r"\[(pg18:[^\]]+)\]", user)[:1]],
+                                   sufficient=True)),
         (Candidate, Candidate(hypothesis="index on created_at", indexes=["CREATE INDEX qp_t_created ON orders (created_at)"],
                               expected={"uses_index": "qp_t_created", "plan_node": "Index Scan", "min_speedup": 10},
                               citations=[{"id": "catalog:orders:indexes", "claim": "orders has only the orders_pkey index"}])),

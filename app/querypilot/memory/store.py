@@ -200,8 +200,11 @@ def recall(current_fingerprints: dict[str, str], limit_per_table: int = 6) -> li
     out = []
     with connect("memory") as conn, conn.cursor(row_factory=dict_row) as cur:
         for table, fp in current_fingerprints.items():
-            cur.execute("SELECT * FROM tuning_outcomes WHERE namespace = %s AND table_name = %s "
-                        "ORDER BY created_at DESC LIMIT %s", (get_settings().memory_namespace, table, limit_per_table))
+            # Provenance: an outcome counts only if it was written by a run recorded in this namespace.
+            cur.execute("SELECT t.*, EXISTS (SELECT 1 FROM runs r WHERE r.run_id = t.run_id AND "
+                        "coalesce(r.config->>'namespace', 'app') = t.namespace) AS has_run "
+                        "FROM tuning_outcomes t WHERE t.namespace = %s AND t.table_name = %s "
+                        "ORDER BY t.created_at DESC LIMIT %s", (get_settings().memory_namespace, table, limit_per_table))
             for r in cur.fetchall():
                 # fingerprint_after == fingerprint_before when nothing was applied (failed/rejected runs)
                 r["schema_status"] = "same schema" if r["fingerprint_after"] == fp else "schema changed since"
