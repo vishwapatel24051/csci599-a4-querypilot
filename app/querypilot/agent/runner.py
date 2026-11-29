@@ -30,7 +30,10 @@ def graph():
     global _graph, _pool
     with _lock:
         if _graph is None:
+            # check=: test each pooled connection before use, so a restarted memory database (compose redeploy,
+            # VM restart) is reconnected instead of failing the next run with AdminShutdown.
             _pool = ConnectionPool(conninfo=get_settings().dsn("memory"), min_size=1, max_size=6, open=True,
+                                   check=ConnectionPool.check_connection,
                                    kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row})
             saver = PostgresSaver(_pool)
             saver.setup()
