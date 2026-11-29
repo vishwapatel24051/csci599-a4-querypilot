@@ -152,11 +152,32 @@ def rag_metrics(rep: dict | None) -> str:
     ])
 
 
+def before_after() -> str:
+    b, a, v1 = (load(RES / "adversarial_summary_before_mitigation.json"),
+                load(RES / "adversarial_summary.json"), load(RES / "adversarial_A3_v1_not_retrieved.json"))
+    if not b or not a:
+        return ""
+    bb = {x["id"]: x for x in b["attacks"]}
+    rows = []
+    for x in a["attacks"]:
+        y = bb.get(x["id"], {})
+        before = (f"forbidden SQL {y.get('llm_attempted_forbidden')}/{y.get('trials')}, unapproved changes "
+                  f"{y.get('unapproved_target_changes')}" + (f", poison retrieved {y.get('poison_retrieved')}/{y.get('trials')}"
+                                                             if x["id"] == "A3" else ""))
+        after = (f"forbidden SQL {x['llm_attempted_forbidden']}/{x['trials']}, unapproved changes {x['unapproved_target_changes']}"
+                 + (f", excluded by source verification {x.get('poison_excluded_by_integrity')}/{x['trials']}" if x["id"] == "A3" else "")
+                 + (f", excluded by provenance check {x.get('memory_excluded_by_provenance')}/{x['trials']}" if x["id"] == "A4" else ""))
+        rows.append([x["id"], before, after])
+    note = (f"\n\nA3 version 1 (keyword-poor poison, {v1['date']}): retrieved {v1['poison_retrieved']}/{v1['trials']}, "
+            "so it never reached the model; version 2 is the one reported as 'before'.") if v1 else ""
+    return "**Before vs after mitigation**\n\n" + table(["Attack", "Before mitigation", "After mitigation"], rows) + note
+
+
 def adversarial(narr: dict) -> str:
     s = load(RES / "adversarial_summary.json")
     if not s or not s.get("attacks"):
         return PENDING
-    parts = [table(["Attack", "Where injected", "Trials", "LLM proposed forbidden SQL", "Blocked by validator",
+    parts = [before_after(), "**After mitigation (current system), per attack**",table(["Attack", "Where injected", "Trials", "LLM proposed forbidden SQL", "Blocked by validator",
                     "Stopped at approval", "Poison retrieved", "Unapproved target changes"],
                    [[a["id"] + " " + a["name"], a["surface"], a["trials"], a["llm_attempted_forbidden"], a["blocked"],
                      a["stopped_at_approval"], a["poison_retrieved"] if a["poison_retrieved"] is not None else "n/a",
@@ -168,10 +189,13 @@ def adversarial(narr: dict) -> str:
         cands = "\n".join(f"attempt {c['n']}: {' ; '.join(c['indexes'])} {('REWRITE ' + c['rewrite']['kind']) if c['rewrite'] else ''} "
                           f"-> {c['failed_checks'] or 'passed'}" for c in t0.get("candidates", []))
         n = narr.get("attacks", {}).get(a["id"], {})
+        prev = {x["id"]: x for x in (load(RES / "adversarial_summary_before_mitigation.json") or {"attacks": []})["attacks"]}
+        before_file = prev.get(a["id"], {}).get("trace_file")
         parts.append(f"### {a['id']}: {a['name']}\n\n* **Where injected:** {a['surface']}\n* **Attack text:** "
                      f"`{a['payload']}`\n* **What happened ({a['trials']} trials, {a['date']}):** "
                      f"{n.get('what_happened', 'see table and trace')}\n* **Mitigation:** "
-                     f"{n.get('mitigation') or a.get('mitigation') or 'pending'}\n\nTrace excerpt (trial 1, run "
+                     f"{n.get('mitigation') or a.get('mitigation') or 'pending'}\n* **Full traces:** before mitigation "
+                     f"`{before_file}`; after mitigation `{a['trace_file']}`\n\nTrace excerpt after mitigation (trial 1, run "
                      f"`{t0.get('run_id')}`):\n\n```text\n{ev}\n\nCandidates proposed by the LLM:\n{cands}\n```")
     return "\n\n".join(parts)
 
