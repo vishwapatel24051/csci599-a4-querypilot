@@ -31,3 +31,15 @@
   - Query B + index on date(created_at): PostgreSQL error "functions in index expression must be marked IMMUTABLE" -> FAIL.
   - Query B rewrite (half-open range) + index: 378.71 ms -> 3.53 ms = 107x, 4359 rows identical in order. PASS.
   - Validator rejects the "+ INTERVAL '24 hours'" upper bound (DST day is 23 h) and bounds with explicit UTC offsets.
+
+## 2026-11-28 (late) — Phase 2/3/4 core without the LLM key
+- Memory store (runs, run_events, llm_usage, tuning_outcomes, docs_chunks) in the memory DB; LangGraph PostgresSaver
+  tables in the same DB (setup() ran).
+- Docs snapshot: 29 PostgreSQL 18 manual pages -> 229 section chunks with anchors; PostgreSQL legal notice saved.
+- Executor integration tests pass: forged token refused, first apply applies, replay refused ("already used"),
+  schema change after testing -> refused (schema hash mismatch). Attempts logged in qp.approval_attempts.
+- Graph (11 nodes + finish) compiled with the Postgres checkpointer; Mermaid exported to docs/agent_graph.mmd.
+- Stub-LLM flow test on Query B passes: attempt 1 (index only) FAILED speedup in the real sandbox and the expectation
+  check reported index_used=False; reflect -> attempt 2 (range rewrite + index) PASSED; interrupt(); resumed with
+  Command(resume=reject); executor recorded rejection; lesson stored in tuning_outcomes; replay refused.
+- Waiting for NVIDIA_API_KEY to pick the model and run the real agent.

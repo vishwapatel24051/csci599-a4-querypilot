@@ -1,0 +1,69 @@
+"""Graph wiring test with a scripted stub LLM (no network). Uses the REAL validator, inspector,
+sandbox, approval service, checkpointer and memory. The stub's first candidate is a real mistake
+(index without the rewrite), so the sandbox genuinely fails it; the second candidate passes.
+The reviewer rejects, so the target is never changed by this test.
+"""
+import pytest
+
+from querypilot.agent import graph as G
+from querypilot.agent import runner
+from querypilot.agent.schemas import Candidate, Grade, GradedItem, Reflection, ResearchPlan
+from querypilot.approval import service
+from querypilot.memory import store
+from querypilot.rag import retriever
+
+pytestmark = pytest.mark.integration
+
+RANGE = ("SELECT id, customer_id, total\nFROM orders\nWHERE created_at >= DATE '2026-03-08' "
+         "AND created_at < DATE '2026-03-09'\nORDER BY id")
+
+
+class FakeLLM:
+    script = []
+
+    def __init__(self, run_id, model=None, budget=None):
+        self.calls = 0
+
+    def structured(self, node, system, user, schema, **kw):
+        self.calls += 1
+        want, value = FakeLLM.script.pop(0)
+        assert want is schema, (node, want, schema)
+        return value
+
+
+def test_fail_reflect_pass_interrupt_reject(monkeypatch):
+    store.migrate()
+    retriever.load_snapshot(18)
+    FakeLLM.script = [
+        (ResearchPlan, ResearchPlan(diagnosis="DATE() on created_at forces a sequential scan",
+                                    search_queries=["index on expression date function"],
+                                    catalog_facts=["catalog:orders:indexes"])),
+        (Grade, Grade(items=[GradedItem(id="catalog:orders:indexes", relevance=2, why="existing indexes")],
+                      sufficient=True)),
+        (Candidate, Candidate(hypothesis="index on created_at", indexes=["CREATE INDEX qp_t_created ON orders (created_at)"],
+                              expected={"uses_index": "qp_t_created", "plan_node": "Index Scan", "min_speedup": 10},
+                              citations=[{"id": "catalog:orders:indexes", "claim": "orders has only the orders_pkey index"}])),
+        (Reflection, Reflection(mismatch="planner ignored the index because DATE() wraps the column",
+                                lesson="DATE(created_at) needs the range rewrite before an index helps",
+                                search_queries=[])),
+        (Candidate, Candidate(hypothesis="half-open range + index", indexes=["CREATE INDEX qp_t_created ON orders (created_at)"],
+                              rewrite={"kind": "date_range", "sql": RANGE},
+                              expected={"uses_index": "qp_t_created", "plan_node": "Index Scan", "min_speedup": 10})),
+    ]
+    monkeypatch.setattr(G, "LLM", FakeLLM)
+    run_id = runner.start_run("orders-on-day", 1, background=False)
+    st = runner.state(run_id)
+    assert runner.waiting_for_approval(run_id), st.get("error")
+    assert [a["passed"] for a in st["attempts"]] == [False, True]
+    assert st["attempts"][0]["failed_checks"] == ["speedup"]
+    assert st["attempts"][0]["expectation_check"]["index_used"] is False
+    aid = st["approval_id"]
+    token = service.issue_token(aid)
+    runner.resume(run_id, {"action": "reject", "token": token, "reviewer": "pytest"})
+    run = store.get_run(run_id)
+    assert run["status"] == "rejected", run["summary"]
+    kinds = [e["kind"] for e in store.events_since(run_id)]
+    assert "fail" in kinds and "pass" in kinds and "approval" in kinds and kinds[-1] == "done"
+    lessons = [h["lesson"] for h in store.recall({"orders": "x"}) if h["run_id"] == run_id]
+    assert any("range rewrite" in l for l in lessons)
+    assert service.apply(aid, token, "pytest").status == "refused"     # replay after reject

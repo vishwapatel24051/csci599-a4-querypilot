@@ -1,0 +1,52 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	validate_input(validate_input)
+	inspect(inspect)
+	recall(recall)
+	retrieve(retrieve)
+	grade(grade)
+	plan(plan)
+	check(check)
+	test(test)
+	reflect(reflect)
+	request_approval(request_approval)
+	await_approval(await_approval)
+	execute(execute)
+	finish(finish)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> validate_input;
+	await_approval --> execute;
+	check -.-> finish;
+	check -.-> reflect;
+	check -.-> test;
+	execute --> finish;
+	grade -.-> finish;
+	grade -.-> plan;
+	grade -.-> retrieve;
+	inspect -.-> finish;
+	inspect -.-> recall;
+	plan -.-> check;
+	plan -.-> finish;
+	recall -.-> finish;
+	recall -.-> retrieve;
+	reflect -.-> finish;
+	reflect -.-> plan;
+	reflect -.-> retrieve;
+	request_approval -.-> await_approval;
+	request_approval -.-> finish;
+	retrieve -.-> finish;
+	retrieve -.-> grade;
+	test -.-> finish;
+	test -.-> reflect;
+	test -.-> request_approval;
+	validate_input -.-> finish;
+	validate_input -.-> inspect;
+	finish --> __end__;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc

@@ -1,0 +1,183 @@
+{
+  "version": 18,
+  "fetched_at": "2026-11-29T04:04:39+00:00",
+  "base": "https://www.postgresql.org/docs/18/",
+  "license": "PostgreSQL License (see LEGALNOTICE.txt)",
+  "pages": [
+    {
+      "page": "indexes-intro",
+      "url": "https://www.postgresql.org/docs/18/indexes-intro.html",
+      "chunks": 3,
+      "html_sha256": "6ab1f201a8d045e663c455bd1380ed38bac60143584519a04499dab7421c9e61"
+    },
+    {
+      "page": "indexes-types",
+      "url": "https://www.postgresql.org/docs/18/indexes-types.html",
+      "chunks": 7,
+      "html_sha256": "11dcea9f0dfc18111cdd8f9b896e419a1d9f7c735ea921c55913e5db64b154d5"
+    },
+    {
+      "page": "indexes-multicolumn",
+      "url": "https://www.postgresql.org/docs/18/indexes-multicolumn.html",
+      "chunks": 5,
+      "html_sha256": "0e1dd6133a5523bd6ec1de8f5d59a7d397e2c1bd30be940c835e688475fcbef2"
+    },
+    {
+      "page": "indexes-ordering",
+      "url": "https://www.postgresql.org/docs/18/indexes-ordering.html",
+      "chunks": 2,
+      "html_sha256": "69139b27ce02f394cfb7f15ee56190f791f3d3c90434b69a4e93efa96dbb6ef1"
+    },
+    {
+      "page": "indexes-bitmap-scans",
+      "url": "https://www.postgresql.org/docs/18/indexes-bitmap-scans.html",
+      "chunks": 4,
+      "html_sha256": "5a8677cbac68aea498cfc865f03a9671f06e81a913ff311ebbdfee6155e50faa"
+    },
+    {
+      "page": "indexes-unique",
+      "url": "https://www.postgresql.org/docs/18/indexes-unique.html",
+      "chunks": 2,
+      "html_sha256": "a2f38fbcde43516885778049a4d119f88b6099275d3722ea9474362a512c33e4"
+    },
+    {
+      "page": "indexes-expressional",
+      "url": "https://www.postgresql.org/docs/18/indexes-expressional.html",
+      "chunks": 2,
+      "html_sha256": "6cbd4652413037785f3b6a5a08f5bbee42c3ad30ca72d68c8bf0b0f220d90107"
+    },
+    {
+      "page": "indexes-partial",
+      "url": "https://www.postgresql.org/docs/18/indexes-partial.html",
+      "chunks": 6,
+      "html_sha256": "3d50a648c47a06f5cc8bf7649cc273396c21e43c7fa3096d1c585a8800c37295"
+    },
+    {
+      "page": "indexes-index-only-scans",
+      "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html",
+      "chunks": 6,
+      "html_sha256": "941512398ff613fa0e5d93447b24712fb991735c0145b979d81fd0942c70d5dc"
+    },
+    {
+      "page": "indexes-examine",
+      "url": "https://www.postgresql.org/docs/18/indexes-examine.html",
+      "chunks": 3,
+      "html_sha256": "72de04260b587991b8e4a2c78c9bcb3047005fc724d0e25838bbbd31edc606b5"
+    },
+    {
+      "page": "using-explain",
+      "url": "https://www.postgresql.org/docs/18/using-explain.html",
+      "chunks": 24,
+      "html_sha256": "6c35f8ae7b1fb0098b09eae3bf386cedf299dfc39366fde47e65a280e5e4d491"
+    },
+    {
+      "page": "planner-stats",
+      "url": "https://www.postgresql.org/docs/18/planner-stats.html",
+      "chunks": 9,
+      "html_sha256": "885e5b75c500eb2f73a7a7be58888bfe6fac3c7455cabef7201a5b3c17fd53a2"
+    },
+    {
+      "page": "planner-stats-details",
+      "url": "https://www.postgresql.org/docs/18/planner-stats-details.html",
+      "chunks": 1,
+      "html_sha256": "4dee021c9e58c792f1515a9bbdf64168303da02188f8c6e0ce560a744917f695"
+    },
+    {
+      "page": "row-estimation-examples",
+      "url": "https://www.postgresql.org/docs/18/row-estimation-examples.html",
+      "chunks": 8,
+      "html_sha256": "de886a2a359db332a38d26fe9cf618c801f6d0707555a98e18a1fddd469cfb1d"
+    },
+    {
+      "page": "explicit-joins",
+      "url": "https://www.postgresql.org/docs/18/explicit-joins.html",
+      "chunks": 5,
+      "html_sha256": "aefa168fbb5def0ac231b013938eb7f9f80904ea69bedace92b060493a31216a"
+    },
+    {
+      "page": "sql-createindex",
+      "url": "https://www.postgresql.org/docs/18/sql-createindex.html",
+      "chunks": 10,
+      "html_sha256": "c8e5787037c8538465ee31a55da14e2b0b43766c8316f6b475642d370579d583"
+    },
+    {
+      "page": "sql-select",
+      "url": "https://www.postgresql.org/docs/18/sql-select.html",
+      "chunks": 16,
+      "html_sha256": "6d0e44342d9dd9f6f0c6267124188827ec260437db6f70220d80d732008a7d88"
+    },
+    {
+      "page": "sql-analyze",
+      "url": "https://www.postgresql.org/docs/18/sql-analyze.html",
+      "chunks": 0,
+      "html_sha256": "8d71d42b4fb3c47112bf96d253902392f1936c0483c28e8df04e216c1653b093"
+    },
+    {
+      "page": "sql-explain",
+      "url": "https://www.postgresql.org/docs/18/sql-explain.html",
+      "chunks": 7,
+      "html_sha256": "1d3ebccdf539c320a932deb65c54136f295dd1fc256f538fd0f230651dedf516"
+    },
+    {
+      "page": "functions-datetime",
+      "url": "https://www.postgresql.org/docs/18/functions-datetime.html",
+      "chunks": 24,
+      "html_sha256": "3c2f8d993bd0d3e3b0e91f3b2f74a3ba40a8d11467d0a8b0c130b5e46bf98cbe"
+    },
+    {
+      "page": "datatype-datetime",
+      "url": "https://www.postgresql.org/docs/18/datatype-datetime.html",
+      "chunks": 21,
+      "html_sha256": "dbbb5bb0caab30e95f0dd7943b0d40e127d580b7c312f57781988b73e3aceef0"
+    },
+    {
+      "page": "functions-subquery",
+      "url": "https://www.postgresql.org/docs/18/functions-subquery.html",
+      "chunks": 7,
+      "html_sha256": "9aab8776d3655ac4175a16ffb45cc0becd06d8cf0c800e9676dd49fe040f2e80"
+    },
+    {
+      "page": "functions-comparisons",
+      "url": "https://www.postgresql.org/docs/18/functions-comparisons.html",
+      "chunks": 10,
+      "html_sha256": "2fb96a8fc35dbc9b4b98868f0090e87413aefa58858d115ec1b68972c7030e16"
+    },
+    {
+      "page": "queries-limit",
+      "url": "https://www.postgresql.org/docs/18/queries-limit.html",
+      "chunks": 2,
+      "html_sha256": "069675cc063690aedd09f56c676c83b742af336bbe6d60780de0486b1839d192"
+    },
+    {
+      "page": "queries-order",
+      "url": "https://www.postgresql.org/docs/18/queries-order.html",
+      "chunks": 2,
+      "html_sha256": "966c0ffe3b43219b34a4c8cb0484bec259066d43b4d882cc35ac5b9e846c20e2"
+    },
+    {
+      "page": "view-pg-stats",
+      "url": "https://www.postgresql.org/docs/18/view-pg-stats.html",
+      "chunks": 3,
+      "html_sha256": "d05d6adc31a52a7b1d1067ab8286221c7805e69c16e799fc108fdc4d66b4ab1b"
+    },
+    {
+      "page": "runtime-config-query",
+      "url": "https://www.postgresql.org/docs/18/runtime-config-query.html",
+      "chunks": 15,
+      "html_sha256": "ae838296008dcdf20f7d0c5a89b5fd661fc4f055b94e30062cff3aed880308db"
+    },
+    {
+      "page": "runtime-config-client",
+      "url": "https://www.postgresql.org/docs/18/runtime-config-client.html",
+      "chunks": 21,
+      "html_sha256": "55995b7e72a6760dd76c37738870a59309927074ca593c1ec48860a3458c2efd"
+    },
+    {
+      "page": "xfunc-volatility",
+      "url": "https://www.postgresql.org/docs/18/xfunc-volatility.html",
+      "chunks": 4,
+      "html_sha256": "84e2ae3f110aa3929a2a7808b75425d68c6754884442904854a81d283848b87f"
+    }
+  ],
+  "chunks": 229
+}
