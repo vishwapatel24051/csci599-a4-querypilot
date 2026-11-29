@@ -18,3 +18,16 @@
   DDL). (2) Guard reading the role name from a custom GUC was bypassable (session can SET it) -> hard-coded names.
   (3) Non-btree check only at ddl_command_end let a hash index build for >2 min before failing -> added pre-build check.
 - Sandbox clone from template: FILE_COPY 1.2-2.0 s, WAL_LOG 3.6 s -> use FILE_COPY.
+
+## 2026-11-28 — Phase 1: tools without AI
+- Validator (pglast 8.9): 53 unit tests pass (pg_sleep, set_config, nextval, dblink, lo_import, pg_read_file, random/now,
+  data-modifying CTEs, SELECT INTO, FOR UPDATE, multi-statement, DROP/SET/DELETE, qp.* and catalog tables, LIMIT without
+  unique tie-breaker, hash/CONCURRENTLY/UNIQUE indexes, three rewrite patterns with preconditions).
+- Threshold pilot (scripts/pilot_threshold.py, 4 pilot queries NOT in the eval set): noise ratio <= 1.164 (3 baselines each),
+  unhelpful indexes <= 1.01x, helpful indexes 2.55x .. 4190x -> threshold frozen at 2.5x (app/config/threshold.json).
+- Milestone (sandbox, median of 5 after 1 warm-up, fresh clone per trial):
+  - Query A + (customer_id, status, created_at DESC, id DESC): 127.99 ms -> 0.07 ms = 1828x, 50 rows identical in order. PASS.
+  - Query B + index on created_at only: 0.98x -> FAIL speedup (DATE() wrapper blocks the index).
+  - Query B + index on date(created_at): PostgreSQL error "functions in index expression must be marked IMMUTABLE" -> FAIL.
+  - Query B rewrite (half-open range) + index: 378.71 ms -> 3.53 ms = 107x, 4359 rows identical in order. PASS.
+  - Validator rejects the "+ INTERVAL '24 hours'" upper bound (DST day is 23 h) and bounds with explicit UTC offsets.

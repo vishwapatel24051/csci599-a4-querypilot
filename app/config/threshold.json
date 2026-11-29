@@ -1,0 +1,107 @@
+{
+  "date": "2026-11-28T20:00:36-08:00",
+  "pilots": [
+    {
+      "name": "P1 orders of one customer by status",
+      "sql": "SELECT id, total FROM orders WHERE customer_id = 150 AND status = 'shipped' ORDER BY id",
+      "good": "CREATE INDEX qp_pilot_cust ON orders (customer_id)",
+      "bad": "CREATE INDEX qp_pilot_region ON orders (ship_region)",
+      "baseline_medians_ms": [
+        134.415,
+        134.742,
+        134.509
+      ],
+      "noise_ratio": 1.002,
+      "good_speedup": 1006.43,
+      "bad_speedup": 1.01,
+      "good_plan": [
+        "Sort (est rows=3, actual rows=39.0) Sort Key: id",
+        "  Index Scan using qp_pilot_cust on orders (est rows=3, actual rows=39.0) Index Cond: (customer_id = 150) Filter: (status = 'shipped'::text) rows removed by filter=266",
+        "Planning 0.03 ms, execution 0.11 ms"
+      ],
+      "bad_plan": [
+        "Sort (est rows=3, actual rows=39.0) Sort Key: id",
+        "  Seq Scan on orders (est rows=3, actual rows=39.0) Filter: ((customer_id = 150) AND (status = 'shipped'::text)) rows removed by filter=3000326",
+        "Planning 0.06 ms, execution 128.15 ms"
+      ]
+    },
+    {
+      "name": "P2 line count for one product",
+      "sql": "SELECT count(*) FROM order_items WHERE product_id = 77",
+      "good": "CREATE INDEX qp_pilot_prod ON order_items (product_id)",
+      "bad": "CREATE INDEX qp_pilot_qty ON order_items (quantity)",
+      "baseline_medians_ms": [
+        224.372,
+        226.476,
+        230.346
+      ],
+      "noise_ratio": 1.027,
+      "good_speedup": 3043.8,
+      "bad_speedup": 0.95,
+      "good_plan": [
+        "Aggregate (est rows=1, actual rows=1.0)",
+        "  Index Only Scan using qp_pilot_prod on order_items (est rows=599, actual rows=612.0) Index Cond: (product_id = 77)",
+        "Planning 0.03 ms, execution 0.06 ms"
+      ],
+      "bad_plan": [
+        "Aggregate (est rows=1, actual rows=1.0)",
+        "  Seq Scan on order_items (est rows=599, actual rows=612.0) Filter: (product_id = 77) rows removed by filter=6000119",
+        "Planning 0.05 ms, execution 239.37 ms"
+      ]
+    },
+    {
+      "name": "P3 orders using one coupon",
+      "sql": "SELECT id, created_at FROM orders WHERE coupon_code = 'C42' ORDER BY id",
+      "good": "CREATE INDEX qp_pilot_coupon ON orders (coupon_code)",
+      "bad": "CREATE INDEX qp_pilot_status ON orders (status)",
+      "baseline_medians_ms": [
+        165.698,
+        165.083,
+        165.749
+      ],
+      "noise_ratio": 1.004,
+      "good_speedup": 4190.21,
+      "bad_speedup": 0.68,
+      "good_plan": [
+        "Sort (est rows=2965, actual rows=0.0) Sort Key: id",
+        "  Bitmap Heap Scan on orders (est rows=2965, actual rows=0.0) Recheck Cond: (coupon_code = 'C42'::text)",
+        "    Bitmap Index Scan using qp_pilot_coupon (est rows=2965, actual rows=0.0) Index Cond: (coupon_code = 'C42'::text)"
+      ],
+      "bad_plan": [
+        "Sort (est rows=3000, actual rows=0.0) Sort Key: id",
+        "  Seq Scan on orders (est rows=3000, actual rows=0.0) Filter: (coupon_code = 'C42'::text) rows removed by filter=3000365",
+        "Planning 0.15 ms, execution 329.40 ms"
+      ]
+    },
+    {
+      "name": "P4 refunded orders per customer (low selectivity, marginal)",
+      "sql": "SELECT customer_id, count(*) FROM orders WHERE status = 'refunded' GROUP BY customer_id ORDER BY customer_id",
+      "good": "CREATE INDEX qp_pilot_status2 ON orders (status)",
+      "bad": "CREATE INDEX qp_pilot_total ON orders (total)",
+      "baseline_medians_ms": [
+        237.86,
+        218.321,
+        204.284
+      ],
+      "noise_ratio": 1.164,
+      "good_speedup": 2.55,
+      "bad_speedup": 0.86,
+      "good_plan": [
+        "Sort (est rows=71223, actual rows=78824.0) Sort Key: customer_id",
+        "  Aggregate (est rows=71223, actual rows=78824.0)",
+        "    Index Scan using qp_pilot_status2 on orders (est rows=112914, actual rows=119721.0) Index Cond: (status = 'refunded'::text)"
+      ],
+      "bad_plan": [
+        "Sort (est rows=75651, actual rows=78824.0) Sort Key: customer_id",
+        "  Aggregate (est rows=75651, actual rows=78824.0)",
+        "    Seq Scan on orders (est rows=125616, actual rows=119721.0) Filter: (status = 'refunded'::text) rows removed by filter=2880644"
+      ]
+    }
+  ],
+  "worst_noise_ratio": 1.164,
+  "max_bad_speedup": 1.01,
+  "min_good_speedup": 2.55,
+  "speedup_threshold": 2.5,
+  "separates_good_from_bad": true,
+  "rule": "max(1.5, 2*worst_noise, 1.1*max_bad) rounded up to 0.5x; frozen before evaluation"
+}

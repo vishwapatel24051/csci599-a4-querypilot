@@ -1,0 +1,101 @@
+"""Settings from environment (.env on the host for development, env_file in Docker Compose)."""
+from __future__ import annotations
+
+import json
+import os
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]          # repo root (host) or /app/.. (container)
+APP_DIR = Path(__file__).resolve().parents[1]
+THRESHOLD_FILE = APP_DIR / "config" / "threshold.json"
+
+
+def _load_dotenv() -> None:
+    env = ROOT / ".env"
+    if not env.exists():
+        return
+    for line in env.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        os.environ.setdefault(k.strip(), v.strip())
+
+
+@dataclass(frozen=True)
+class Settings:
+    target_host: str
+    target_port: int
+    sandbox_host: str
+    sandbox_port: int
+    memory_host: str
+    memory_port: int
+    agent_ro_password: str
+    executor_password: str
+    sandbox_runner_password: str
+    memory_app_password: str
+    approval_secret: str
+    nvidia_api_key: str
+    nim_base_url: str
+    nim_model: str
+    llm_rpm: int
+    llm_calls_per_run: int
+    max_attempts: int
+    max_retrieval_rounds: int
+    timing_runs: int
+    warmup_runs: int
+
+    def dsn(self, which: str, dbname: str | None = None) -> str:
+        if which == "agent_ro":
+            return self._dsn(self.target_host, self.target_port, dbname or "orders_demo", "agent_ro", self.agent_ro_password)
+        if which == "executor":
+            return self._dsn(self.target_host, self.target_port, dbname or "orders_demo", "executor", self.executor_password)
+        if which == "sandbox":
+            return self._dsn(self.sandbox_host, self.sandbox_port, dbname or "postgres", "sandbox_runner",
+                             self.sandbox_runner_password)
+        if which == "memory":
+            return self._dsn(self.memory_host, self.memory_port, dbname or "qp_memory", "memory_app",
+                             self.memory_app_password)
+        raise ValueError(which)
+
+    @staticmethod
+    def _dsn(host, port, db, user, pw) -> str:
+        return f"host={host} port={port} dbname={db} user={user} password={pw} application_name=querypilot"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    _load_dotenv()
+    in_docker = os.environ.get("QP_IN_DOCKER") == "1"
+    e = os.environ.get
+    return Settings(
+        target_host=e("QP_TARGET_HOST", "target" if in_docker else "127.0.0.1"),
+        target_port=int(e("QP_TARGET_PORT", "5432" if in_docker else "55432")),
+        sandbox_host=e("QP_SANDBOX_HOST", "sandbox" if in_docker else "127.0.0.1"),
+        sandbox_port=int(e("QP_SANDBOX_PORT", "5432" if in_docker else "55433")),
+        memory_host=e("QP_MEMORY_HOST", "memory" if in_docker else "127.0.0.1"),
+        memory_port=int(e("QP_MEMORY_PORT", "5432" if in_docker else "55434")),
+        agent_ro_password=e("AGENT_RO_PASSWORD", ""),
+        executor_password=e("EXECUTOR_PASSWORD", ""),
+        sandbox_runner_password=e("SANDBOX_RUNNER_PASSWORD", ""),
+        memory_app_password=e("MEMORY_APP_PASSWORD", ""),
+        approval_secret=e("APPROVAL_SECRET", ""),
+        nvidia_api_key=e("NVIDIA_API_KEY", ""),
+        nim_base_url=e("NIM_BASE_URL", "https://integrate.api.nvidia.com/v1"),
+        nim_model=e("NIM_MODEL", ""),
+        llm_rpm=int(e("QP_LLM_RPM", "30")),
+        llm_calls_per_run=int(e("QP_LLM_CALLS_PER_RUN", "16")),
+        max_attempts=int(e("QP_MAX_ATTEMPTS", "3")),
+        max_retrieval_rounds=int(e("QP_MAX_RETRIEVAL_ROUNDS", "3")),
+        timing_runs=int(e("QP_TIMING_RUNS", "5")),
+        warmup_runs=int(e("QP_WARMUP_RUNS", "1")),
+    )
+
+
+def speedup_threshold() -> float:
+    """Frozen threshold chosen on the pilot queries (scripts/pilot_threshold.py)."""
+    if not THRESHOLD_FILE.exists():
+        raise RuntimeError("config/threshold.json missing: run scripts/pilot_threshold.py and freeze it first")
+    return float(json.loads(THRESHOLD_FILE.read_text())["speedup_threshold"])
