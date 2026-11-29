@@ -12,7 +12,7 @@ from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
 from ..approval import service
-from ..config import get_settings
+from ..config import get_settings, speedup_threshold
 from ..memory import store
 from .graph import build_graph
 
@@ -62,7 +62,9 @@ def start_run(query_key: str, version: int | None = None, background: bool = Tru
     s = get_settings()
     store.create_run(run_id, q["query_key"], q["version"], q["sql_text"], s.nim_model,
                      {"max_attempts": s.max_attempts, "max_retrieval_rounds": s.max_retrieval_rounds,
-                      "llm_calls_per_run": s.llm_calls_per_run, **(config or {})})
+                      "llm_calls_per_run": s.llm_calls_per_run, "namespace": s.memory_namespace,
+                      "threshold": speedup_threshold(),
+                      **(config or {})})
     store.emit(run_id, "start", "step", f"Run started: {q['query_key']} v{q['version']}",
                {"title": q["title"], "sql": q["sql_text"], "model": s.nim_model})
     payload = {"run_id": run_id, "query_key": q["query_key"], "query_version": q["version"], "sql": q["sql_text"]}

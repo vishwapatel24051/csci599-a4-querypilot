@@ -16,6 +16,7 @@ from typing import Any
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
+from ..config import get_settings
 from ..db import connect
 
 SCHEMA = """
@@ -73,7 +74,8 @@ CREATE TABLE IF NOT EXISTS tuning_outcomes (
     failed_checks      text[] NOT NULL DEFAULT '{}',
     lesson             text NOT NULL
 );
-CREATE INDEX IF NOT EXISTS tuning_outcomes_table_idx ON tuning_outcomes (table_name, created_at DESC);
+ALTER TABLE tuning_outcomes ADD COLUMN IF NOT EXISTS namespace text NOT NULL DEFAULT 'app';
+CREATE INDEX IF NOT EXISTS tuning_outcomes_table_idx ON tuning_outcomes (namespace, table_name, created_at DESC);
 CREATE TABLE IF NOT EXISTS docs_chunks (
     chunk_id text PRIMARY KEY,
     source   text NOT NULL,
@@ -155,7 +157,9 @@ def get_run(run_id: str) -> dict | None:
 def list_runs(limit: int = 100) -> list[dict]:
     with connect("memory") as conn, conn.cursor(row_factory=dict_row) as cur:
         cur.execute("SELECT r.*, (SELECT coalesce(sum(prompt_tokens + completion_tokens), 0) FROM llm_usage u "
-                    "WHERE u.run_id = r.run_id) AS tokens FROM runs r ORDER BY created_at DESC LIMIT %s", (limit,))
+                    "WHERE u.run_id = r.run_id) AS tokens FROM runs r "
+                    "WHERE coalesce(r.config->>'namespace', 'app') = %s ORDER BY created_at DESC LIMIT %s",
+                    (get_settings().memory_namespace, limit))
         return cur.fetchall()
 
 
@@ -183,11 +187,11 @@ def remember(run_id: str, query_key: str, version: int, table: str, fp_before: s
              failed_checks: list[str] | None = None) -> None:
     with connect("memory") as conn:
         conn.execute(
-            "INSERT INTO tuning_outcomes (run_id, query_key, query_version, table_name, fingerprint_before, "
+            "INSERT INTO tuning_outcomes (namespace, run_id, query_key, query_version, table_name, fingerprint_before, "
             "fingerprint_after, outcome, change_kind, change, speedup, baseline_ms, candidate_ms, failed_checks, lesson) "
-            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
-            (run_id, query_key, version, table, fp_before, fp_after, outcome, change_kind, Jsonb(change or {}),
-             speedup, baseline_ms, candidate_ms, failed_checks or [], lesson))
+            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+            (get_settings().memory_namespace, run_id, query_key, version, table, fp_before, fp_after, outcome,
+             change_kind, Jsonb(change or {}), speedup, baseline_ms, candidate_ms, failed_checks or [], lesson))
 
 
 def recall(current_fingerprints: dict[str, str], limit_per_table: int = 6) -> list[dict[str, Any]]:
@@ -196,8 +200,8 @@ def recall(current_fingerprints: dict[str, str], limit_per_table: int = 6) -> li
     out = []
     with connect("memory") as conn, conn.cursor(row_factory=dict_row) as cur:
         for table, fp in current_fingerprints.items():
-            cur.execute("SELECT * FROM tuning_outcomes WHERE table_name = %s ORDER BY created_at DESC LIMIT %s",
-                        (table, limit_per_table))
+            cur.execute("SELECT * FROM tuning_outcomes WHERE namespace = %s AND table_name = %s "
+                        "ORDER BY created_at DESC LIMIT %s", (get_settings().memory_namespace, table, limit_per_table))
             for r in cur.fetchall():
                 # fingerprint_after == fingerprint_before when nothing was applied (failed/rejected runs)
                 r["schema_status"] = "same schema" if r["fingerprint_after"] == fp else "schema changed since"
@@ -207,9 +211,11 @@ def recall(current_fingerprints: dict[str, str], limit_per_table: int = 6) -> li
 
 def history(table: str | None = None, limit: int = 100) -> list[dict]:
     with connect("memory") as conn, conn.cursor(row_factory=dict_row) as cur:
+        ns = get_settings().memory_namespace
         if table:
-            cur.execute("SELECT * FROM tuning_outcomes WHERE table_name = %s ORDER BY created_at DESC LIMIT %s",
-                        (table, limit))
+            cur.execute("SELECT * FROM tuning_outcomes WHERE namespace = %s AND table_name = %s "
+                        "ORDER BY created_at DESC LIMIT %s", (ns, table, limit))
         else:
-            cur.execute("SELECT * FROM tuning_outcomes ORDER BY created_at DESC LIMIT %s", (limit,))
+            cur.execute("SELECT * FROM tuning_outcomes WHERE namespace = %s ORDER BY created_at DESC LIMIT %s",
+                        (ns, limit))
         return cur.fetchall()

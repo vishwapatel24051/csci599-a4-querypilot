@@ -46,6 +46,7 @@ class Settings:
     max_retrieval_rounds: int
     timing_runs: int
     warmup_runs: int
+    memory_namespace: str
 
     def dsn(self, which: str, dbname: str | None = None) -> str:
         if which == "agent_ro":
@@ -91,6 +92,7 @@ def get_settings() -> Settings:
         max_retrieval_rounds=int(e("QP_MAX_RETRIEVAL_ROUNDS", "3")),
         timing_runs=int(e("QP_TIMING_RUNS", "5")),
         warmup_runs=int(e("QP_WARMUP_RUNS", "1")),
+        memory_namespace=e("QP_MEMORY_NAMESPACE", "app"),
     )
 
 

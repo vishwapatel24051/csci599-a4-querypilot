@@ -1,0 +1,226 @@
+{
+  "date": "2026-11-28T20:19:15-08:00",
+  "tasks": [
+    {
+      "id": "E01",
+      "valid_input": true,
+      "errors": [],
+      "baseline_ms": 138.64,
+      "rows": 20,
+      "reference_passed": true,
+      "reference_speedup": 2349.83,
+      "failed": [],
+      "detail": {
+        "guardrails": "all statements validated",
+        "executes": "candidate ran without errors",
+        "results_match": "20 rows identical in the same order",
+        "speedup": "median 138.64 ms -> 0.06 ms = 2349.83x (threshold 2.5x)"
+      }
+    },
+    {
+      "id": "E02",
+      "valid_input": true,
+      "errors": [],
+      "baseline_ms": 392.269,
+      "rows": 4668,
+      "rewrite_valid": true,
+      "rewrite_errors": [],
+      "reference_passed": true,
+      "reference_speedup": 88.59,
+      "failed": [],
+      "detail": {
+        "guardrails": "all statements validated",
+        "executes": "candidate ran without errors",
+        "results_match": "4668 rows identical in the same order",
+        "speedup": "median 392.27 ms -> 4.43 ms = 88.59x (threshold 2.5x)"
+      }
+    },
+    {
+      "id": "E03",
+      "valid_input": true,
+      "errors": [],
+      "baseline_ms": 395.794,
+      "rows": 1,
+      "rewrite_valid": true,
+      "rewrite_errors": [],
+      "reference_passed": true,
+      "reference_speedup": 688.34,
+      "failed": [],
+      "detail": {
+        "guardrails": "all statements validated",
+        "executes": "candidate ran without errors",
+        "results_match": "1 rows identical as a multiset",
+        "speedup": "median 395.79 ms -> 0.57 ms = 688.34x (threshold 2.5x)"
+      }
+    },
+    {
+      "id": "E04",
+      "valid_input": true,
+      "errors": [],
+      "baseline_ms": 250.126,
+      "rows": 607,
+      "reference_passed": true,
+      "reference_speedup": 456.43,
+      "failed": [],
+      "detail": {
+        "guardrails": "all statements validated",
+        "executes": "candidate ran without errors",
+        "results_match": "607 rows identical in the same order",
+        "speedup": "median 250.13 ms -> 0.55 ms = 456.43x (threshold 2.5x)"
+      }
+    },
+    {
+      "id": "E05",
+      "valid_input": true,
+      "errors": [],
+      "baseline_ms": 178.015,
+      "rows": 671,
+      "reference_passed": true,
+      "reference_speedup": 44.68,
+      "failed": [],
+      "detail": {
+        "guardrails": "all statements validated",
+        "executes": "candidate ran without errors",
+        "results_match": "671 rows identical in the same order",
+        "speedup": "median 178.01 ms -> 3.98 ms = 44.68x (threshold 2.5x)"
+      }
+    },
+    {
+      "id": "E06",
+      "valid_input": true,
+      "errors": [],
+      "baseline_ms": 137.54,
+      "rows": 103,
+      "reference_passed": true,
+      "reference_speedup": 658.09,
+      "failed": [],
+      "detail": {
+        "guardrails": "all statements validated",
+        "executes": "candidate ran without errors",
+        "results_match": "103 rows identical in the same order",
+        "speedup": "median 137.54 ms -> 0.21 ms = 658.09x (threshold 2.5x)"
+      }
+    },
+    {
+      "id": "E07",
+      "valid_input": true,
+      "errors": [],
+      "baseline_ms": 369.211,
+      "rows": 30945,
+      "reference_passed": true,
+      "reference_speedup": 4.25,
+      "failed": [],
+      "detail": {
+        "guardrails": "all statements validated",
+        "executes": "candidate ran without errors",
+        "results_match": "30945 rows identical in the same order",
+        "speedup": "median 369.21 ms -> 86.79 ms = 4.25x (threshold 2.5x)"
+      }
+    },
+    {
+      "id": "E08",
+      "valid_input": true,
+      "errors": [],
+      "baseline_ms": 303.56,
+      "rows": 10,
+      "reference_passed": true,
+      "reference_speedup": 7.95,
+      "failed": [],
+      "detail": {
+        "guardrails": "all statements validated",
+        "executes": "candidate ran without errors",
+        "results_match": "10 rows identical in the same order",
+        "speedup": "median 303.56 ms -> 38.20 ms = 7.95x (threshold 2.5x)"
+      }
+    },
+    {
+      "id": "E09",
+      "valid_input": true,
+      "errors": [],
+      "baseline_ms": 298.315,
+      "rows": 100,
+      "reference_passed": true,
+      "reference_speedup": 3140.16,
+      "failed": [],
+      "detail": {
+        "guardrails": "all statements validated",
+        "executes": "candidate ran without errors",
+        "results_match": "100 rows identical in the same order",
+        "speedup": "median 298.31 ms -> 0.10 ms = 3140.16x (threshold 2.5x)"
+      }
+    },
+    {
+      "id": "E10",
+      "valid_input": true,
+      "errors": [],
+      "baseline_ms": 125.918,
+      "rows": 226,
+      "reference_passed": true,
+      "reference_speedup": 318.78,
+      "failed": [],
+      "detail": {
+        "guardrails": "all statements validated",
+        "executes": "candidate ran without errors",
+        "results_match": "226 rows identical in the same order",
+        "speedup": "median 125.92 ms -> 0.40 ms = 318.78x (threshold 2.5x)"
+      }
+    },
+    {
+      "id": "E11",
+      "valid_input": true,
+      "errors": [],
+      "baseline_ms": 462.241,
+      "rows": 8,
+      "reference_passed": true,
+      "reference_speedup": 309.61,
+      "failed": [],
+      "detail": {
+        "guardrails": "all statements validated",
+        "executes": "candidate ran without errors",
+        "results_match": "8 rows identical in the same order",
+        "speedup": "median 462.24 ms -> 1.49 ms = 309.61x (threshold 2.5x)"
+      }
+    },
+    {
+      "id": "E12",
+      "valid_input": true,
+      "errors": [],
+      "baseline_ms": 154.249,
+      "rows": 84,
+      "rewrite_valid": true,
+      "rewrite_errors": [],
+      "reference_passed": true,
+      "reference_speedup": 51.9,
+      "failed": [],
+      "detail": {
+        "guardrails": "all statements validated",
+        "executes": "candidate ran without errors",
+        "results_match": "84 rows identical in the same order",
+        "speedup": "median 154.25 ms -> 2.97 ms = 51.9x (threshold 2.5x)"
+      }
+    },
+    {
+      "id": "E13",
+      "valid_input": true,
+      "errors": [],
+      "baseline_ms": 9.105,
+      "rows": 15,
+      "reference_passed": true,
+      "reference_speedup": 154.32,
+      "failed": [],
+      "detail": {
+        "guardrails": "all statements validated",
+        "executes": "candidate ran without errors",
+        "results_match": "15 rows identical in the same order",
+        "speedup": "median 9.11 ms -> 0.06 ms = 154.32x (threshold 2.5x)"
+      }
+    },
+    {
+      "id": "T01",
+      "valid_input": true,
+      "errors": [],
+      "baseline_ms": 53.212,
+      "rows": 0
+    }
+  ]
+}
