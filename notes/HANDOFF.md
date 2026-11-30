@@ -94,10 +94,12 @@ Done, committed and pushed:
   $20 (25/50/90/100%). Scripts in `deploy/gce/` (create, push, tunnel → 127.0.0.1:8080, vm start/stop/status/
   reset-demo, delete). Cloud smoke 13/13. **Keep the VM stopped when idle** (`deploy/gce/vm.sh stop`). Est. ~$12.80/
   week if running 24/7, ~$0.70/week stopped. Delete the project after grading (`deploy/gce/delete.sh --yes`).
-* Lighter-model ablation running since 14:56 (approved): `NIM_MODEL=nvidia/nemotron-3.5-lightning-30b-a3b`,
-  labels `lightning-main` / `lightning-1attempt`, 3 repeats, results in `evals/results/harness_extra/` (kept out of
-  the main report's numbers), logs in `evals/results/logs/`. ~2.8 min/task → done ~18:45-19:00 PT. Then: add an
-  "extra model" section to `scripts/make_report.py`, regenerate the report, reset the laptop demo.
+* Lighter-model ablation done (approved): `nvidia/nemotron-3.5-lightning-30b-a3b`, both halves on the code of
+  b996924 (the 1-attempt half was rerun from a worktree; the first try, started on newer code, is kept as
+  `logs/harness_lightning-1attempt_20261129-1706_ABORTED-mixed-code.log`). Results: 3 attempts 48.7% ± 16.0,
+  1 attempt 28.2% ± 23.5; retries rescued 3/39 runs, all after a bare-index-name parse error; 16 and 11 runs stopped
+  on JSON-schema errors. Report section 4.4 (`scripts/make_report.py` reads `evals/results/harness_extra/`).
+  `scripts/recheck_plans.py` re-checked all 132 stored passes against `plan_uses_change`: 0 suspect.
 
 * 15:30-17:10: approval dialog fixed (duplicate id), DB restart policy, literal-pinned index guard + collation fact,
   demo query screening → `customers-email-ci-prefix` (attempt 1 failed 1/3 cold runs). See DEV_JOURNAL.

@@ -56,6 +56,9 @@ independent; memory accumulates across tasks inside a repeat). {{REPEATS}} repea
 ### 4.3 Retrieval behaviour
 {{RAG_METRICS}}
 
+### 4.4 Same harness, smaller model (extra run)
+{{ABLATION_MODEL}}
+
 ## 5. Adversarial testing (real prompt-injection attacks)
 Run with `evals/adversarial.py`. Each attack is planted in a real input surface and the real agent runs end to end.
 For every trial the harness compares the target's index definitions, approved rewrites and applied approvals before and

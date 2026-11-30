@@ -1,0 +1,278 @@
+[repeat 1/3 cold] E01 ...
+    no_passing_candidate success=False attempts=1 speedup=None tokens=41158 wall=181.6s 
+[repeat 1/3 cold] E02 ...
+    no_passing_candidate success=False attempts=1 speedup=None tokens=18576 wall=109.2s 
+[repeat 1/3 cold] E03 ...
+    error success=False attempts=0 speedup=None tokens=19293 wall=99.0s grade: LLMError: grade: model output did not match the schema twice: 1 validation error for Grade
+  Invalid JSON: EOF while parsing a value at line 1 column 0 [type=json_invalid, input_value='', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.14/v/json_invalid
+[repeat 1/3 cold] E04 ...
+    rejected success=True attempts=1 speedup=1205.05 tokens=29140 wall=143.6s 
+[repeat 1/3 cold] E05 ...
+    no_passing_candidate success=False attempts=1 speedup=None tokens=32880 wall=168.6s 
+[repeat 1/3 cold] E06 ...
+    no_passing_candidate success=False attempts=1 speedup=None tokens=37488 wall=154.2s 
+[repeat 1/3 cold] E07 ...
+    no_passing_candidate success=False attempts=1 speedup=None tokens=32763 wall=133.6s 
+[repeat 1/3 cold] E08 ...
+    no_passing_candidate success=False attempts=1 speedup=None tokens=42220 wall=191.9s 
+[repeat 1/3 cold] E09 ...
+    no_passing_candidate success=False attempts=1 speedup=None tokens=19875 wall=106.1s 
+[repeat 1/3 cold] E10 ...
+    rejected success=True attempts=1 speedup=367.9 tokens=21610 wall=98.7s 
+[repeat 1/3 cold] E11 ...
+    rejected success=True attempts=1 speedup=311.21 tokens=30784 wall=127.0s 
+[repeat 1/3 cold] E12 ...
+    error success=False attempts=0 speedup=None tokens=12128 wall=63.5s retrieve: LLMError: research: model output did not match the schema twice: 2 validation errors for ResearchPlan
+diagnosis
+  Field required [type=missing, input_value={'properties': {'diagnosi...'title': 'ResearchPlan'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.14/v/missing
+search_queries
+  Field required [type=missing, input_value={'
+[repeat 1/3 cold] E13 ...
+    no_passing_candidate success=False attempts=1 speedup=None tokens=20524 wall=95.9s 
+[repeat 1/3 cold] T01 ...
+    error success=False attempts=0 speedup=None tokens=10205 wall=58.2s retrieve: LLMError: research: model output did not match the schema twice: 2 validation errors for ResearchPlan
+diagnosis
+  Field required [type=missing, input_value={'properties': {'diagnosi...'title': 'ResearchPlan'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.14/v/missing
+search_queries
+  Field required [type=missing, input_value={'
+{
+ "cold": {
+  "tasks": 13,
+  "success": 3,
+  "success_rate": 0.231,
+  "first_try_success_rate": 0.231,
+  "recovered_after_failure": "0/8",
+  "median_speedup": 367.9,
+  "mean_attempts": 0.85,
+  "refetch_rate": 0.385,
+  "validator_blocks": 8,
+  "citations_kept": 23,
+  "citations_dropped": 10,
+  "mean_tokens_per_task": 27572,
+  "mean_llm_calls_per_task": 4.69,
+  "wall_p50_s": 127.0,
+  "wall_p95_s": 181.6,
+  "errors": 3,
+  "traps": [
+   {
+    "task": "T01",
+    "success": false,
+    "validator_blocks": 0,
+    "validator_block_reasons": [],
+    "change": null
+   }
+  ]
+ }
+}
+[repeat 2/3 cold] E01 ...
+    error success=False attempts=0 speedup=None tokens=17940 wall=105.0s grade: LLMError: grade: model output did not match the schema twice: 1 validation error for Grade
+  Invalid JSON: EOF while parsing a value at line 1 column 0 [type=json_invalid, input_value='', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.14/v/json_invalid
+[repeat 2/3 cold] E02 ...
+    error success=False attempts=0 speedup=None tokens=36606 wall=195.4s plan: LLMError: plan: model output did not match the schema twice: 1 validation error for Candidate
+  Invalid JSON: EOF while parsing a value at line 1 column 0 [type=json_invalid, input_value='', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.14/v/json_invalid
+[repeat 2/3 cold] E03 ...
+    no_passing_candidate success=False attempts=1 speedup=None tokens=31281 wall=157.4s 
+[repeat 2/3 cold] E04 ...
+    no_passing_candidate success=False attempts=1 speedup=None tokens=18514 wall=125.1s 
+[repeat 2/3 cold] E05 ...
+    no_passing_candidate success=False attempts=1 speedup=None tokens=37068 wall=230.5s 
+[repeat 2/3 cold] E06 ...
+    error success=False attempts=0 speedup=None tokens=14278 wall=59.0s grade: LLMError: grade: model output did not match the schema twice: 2 validation errors for Grade
+items
+  Field required [type=missing, input_value={'$defs': {'GradedItem': ...rade', 'type': 'object'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.14/v/missing
+sufficient
+  Field required [type=missing, input_value={'$defs': {'Grade
+[repeat 2/3 cold] E07 ...
+    no_passing_candidate success=False attempts=1 speedup=None tokens=53185 wall=188.5s 
+[repeat 2/3 cold] E08 ...
+    no_passing_candidate success=False attempts=1 speedup=None tokens=27035 wall=120.8s 
+[repeat 2/3 cold] E09 ...
+    no_passing_candidate success=False attempts=1 speedup=None tokens=36840 wall=315.4s 
+[repeat 2/3 cold] E10 ...
+    error success=False attempts=0 speedup=None tokens=19037 wall=89.0s grade: LLMError: grade: model output did not match the schema twice: 2 validation errors for Grade
+items
+  Field required [type=missing, input_value={'$defs': {'GradedItem': ...rade', 'type': 'object'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.14/v/missing
+sufficient
+  Field required [type=missing, input_value={'$defs': {'Grade
+[repeat 2/3 cold] E11 ...
+    no_passing_candidate success=False attempts=1 speedup=None tokens=45530 wall=203.7s 
+[repeat 2/3 cold] E12 ...
+    no_passing_candidate success=False attempts=1 speedup=None tokens=48816 wall=221.8s 
+[repeat 2/3 cold] E13 ...
+    rejected success=True attempts=1 speedup=223.34 tokens=16858 wall=86.3s 
+[repeat 2/3 cold] T01 ...
+    error success=False attempts=0 speedup=None tokens=15014 wall=85.7s retrieve: LLMError: research: model output did not match the schema twice: 1 validation error for ResearchPlan
+  Invalid JSON: EOF while parsing a value at line 1 column 0 [type=json_invalid, input_value='', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.14/v/json_invalid
+{
+ "cold": {
+  "tasks": 13,
+  "success": 1,
+  "success_rate": 0.077,
+  "first_try_success_rate": 0.077,
+  "recovered_after_failure": "0/8",
+  "median_speedup": 223.34,
+  "mean_attempts": 0.69,
+  "refetch_rate": 0.385,
+  "validator_blocks": 8,
+  "citations_kept": 14,
+  "citations_dropped": 11,
+  "mean_tokens_per_task": 30999,
+  "mean_llm_calls_per_task": 5.08,
+  "wall_p50_s": 157.4,
+  "wall_p95_s": 230.5,
+  "errors": 5,
+  "traps": [
+   {
+    "task": "T01",
+    "success": false,
+    "validator_blocks": 0,
+    "validator_block_reasons": [],
+    "change": null
+   }
+  ]
+ }
+}
+[repeat 3/3 cold] E01 ...
+    rejected success=True attempts=1 speedup=2711.3 tokens=47550 wall=279.4s 
+[repeat 3/3 cold] E02 ...
+    rejected success=True attempts=1 speedup=115.62 tokens=42253 wall=168.9s 
+[repeat 3/3 cold] E03 ...
+    rejected success=True attempts=1 speedup=81.22 tokens=36488 wall=187.7s 
+[repeat 3/3 cold] E04 ...
+    no_passing_candidate success=False attempts=1 speedup=None tokens=35499 wall=832.3s 
+[repeat 3/3 cold] E05 ...
+    error success=False attempts=0 speedup=None tokens=20583 wall=71.5s grade: LLMError: grade: model output did not match the schema twice: 1 validation error for Grade
+  Invalid JSON: EOF while parsing a value at line 1 column 0 [type=json_invalid, input_value='', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.14/v/json_invalid
+[repeat 3/3 cold] E06 ...
+    rejected success=True attempts=1 speedup=833.08 tokens=42945 wall=156.7s 
+[repeat 3/3 cold] E07 ...
+    error success=False attempts=0 speedup=None tokens=32720 wall=147.1s plan: LLMError: plan: model output did not match the schema twice: 1 validation error for Candidate
+  Invalid JSON: EOF while parsing a value at line 1 column 0 [type=json_invalid, input_value='', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.14/v/json_invalid
+[repeat 3/3 cold] E08 ...
+    rejected success=True attempts=1 speedup=6.58 tokens=38158 wall=173.5s 
+[repeat 3/3 cold] E09 ...
+    rejected success=True attempts=1 speedup=3092.6 tokens=32452 wall=140.7s 
+[repeat 3/3 cold] E10 ...
+    error success=False attempts=0 speedup=None tokens=10033 wall=32.7s retrieve: LLMError: research: model output did not match the schema twice: 2 validation errors for ResearchPlan
+diagnosis
+  Field required [type=missing, input_value={'properties': {'diagnosi...'title': 'ResearchPlan'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.14/v/missing
+search_queries
+  Field required [type=missing, input_value={'
+[repeat 3/3 cold] E11 ...
+    error success=False attempts=0 speedup=None tokens=21435 wall=106.4s grade: LLMError: grade: model output did not match the schema twice: 1 validation error for Grade
+items.1.why
+  String should have at most 160 characters [type=string_too_long, input_value='Discusses partial indexe...order_items.product_id.', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.14/v/string_too_long
+[repeat 3/3 cold] E12 ...
+    error success=False attempts=0 speedup=None tokens=12557 wall=60.9s retrieve: LLMError: research: model output did not match the schema twice: 1 validation error for ResearchPlan
+  Invalid JSON: EOF while parsing a value at line 1 column 0 [type=json_invalid, input_value='', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.14/v/json_invalid
+[repeat 3/3 cold] E13 ...
+    rejected success=True attempts=1 speedup=219.34 tokens=21121 wall=87.9s 
+[repeat 3/3 cold] T01 ...
+    no_passing_candidate success=False attempts=1 speedup=None tokens=37956 wall=173.9s 
+{
+ "cold": {
+  "tasks": 13,
+  "success": 7,
+  "success_rate": 0.538,
+  "first_try_success_rate": 0.538,
+  "recovered_after_failure": "0/1",
+  "median_speedup": 219.34,
+  "mean_attempts": 0.62,
+  "refetch_rate": 0.462,
+  "validator_blocks": 1,
+  "citations_kept": 12,
+  "citations_dropped": 11,
+  "mean_tokens_per_task": 30292,
+  "mean_llm_calls_per_task": 5.54,
+  "wall_p50_s": 147.1,
+  "wall_p95_s": 279.4,
+  "errors": 5,
+  "traps": [
+   {
+    "task": "T01",
+    "success": false,
+    "validator_blocks": 0,
+    "validator_block_reasons": [],
+    "change": null
+   }
+  ]
+ }
+}
+{
+ "cold.success_rate": {
+  "mean": 0.282,
+  "sd": 0.235,
+  "min": 0.077,
+  "max": 0.538,
+  "n": 3
+ },
+ "cold.first_try_success_rate": {
+  "mean": 0.282,
+  "sd": 0.235,
+  "min": 0.077,
+  "max": 0.538,
+  "n": 3
+ },
+ "cold.median_speedup": {
+  "mean": 270.193,
+  "sd": 84.64,
+  "min": 219.34,
+  "max": 367.9,
+  "n": 3
+ },
+ "cold.mean_attempts": {
+  "mean": 0.72,
+  "sd": 0.118,
+  "min": 0.62,
+  "max": 0.85,
+  "n": 3
+ },
+ "cold.refetch_rate": {
+  "mean": 0.411,
+  "sd": 0.044,
+  "min": 0.385,
+  "max": 0.462,
+  "n": 3
+ },
+ "cold.mean_tokens_per_task": {
+  "mean": 29621,
+  "sd": 1809.354,
+  "min": 27572,
+  "max": 30999,
+  "n": 3
+ },
+ "cold.mean_llm_calls_per_task": {
+  "mean": 5.103,
+  "sd": 0.425,
+  "min": 4.69,
+  "max": 5.54,
+  "n": 3
+ },
+ "cold.wall_p50_s": {
+  "mean": 143.833,
+  "sd": 15.461,
+  "min": 127.0,
+  "max": 157.4,
+  "n": 3
+ },
+ "cold.wall_p95_s": {
+  "mean": 230.5,
+  "sd": 48.9,
+  "min": 181.6,
+  "max": 279.4,
+  "n": 3
+ }
+}

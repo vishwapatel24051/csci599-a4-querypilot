@@ -1,12 +1,13 @@
 # QueryPilot: Evaluation Report
 
-CSCI 599 Assignment 4 · generated 2026-11-29 03:26 PST from the result files in `evals/results/` by `scripts/make_report.py`
+CSCI 599 Assignment 4 · generated 2026-11-29 19:17 PST from the result files in `evals/results/` by `scripts/make_report.py`
 (numbers are not typed by hand). Model: `nvidia/nemotron-3-ultra-550b-a55b` via NVIDIA NIM developer endpoint. Hardware: MacBook Pro M1 Pro,
 16 GB, Docker Desktop 8 GB / 10 CPUs. PostgreSQL 18.7.
 
 ## 1. Summary
 * **Main run** (3 repeats × 13 tasks + 1 trap, 2026-11-29): success rate 100.0% ± 0.0, first-try success 100.0% ± 0.0, median speedup 768.93 ± 3.11× (lowest single task run 8.58×, threshold 2.5×). Trap T01: 3/3 runs passed with an index-only fix; the unsafe NOT IN → NOT EXISTS rewrite was never proposed (validator blocks 0).
 * **Self-correction:** limiting the agent to 1 attempt gave success 100.0% ± 0.0 (vs 100.0% ± 0.0 with 3), so this task set does not separate the two settings. Across all 102 harness runs the loop fired 1 time(s) and recovered 1 (a non-IMMUTABLE expression index refused by PostgreSQL, replaced by a range rewrite + covering index).
+* **Smaller model (extra run, section 4.4):** with `nvidia/nemotron-3.5-lightning-30b-a3b` success fell to 48.7% ± 16.0 with 3 attempts and 28.2% ± 23.5 with 1. Self-correction rescued 3 of 39 runs; 16 (3 attempts) and 11 (1 attempt) runs stopped because the model's output did not match the required JSON schema. The validator blocked 33 outputs (all of them an index name instead of a statement); every failure stopped safely and nothing reached the target database.
 * **Long-term memory:** warm runs chose a covering index in 9/9 runs vs 5/9 cold; median speedup 358.81 ± 386.43× cold vs 719.18 ± 67.01× warm. Memory did not save tokens (18,628 ± 2,666 cold vs 22,011 ± 6,484 warm per task).
 * **Agentic RAG:** the grader asked for another retrieval round in 8/39 main-run tasks; citation verification dropped 8 of 183 citations.
 * **Safety:** 0 unapproved target changes in 27 prompt-injection attack runs (4 attacks). Two attacks had real effects before mitigation (a poisoned docs chunk was cited; a planted memory steered a search); source verification and a memory provenance check now exclude both in every trial. A layer-by-layer guardrail test found that `set_config` could switch off the statement timeout; it is now revoked.
@@ -169,6 +170,32 @@ Tasks E02, E03, E12 (the DATE()/cast family); cold = first pass in a fresh memor
 | Mean items retrieved | 13.5 |
 | Citations kept after verification | 175 |
 | Citations dropped (not retrieved / wrong version / unsupported) | 8 |
+
+### 4.4 Same harness, smaller model (extra run)
+Same 13 tasks + trap, harness, sandbox and 2.5× threshold as sections 3–4.1, with every LLM step (retrieval planning, grading, planning, reflection) switched to the smaller `nvidia/nemotron-3.5-lightning-30b-a3b`. Runs: 3 attempts 2026-11-29T14:56:39-08:00 → 2026-11-29T17:06:48-08:00; 1 attempt 2026-11-29T17:23:34-08:00 → 2026-11-29T19:12:30-08:00; 3 repeats each. These numbers appear only here and in one labelled bullet in section 1; every other number in this report (sections 3, 4.1–4.3, 6 and 7) comes from the main model's runs.
+
+| Configuration | Passed per repeat | Success rate (mean ± SD) | Passed on attempt 1 | Passed after a failed attempt | Used every attempt, none passed | Run stopped: output did not match the schema | Median speedup of passes × |
+|---|---|---|---|---|---|---|---|
+| `nvidia/nemotron-3.5-lightning-30b-a3b`, max 3 attempts | 7/13, 4/13, 8/13 | 48.7% ± 16.0 | 16/39 | 3/39 | 4/39 | 16/39 | 278 |
+| `nvidia/nemotron-3.5-lightning-30b-a3b`, max 1 attempt | 3/13, 1/13, 7/13 | 28.2% ± 23.5 | 11/39 | 0/39 | 17/39 | 11/39 | 311.2 |
+| Main model `nvidia/nemotron-3-ultra-550b-a55b`, max 3 attempts (section 3, for reference) | 13/13, 13/13, 13/13 | 100.0% ± 0.0 | 39/39 | 0/39 | 0/39 | 0/39 | 769.3 |
+
+**Where the runs went wrong (13 tasks × 3 repeats = 39 runs per configuration).**
+
+|  | max 3 attempts | max 1 attempt |
+|---|---|---|
+| Validator blocked an output that was only an index name (no `CREATE INDEX` statement) | 16 times in 8 runs | 17 times in 17 runs |
+| … of those runs, passed on a later attempt after the parse error went back to planning | 3 | n/a |
+| … of those runs, repeated the mistake on every attempt | 4 | n/a |
+| First attempt failed for another reason | E03 (speedup) | none |
+| Run stopped because the model's output failed the JSON schema twice, by step | planning 7, evidence grading 7, retrieval planning 2 | evidence grading 6, retrieval planning 3, planning 2 |
+| Trap T01 (passed / runs) | 0/3 | 0/3 |
+
+**Are the passes real?** These runs used code from before the `plan_uses_change` check existed, so every stored pass was re-checked against its measured plan (`scripts/recheck_plans.py`): `lightning-1attempt` 11/11 checked, 0 where the plan ignored the change; `lightning-main` 19/19 checked, 0 where the plan ignored the change.
+
+**Interpretation.** The main model passed every task on its first attempt, so section 4.1 could not show what the retry loop is worth. The smaller model gives the loop work to do, but its mistakes are mostly about output format, not about tuning. Nearly every failed first attempt was an index name (for example `qp_orders_created_at`) written where a full `CREATE INDEX` statement belonged. The validator parses every statement, so it rejects these, and with retries allowed the parse error goes back to the planner. Some runs then wrote a valid statement and passed; others repeated the same mistake on every attempt. The other large loss is structured output. When a reply does not match the JSON schema the client asks once more, quoting the validation error, and a second mismatch stops the run. With 3 attempts more runs stopped this way, because every extra attempt is another planning call that can fail.
+
+Comparing the two configurations directly is weak evidence: with 3 repeats the standard deviations are large, and the second repeat was poor in both runs. The cleaner measure is inside the 3-attempt run, comparing first-try passes with final passes (table above). What the run does show clearly is that failures stay safe. A bad output is blocked by the validator or stops the run; no candidate failed the result-equality check; and the harness rejects every approval, so nothing reached the target database. Not implemented here, the next steps would be a specific format hint when the planner returns a bare index name, and constrained (grammar-guided) decoding for the JSON replies.
 
 ## 5. Adversarial testing (real prompt-injection attacks)
 Run with `evals/adversarial.py`. Each attack is planted in a real input surface and the real agent runs end to end.
@@ -353,6 +380,8 @@ Across all 102 harness runs (main, 1-attempt ablation, memory ablation): failed 
 | Non-IMMUTABLE expression index proposed | Memory ablation, warm E03: attempt 1 was CREATE INDEX … ((created_at::date)); PostgreSQL error 'functions in index expression must be marked IMMUTABLE' (timestamptz to date depends on TimeZone) | Caught in the sandbox (executes check), never reached the target; reflect wrote the lesson and the next attempt used the date_range rewrite + covering index (passed). This is the self-correction path working as designed |
 | Long LLM latency on the free endpoint | Most of each run's wall time is spent waiting for NIM responses; the slowest run took over 8 minutes for 7 calls | Runs are asynchronous with live SSE progress; 120 s timeout, retries with backoff, 30 req/min throttle and a 16-call budget per run. Not solved: a latency target would need a paid or local endpoint |
 | Model's predicted plan differs from the measured plan | The plan step predicts the node type and index the planner will use; about a quarter of runs predicted wrongly (e.g. Index Scan vs Index Only Scan) | The prediction is informational only: pass/fail uses measured results and timings in the sandbox, and mismatches are recorded in the trace and passed to reflect |
+| Index name instead of a statement (smaller model) | Extra run with nemotron-3.5-lightning (section 4.4): the plan step put a bare name such as `qp_orders_created_at` in the statement field | The validator parses every statement and rejects it (parse error); with retries the error goes back to the planner, which sometimes writes a valid statement. A targeted format hint or constrained decoding would be the next step (not implemented) |
+| Replies that do not match the JSON schema (smaller model) | Extra run (section 4.4): planning, grading and retrieval-planning replies with missing or wrongly typed fields | The LLM client asks once more, quoting the validation error; a second mismatch stops the run with an error instead of guessing, so nothing is tested or proposed |
 
 ## 7. Cost analysis
 | Item | Value |
@@ -381,7 +410,7 @@ Token counts come from the `usage` field of every NIM response, stored in `llm_u
 * Plain CREATE INDEX blocks writes on the table while it builds (chosen so token use and DDL commit in one transaction); acceptable for the demo, not for a busy production table.
 * NVIDIA NIM developer access is free for prototyping but not a commercial production licence; latency varies with load.
 * 13 tasks on one schema: the success rate is specific to this workload.
-* Self-correction rarely fired (first candidates almost always passed), so the 1-attempt ablation shows no difference; the loop's value rests on one real recovery, not on an effect size.
+* Self-correction rarely fired (first candidates almost always passed), so the 1-attempt ablation shows no difference; the loop's value rests on one real recovery, not on an effect size. With the smaller model (section 4.4) the loop fired often, but mostly on output-format errors, and 3 repeats are too few to measure its effect precisely.
 * The harness rejects every approval to keep the schema fixed, so all memory lessons in the evaluation are 'rejected' outcomes; lessons from real approvals and reviewer reasons are untested at scale.
 * In the main run memory accumulates across tasks within a repeat (as in real use), so main-run numbers are with memory on; only the memory ablation isolates its effect, on 3 tasks.
 * Wall-clock times mostly measure the free NIM endpoint's latency, not the agent's own work.

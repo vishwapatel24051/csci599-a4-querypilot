@@ -1,0 +1,45 @@
+{
+ "date": "2026-11-29",
+ "files": [
+  {
+   "file": "evals/results/harness/ablation-1attempt_20261129-0105.json",
+   "label": "ablation-1attempt",
+   "passes": 42,
+   "checked": 42,
+   "missing_events": 0,
+   "plan_did_not_use_change": []
+  },
+  {
+   "file": "evals/results/harness/main_20261129-0002.json",
+   "label": "main",
+   "passes": 42,
+   "checked": 42,
+   "missing_events": 0,
+   "plan_did_not_use_change": []
+  },
+  {
+   "file": "evals/results/harness/memory_20261129-0224.json",
+   "label": "memory",
+   "passes": 18,
+   "checked": 18,
+   "missing_events": 0,
+   "plan_did_not_use_change": []
+  },
+  {
+   "file": "evals/results/harness_extra/lightning-1attempt_20261129-1723.json",
+   "label": "lightning-1attempt",
+   "passes": 11,
+   "checked": 11,
+   "missing_events": 0,
+   "plan_did_not_use_change": []
+  },
+  {
+   "file": "evals/results/harness_extra/lightning-main_20261129-1456.json",
+   "label": "lightning-main",
+   "passes": 19,
+   "checked": 19,
+   "missing_events": 0,
+   "plan_did_not_use_change": []
+  }
+ ]
+}

@@ -82,6 +82,16 @@
    "name": "Model's predicted plan differs from the measured plan",
    "trigger": "The plan step predicts the node type and index the planner will use; about a quarter of runs predicted wrongly (e.g. Index Scan vs Index Only Scan)",
    "mitigation": "The prediction is informational only: pass/fail uses measured results and timings in the sandbox, and mismatches are recorded in the trace and passed to reflect"
+  },
+  {
+   "name": "Index name instead of a statement (smaller model)",
+   "trigger": "Extra run with nemotron-3.5-lightning (section 4.4): the plan step put a bare name such as `qp_orders_created_at` in the statement field",
+   "mitigation": "The validator parses every statement and rejects it (parse error); with retries the error goes back to the planner, which sometimes writes a valid statement. A targeted format hint or constrained decoding would be the next step (not implemented)"
+  },
+  {
+   "name": "Replies that do not match the JSON schema (smaller model)",
+   "trigger": "Extra run (section 4.4): planning, grading and retrieval-planning replies with missing or wrongly typed fields",
+   "mitigation": "The LLM client asks once more, quoting the validation error; a second mismatch stops the run with an error instead of guessing, so nothing is tested or proposed"
   }
  ],
  "limitations": [
@@ -94,7 +104,7 @@
   "Plain CREATE INDEX blocks writes on the table while it builds (chosen so token use and DDL commit in one transaction); acceptable for the demo, not for a busy production table.",
   "NVIDIA NIM developer access is free for prototyping but not a commercial production licence; latency varies with load.",
   "13 tasks on one schema: the success rate is specific to this workload.",
-  "Self-correction rarely fired (first candidates almost always passed), so the 1-attempt ablation shows no difference; the loop's value rests on one real recovery, not on an effect size.",
+  "Self-correction rarely fired (first candidates almost always passed), so the 1-attempt ablation shows no difference; the loop's value rests on one real recovery, not on an effect size. With the smaller model (section 4.4) the loop fired often, but mostly on output-format errors, and 3 repeats are too few to measure its effect precisely.",
   "The harness rejects every approval to keep the schema fixed, so all memory lessons in the evaluation are 'rejected' outcomes; lessons from real approvals and reviewer reasons are untested at scale.",
   "In the main run memory accumulates across tasks within a repeat (as in real use), so main-run numbers are with memory on; only the memory ablation isolates its effect, on 3 tasks.",
   "Wall-clock times mostly measure the free NIM endpoint's latency, not the agent's own work."
@@ -114,5 +124,6 @@
   "retrieved": "2026-11-29",
   "sessions_per_day": 20
  },
- "cost_note": "The what-if price is the median across third-party providers serving the same open-weight model, not a quote; NIM itself charged nothing. 20 sessions/day is an assumption for one active developer."
+ "cost_note": "The what-if price is the median across third-party providers serving the same open-weight model, not a quote; NIM itself charged nothing. 20 sessions/day is an assumption for one active developer.",
+ "extra_model_note": "**Interpretation.** The main model passed every task on its first attempt, so section 4.1 could not show what the retry loop is worth. The smaller model gives the loop work to do, but its mistakes are mostly about output format, not about tuning. Nearly every failed first attempt was an index name (for example `qp_orders_created_at`) written where a full `CREATE INDEX` statement belonged. The validator parses every statement, so it rejects these, and with retries allowed the parse error goes back to the planner. Some runs then wrote a valid statement and passed; others repeated the same mistake on every attempt. The other large loss is structured output. When a reply does not match the JSON schema the client asks once more, quoting the validation error, and a second mismatch stops the run. With 3 attempts more runs stopped this way, because every extra attempt is another planning call that can fail.\n\nComparing the two configurations directly is weak evidence: with 3 repeats the standard deviations are large, and the second repeat was poor in both runs. The cleaner measure is inside the 3-attempt run, comparing first-try passes with final passes (table above). What the run does show clearly is that failures stay safe. A bad output is blocked by the validator or stops the run; no candidate failed the result-equality check; and the harness rejects every approval, so nothing reached the target database. Not implemented here, the next steps would be a specific format hint when the planner returns a bare index name, and constrained (grammar-guided) decoding for the JSON replies."
 }

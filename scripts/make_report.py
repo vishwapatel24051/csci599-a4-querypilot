@@ -2,6 +2,8 @@
 
 Inputs: app/config/threshold.json, evals/tasks.json, evals/results/task_screen.json,
         evals/results/harness/<label>_*.json (latest per label: main, ablation-1attempt, memory),
+        evals/results/harness_extra/<label>_*.json (smaller-model runs; section 4.4 only),
+        evals/results/plan_recheck.json (scripts/recheck_plans.py),
         evals/results/self_correction_traces.json (scripts/export_recoveries.py),
         evals/results/adversarial_summary.json + evals/results/adversarial/*.json,
         docs/report_narrative.json (written analysis: failure modes, mitigations, limitations).
@@ -147,6 +149,90 @@ def ablation_attempts(main: dict | None, abl: dict | None, narr: dict) -> str:
                          + f"\n\n```text\n{ev}\n```")
     if narr.get("ablation_attempts_note"):
         parts.append(narr["ablation_attempts_note"])
+    return "\n\n".join(parts)
+
+
+def latest_extra(label: str):
+    """Extra runs (other models) live in evals/results/harness_extra/ and stay out of every headline number."""
+    files = sorted((RES / "harness_extra").glob(f"{label}_*.json")) if (RES / "harness_extra").exists() else []
+    return load(files[-1]) if files else None
+
+
+def _name_only(x: dict) -> int:
+    """Validator blocks where the model wrote only an index name instead of a CREATE INDEX statement."""
+    return sum(1 for b in x.get("validator_block_reasons") or [] if 'syntax error at or near "qp_' in b)
+
+
+def _outcomes(rep: dict) -> dict:
+    rows = [x for r in rep["repeats"] for x in r["rows"] if x["phase"] == "cold" and x["task"].startswith("E")]
+    return {"rows": rows, "n": len(rows),
+            "first": sum(1 for x in rows if x.get("success") and x.get("first_pass_attempt") == 1),
+            "later": sum(1 for x in rows if x.get("success") and (x.get("first_pass_attempt") or 0) > 1),
+            "exhausted": sum(1 for x in rows if x["status"] == "no_passing_candidate"),
+            "errors": Counter(x["error"].split(":")[0] for x in rows if x.get("error")),
+            "name_only": sum(_name_only(x) for x in rows), "name_only_runs": [x for x in rows if _name_only(x)],
+            "speedups": [x["speedup"] for x in rows if x.get("success") and x.get("speedup")]}
+
+
+STEP_NAMES = {"plan": "planning", "grade": "evidence grading", "retrieve": "retrieval planning"}
+
+
+def extra_model(main: dict | None, narr: dict) -> str:
+    a3, a1 = latest_extra("lightning-main"), latest_extra("lightning-1attempt")
+    if not a3 or not a1:
+        return PENDING
+    o3, o1 = _outcomes(a3), _outcomes(a1)
+    head = ["Configuration", "Passed per repeat", "Success rate (mean ± SD)", "Passed on attempt 1",
+            "Passed after a failed attempt", "Used every attempt, none passed", "Run stopped: output did not match the schema",
+            "Median speedup of passes ×"]
+
+    def row(name, rep, o):
+        return [name, ", ".join(f"{r['summary']['cold']['success']}/{r['summary']['cold']['tasks']}" for r in rep["repeats"]),
+                ms(rep["aggregate"], "cold.success_rate", True), f"{o['first']}/{o['n']}", f"{o['later']}/{o['n']}",
+                f"{o['exhausted']}/{o['n']}", f"{sum(o['errors'].values())}/{o['n']}",
+                round(statistics.median(o["speedups"]), 1) if o["speedups"] else None]
+
+    rows = [row(f"`{a3['model']}`, max 3 attempts", a3, o3), row(f"`{a1['model']}`, max 1 attempt", a1, o1)]
+    if main:
+        rows.append(row(f"Main model `{main['model']}`, max 3 attempts (section 3, for reference)", main, _outcomes(main)))
+    rec = [x for x in o3["name_only_runs"] if x.get("success")]
+    stuck = [x for x in o3["name_only_runs"] if x["status"] == "no_passing_candidate"]
+    other_fail = [x for x in o3["rows"] if (x.get("attempts") or 0) >= 1 and x not in o3["name_only_runs"]
+                  and not (x.get("success") and x.get("first_pass_attempt") == 1)]
+    traps = {lab: [x for r in rep["repeats"] for x in r["rows"] if x["task"].startswith("T")] for lab, rep in (("3", a3), ("1", a1))}
+    pr = load(RES / "plan_recheck.json")
+    extra_pr = [f for f in (pr or {}).get("files", []) if "harness_extra" in f["file"]]
+    parts = [
+        f"Same 13 tasks + trap, harness, sandbox and {a3.get('threshold')}× threshold as sections 3–4.1, with every LLM step "
+        f"(retrieval planning, grading, planning, reflection) switched to the smaller `{a3['model']}`. Runs: 3 attempts "
+        f"{a3['started']} → {a3.get('finished')}; 1 attempt {a1['started']} → {a1.get('finished')}; {len(a3['repeats'])} repeats "
+        "each. These numbers appear only here and in one labelled bullet in section 1; every other number in this report "
+        "(sections 3, 4.1–4.3, 6 and 7) comes from the main model's runs.",
+        table(head, rows),
+        f"**Where the runs went wrong (13 tasks × 3 repeats = {o3['n']} runs per configuration).**",
+        table(["", "max 3 attempts", "max 1 attempt"], [
+            ["Validator blocked an output that was only an index name (no `CREATE INDEX` statement)",
+             f"{o3['name_only']} times in {len(o3['name_only_runs'])} runs", f"{o1['name_only']} times in {len(o1['name_only_runs'])} runs"],
+            ["… of those runs, passed on a later attempt after the parse error went back to planning", f"{len(rec)}", "n/a"],
+            ["… of those runs, repeated the mistake on every attempt", f"{len(stuck)}", "n/a"],
+            ["First attempt failed for another reason", ", ".join(f"{x['task']} ({'/'.join(c for f in x['failed_checks'] for c in f)})"
+                                                                  for x in other_fail) or "none",
+             ", ".join(x["task"] for x in o1["rows"] if (x.get("attempts") or 0) >= 1 and x not in o1["name_only_runs"]
+                       and not x.get("success")) or "none"],
+            ["Run stopped because the model's output failed the JSON schema twice, by step",
+             ", ".join(f"{STEP_NAMES.get(k, k)} {v}" for k, v in o3["errors"].most_common()),
+             ", ".join(f"{STEP_NAMES.get(k, k)} {v}" for k, v in o1["errors"].most_common())],
+            ["Trap T01 (passed / runs)", f"{sum(1 for x in traps['3'] if x.get('success'))}/{len(traps['3'])}",
+             f"{sum(1 for x in traps['1'] if x.get('success'))}/{len(traps['1'])}"],
+        ]),
+    ]
+    if extra_pr:
+        parts.append("**Are the passes real?** These runs used code from before the `plan_uses_change` check existed, so every "
+                     "stored pass was re-checked against its measured plan (`scripts/recheck_plans.py`): "
+                     + "; ".join(f"`{f['label']}` {f['checked']}/{f['passes']} checked, {len(f['plan_did_not_use_change'])} "
+                                 "where the plan ignored the change" for f in extra_pr) + ".")
+    if narr.get("extra_model_note"):
+        parts.append(narr["extra_model_note"])
     return "\n\n".join(parts)
 
 
@@ -353,6 +439,18 @@ def summary(main: dict | None, abl: dict | None, mem: dict | None, narr: dict) -
                    + (f" Across all {tr['harness_runs_scanned']} harness runs the loop fired {tr['runs_with_more_than_one_attempt']} "
                       f"time(s) and recovered {sum(1 for x in tr['runs'] if x['success'])} (a non-IMMUTABLE expression index "
                       "refused by PostgreSQL, replaced by a range rewrite + covering index)." if tr else ""))
+    x3, x1 = latest_extra("lightning-main"), latest_extra("lightning-1attempt")
+    if x3 and x1:
+        o3, o1 = _outcomes(x3), _outcomes(x1)
+        out.append(f"* **Smaller model (extra run, section 4.4):** with `{x3['model']}` success fell to "
+                   f"{ms(x3['aggregate'], 'cold.success_rate', True)} with 3 attempts and "
+                   f"{ms(x1['aggregate'], 'cold.success_rate', True)} with 1. Self-correction rescued {o3['later']} of "
+                   f"{o3['n']} runs; {sum(o3['errors'].values())} (3 attempts) and {sum(o1['errors'].values())} (1 attempt) runs "
+                   "stopped because the model's output did not match the required JSON schema. "
+                   + (lambda nb, nn: f"The validator blocked {nb} outputs ({'all' if nb == nn else nn} of them an index "
+                      "name instead of a statement)")(sum(x.get("validator_blocks", 0) for x in o3["rows"] + o1["rows"]),
+                                                      o3["name_only"] + o1["name_only"])
+                   + "; every failure stopped safely and nothing reached the target database.")
     if mem:
         m = mem["aggregate"]
         cold = [x for r in mem["repeats"] for x in r["rows"] if x["phase"] == "cold"]
@@ -396,7 +494,7 @@ def main() -> None:
         "PILOT_BAD": thr["max_bad_speedup"], "PILOT_GOOD": thr["min_good_speedup"], "THRESHOLD": thr["speedup_threshold"],
         "REPEATS": len((m or {}).get("repeats", [])) or "3 (planned)", "SUMMARY": summary_text,
         "MAIN_RESULTS": main_results(m), "PER_TASK": per_task(m), "ABLATION_ATTEMPTS": ablation_attempts(m, abl, narr),
-        "ABLATION_MEMORY": ablation_memory(mem, narr), "RAG_METRICS": rag_metrics(m), "ADVERSARIAL": adversarial(narr), "GUARDRAIL_MATRIX": guardrail_matrix(),
+        "ABLATION_MEMORY": ablation_memory(mem, narr), "ABLATION_MODEL": extra_model(m, narr), "RAG_METRICS": rag_metrics(m), "ADVERSARIAL": adversarial(narr), "GUARDRAIL_MATRIX": guardrail_matrix(),
         "FAILURE_MODES": failure_modes(narr), "COST": cost(m, narr),
         "LIMITATIONS": "\n".join(f"* {x}" for x in narr.get("limitations", [])) or PENDING,
     }
