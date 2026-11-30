@@ -99,8 +99,12 @@ Done, committed and pushed:
   the main report's numbers), logs in `evals/results/logs/`. ~2.8 min/task → done ~18:45-19:00 PT. Then: add an
   "extra model" section to `scripts/make_report.py`, regenerate the report, reset the laptop demo.
 
+* 15:30-17:10: approval dialog fixed (duplicate id), DB restart policy, literal-pinned index guard + collation fact,
+  demo query screening → `customers-email-ci-prefix` (attempt 1 failed 1/3 cold runs). See DEV_JOURNAL.
+
 Open (needs the user):
-1. Video: `docs/DEMO_SCRIPT.md` now records on the cloud VM and uses `customers-email-prefix` for self-correction.
+1. Video: `docs/DEMO_SCRIPT.md` records on the cloud VM; self-correction take uses `customers-email-ci-prefix`
+   (expect several takes; reset between takes).
 2. The user writes `PROCESS_LOG.md` (200–300 words, own words). Do not write it.
 3. Final pass (user said slides + report come last): report cost section (cloud cost/week), deployment, lighter-model
    results, new check; slides (deployment, cost, f-selfcorrect, f-memory "seen in practice" sentence is unverified

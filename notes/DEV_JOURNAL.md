@@ -93,3 +93,23 @@ Fixes: JSON mode on by default; max_tokens x2.5 for reasoning models; repair tur
   cold clone vs ~20 ms after CREATE INDEX warmed the cache) → new sandbox check plan_uses_change. All 102 stored
   passing harness results still pass it. Cloud run after the fix: attempt 1 failed (speedup, plan_uses_change),
   reflect named the collation, 2 more retrieval rounds, attempt 2 text_pattern_ops 86.95x, approved, replay refused.
+
+## 2026-11-29 (15:30–17:10) — approval dialog bug, literal-pinned index guard, demo-query screening
+- GCE: databases had no restart policy → after VM start the app crash-looped (data intact). restart: unless-stopped;
+  verified with a VM reboot (all 4 healthy in <1 min).
+- User-reported: approval dialog empty, Approve disabled. Cause: duplicate element id `approvalBody` (history table
+  and dialog). Renamed; verified in headless Chrome through the real click path (dialog shows SQL, timings, result
+  check, citations; Approve enables after the checkbox). The bug existed since Phase 5; API-level tests missed it.
+- User-reported: the agent passed with CREATE INDEX ... (id) INCLUDE (name, region) WHERE email LIKE 'shared31%'
+  (229x, useless for any other prefix). Root causes: the agent was never told the collation, and the docs snapshot
+  lacks Section 11.10 (operator classes). Fixes: validator rejects index predicates/expressions that fix a constant on
+  a many-valued column (pg_stats n_distinct; categories <= 50 values, booleans and IS [NOT] NULL allowed); the executor
+  re-validation refuses such pending approvals (tested: refused, nothing created); collation added to the catalog
+  fact and context; prompt states the any-parameter-value rule. All 102 passing harness results still pass.
+  Next cloud run: attempt 1 = (email text_pattern_ops), passed 6.44x.
+- Demo-query screening on GCE (reference timings in a rolled-back transaction, then cold real-model runs):
+  lower(email) LIKE prefix: plain lower(email) 109.7 ms vs 110.8 base (ignored), + text_pattern_ops 0.10 ms;
+  model failed attempt 1 in 1/3 (retry 480.79x). customer_id::text = '4821': plain index ignored, expression index
+  0.19 ms; model right first time 3/3. OR across two columns: composite index already 15x (PG18 skip scan) → unusable.
+  total BETWEEN + ORDER BY created_at LIMIT: both indexes pass → unusable. Quarter revenue by region: plain created_at
+  2.25x (fails), covering 3.65x; model chose covering first 3/3. → demo query customers-email-ci-prefix (seed).

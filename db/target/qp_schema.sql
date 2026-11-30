@@ -63,12 +63,19 @@ $q$SELECT id, customer_id, total
 FROM orders
 WHERE DATE(created_at) = DATE '2026-03-08'
 ORDER BY id$q$, '', 'seed', 'seed'),
--- Prefix LIKE under en_US.utf8: a plain B-tree on email is not usable for LIKE 'x%' (needs text_pattern_ops),
--- so a first attempt with a plain index genuinely fails the sandbox speedup check.
+-- Prefix LIKE under en_US.utf8: a plain B-tree on email is not usable for LIKE 'x%' (needs text_pattern_ops).
+-- Since the agent is told the collation it usually proposes text_pattern_ops directly.
 ('customers-email-prefix', 1, 'Customers whose email starts with a prefix',
 $q$SELECT id, name, region
 FROM customers
 WHERE email LIKE 'shared31%'
+ORDER BY id$q$, '', 'seed', 'seed'),
+-- Case-insensitive prefix: needs an expression index on lower(email) WITH text_pattern_ops; a plain lower(email)
+-- index is ignored for LIKE under en_US.utf8 (measured 1.0x on GCE; the right index ~480x).
+('customers-email-ci-prefix', 1, 'Customers whose email starts with a prefix, case-insensitive',
+$q$SELECT id, name, region
+FROM customers
+WHERE lower(email) LIKE 'shared31%'
 ORDER BY id$q$, '', 'seed', 'seed');
 
 UPDATE qp.saved_queries SET sql_sha256 = encode(sha256(convert_to(sql_text, 'UTF8')), 'hex');
