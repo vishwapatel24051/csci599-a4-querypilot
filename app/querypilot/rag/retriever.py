@@ -90,7 +90,8 @@ def catalog_facts(inspection: dict) -> list[dict]:
     facts.append({"chunk_id": "catalog:server", "kind": "catalog", "version": v // 10000,
                   "title": "Server settings",
                   "body": f"PostgreSQL server_version_num {v}; database time zone {inspection['timezone']} "
-                          f"(fixed at the database level for every session)."})
+                          f"(fixed at the database level for every session); database collation "
+                          f"{inspection.get('collation') or 'unknown'} (LC_COLLATE)."})
     for t, s in inspection["schema"].items():
         facts.append({"chunk_id": f"catalog:{t}:columns", "kind": "catalog", "version": v // 10000,
                       "title": f"Columns of {t}",

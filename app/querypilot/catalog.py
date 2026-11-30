@@ -15,6 +15,7 @@ class Column:
     name: str
     type: str          # format_type() output, e.g. "timestamp with time zone"
     not_null: bool
+    n_distinct: float | None = None   # pg_stats.n_distinct (>0 count, <0 fraction of rows); not in the fingerprint
 
 
 @dataclass
@@ -41,6 +42,7 @@ class Catalog:
     server_version_num: int = 180000
     db_timezone: str | None = "America/Los_Angeles"
     database: str = "orders_demo"
+    collation: str | None = None      # pg_database.datcollate (decides whether a plain B-tree serves LIKE 'x%')
 
     def schema_hash(self) -> str:
         """Hash over every table fingerprint: approval tokens are bound to this."""

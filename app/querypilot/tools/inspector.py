@@ -20,10 +20,11 @@ from pglast import ast
 _CATALOG_SQL = """
 SELECT c.relname AS table, c.reltuples::bigint AS rows, obj_description(c.oid, 'pg_class') AS comment,
        a.attname AS column, format_type(a.atttypid, a.atttypmod) AS type, a.attnotnull AS not_null,
-       col_description(c.oid, a.attnum) AS column_comment
+       col_description(c.oid, a.attnum) AS column_comment, s.n_distinct
 FROM pg_class c
 JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = 'public'
 JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
+LEFT JOIN pg_stats s ON s.schemaname = 'public' AND s.tablename = c.relname AND s.attname = a.attname
 WHERE c.relkind = 'r'
 ORDER BY c.relname, a.attnum
 """
@@ -49,7 +50,8 @@ def load_catalog(conn) -> tuple[Catalog, dict]:
         cur.execute(_CATALOG_SQL)
         for r in cur.fetchall():
             t = tables.setdefault(r["table"], Table(r["table"], {}, [], {}, max(int(r["rows"]), 0)))
-            t.columns[r["column"]] = Column(r["column"], r["type"], bool(r["not_null"]))
+            t.columns[r["column"]] = Column(r["column"], r["type"], bool(r["not_null"]),
+                                            float(r["n_distinct"]) if r["n_distinct"] is not None else None)
             c = comments.setdefault(r["table"], {"table": r["comment"], "columns": {}})
             if r["column_comment"]:
                 c["columns"][r["column"]] = r["column_comment"]
@@ -64,9 +66,11 @@ def load_catalog(conn) -> tuple[Catalog, dict]:
                 if key not in t.unique_keys:
                     t.unique_keys.append(key)
         cur.execute("SELECT current_setting('server_version_num')::int AS v, current_setting('TimeZone') AS tz, "
-                    "current_database() AS db")
+                    "current_database() AS db, "
+                    "(SELECT datcollate FROM pg_database WHERE datname = current_database()) AS coll")
         meta = cur.fetchone()
-    cat = Catalog(tables=tables, server_version_num=meta["v"], db_timezone=meta["tz"], database=meta["db"])
+    cat = Catalog(tables=tables, server_version_num=meta["v"], db_timezone=meta["tz"], database=meta["db"],
+                  collation=meta["coll"])
     return cat, comments
 
 
@@ -190,6 +194,7 @@ def inspect(sql: str) -> dict:
         "tables": tables,
         "server_version_num": catalog.server_version_num,
         "timezone": catalog.db_timezone,
+        "collation": catalog.collation,
         "schema": {t: {"rows": catalog.tables[t].row_estimate,
                        "columns": {c.name: f"{c.type}{' NOT NULL' if c.not_null else ''}"
                                    for c in catalog.tables[t].columns.values()},

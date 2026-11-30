@@ -177,3 +177,27 @@ def test_scalar_subquery_rejected_on_non_unique_key(catalog):
 def test_unknown_rewrite_kind(catalog):
     v = validate_rewrite(QUERY_B, GOOD_RANGE, "drop_everything", catalog)
     assert not v.ok and "not allowed" in v.errors[0]
+
+
+# ---- indexes must serve the query for every parameter value, not only the literal in this query ----
+@pytest.mark.parametrize("sql", [
+    "CREATE INDEX qp_c ON customers (id) INCLUDE (name, region) WHERE email LIKE 'shared31%'",   # seen on GCE
+    "CREATE INDEX qp_o ON orders (id) WHERE created_at >= DATE '2026-06-01'",
+    "CREATE INDEX qp_o2 ON orders (status) WHERE customer_id = 4821",
+    "CREATE INDEX qp_p ON products (id) WHERE price > 295",
+    "CREATE INDEX qp_e ON customers ((email LIKE 'shared31%'))",
+])
+def test_index_pinned_to_one_search_value_rejected(sql, catalog):
+    v = validate_index(sql, catalog)
+    assert not v.ok and any("one search value" in e for e in v.errors), v.errors
+
+
+@pytest.mark.parametrize("sql", [
+    "CREATE INDEX qp_r ON orders (created_at, id) INCLUDE (customer_id, total) WHERE status = 'refunded'",  # E09
+    "CREATE INDEX qp_n ON orders (created_at) INCLUDE (id, total) WHERE customer_id IS NULL",               # E12
+    "CREATE INDEX qp_d ON products (category) WHERE discontinued = false",
+    "CREATE INDEX qp_e2 ON customers (email text_pattern_ops) INCLUDE (name, region)",
+])
+def test_category_and_null_predicates_and_opclass_allowed(sql, catalog):
+    v = validate_index(sql, catalog)
+    assert v.ok, v.errors

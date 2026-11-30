@@ -13,8 +13,15 @@ TZ = "timestamp with time zone"
 @pytest.fixture
 def catalog() -> Catalog:
     """Mirror of the seeded demo schema (db/seed/01_schema.sql)."""
+    # n_distinct values are the real pg_stats of the seeded database (categories: status, regions, category, ...).
+    nd = {"customers": {"id": -1, "email": -0.9755, "name": -1, "region": 5, "referred_by": -0.4034, "created_at": -0.9975},
+          "products": {"id": -1, "sku": -1, "name": -1, "category": 20, "price": -0.8487, "discontinued": 2},
+          "orders": {"id": -1, "customer_id": 110723, "status": 5, "total": 49482, "created_at": -0.9496,
+                     "ship_region": 5, "coupon_code": 150},
+          "order_items": {"order_id": -0.3269, "line_no": 3, "product_id": 9990, "quantity": 5, "unit_price": 29814}}
+
     def t(name, cols, keys, indexes=None):
-        return Table(name, {c[0]: Column(c[0], c[1], c[2]) for c in cols}, keys, indexes or {})
+        return Table(name, {c[0]: Column(c[0], c[1], c[2], nd[name].get(c[0])) for c in cols}, keys, indexes or {})
     return Catalog(tables={
         "customers": t("customers", [("id", "bigint", True), ("email", "text", True), ("name", "text", True),
                                      ("region", "text", True), ("referred_by", "bigint", False),

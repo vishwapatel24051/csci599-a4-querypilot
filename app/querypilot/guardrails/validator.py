@@ -290,6 +290,35 @@ def _ordering_is_total(sel: ast.SelectStmt, catalog: Catalog, cte_names: set[str
 
 # --------------------------------------------------------------------------- candidate indexes
 
+CATEGORY_MAX_DISTINCT = 50   # a column with at most this many distinct values is a category (status, region)
+
+
+def _is_category(col) -> bool:
+    if col.type == "boolean":
+        return True
+    return col.n_distinct is not None and 0 < col.n_distinct <= CATEGORY_MAX_DISTINCT
+
+
+def pinned_search_values(nodes, table) -> list[str]:
+    """Comparisons in an index predicate/expression that fix a constant on a many-valued column.
+
+    Such an index serves only the literal in the query (WHERE email LIKE 'shared31%' helps 'shared31%' and nothing
+    else), so it does not fix the query: the next call with another customer, date or prefix gets no benefit.
+    Constants on small categories (status = 'refunded', a boolean) and IS [NOT] NULL tests stay allowed."""
+    found = []
+    for n in walk(nodes):
+        if not isinstance(n, ast.A_Expr):
+            continue
+        inner = list(walk([n.lexpr, n.rexpr]))
+        if not any(isinstance(x, ast.A_Const) for x in inner):
+            continue
+        cols = {c[1] for c in (_col(x) for x in inner) if c}
+        many = sorted(c for c in cols if c in table.columns and not _is_category(table.columns[c]))
+        if many:
+            found.append(f"{deparse(n)} (on {', '.join(many)})")
+    return found
+
+
 def validate_index(sql: str, catalog: Catalog) -> Verdict:
     try:
         stmt = parse_one(sql)
@@ -344,6 +373,9 @@ def validate_index(sql: str, catalog: Catalog) -> Verdict:
                 errors.append(f"unknown column {rel}.{c[1]}")
         elif isinstance(node, (ast.SubLink, ast.ParamRef, ast.SQLValueFunction)):
             errors.append(f"not allowed in an index: {type(node).__name__}")
+    for p in pinned_search_values([stmt.whereClause] + [e.expr for e in stmt.indexParams or () if e.expr], table):
+        errors.append(f"index fixes one search value {p}: it would only help this literal, not the query for other "
+                      "values; index the column so every value is served")
     existing = {d.split(" USING ", 1)[-1] for d in table.indexes.values()}
     normalized = deparse(stmt).split(" USING ", 1)[-1] if " USING " in deparse(stmt) else None
     info = {"table": rel, "name": stmt.idxname, "key_columns": key_cols, "include": include,
