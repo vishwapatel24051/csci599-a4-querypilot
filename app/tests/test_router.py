@@ -194,6 +194,11 @@ def test_extract_json_takes_the_first_complete_object():
     assert _extract_json(one) == one
     assert _extract_json(one + "\n" + one.replace("true", "false")) == one          # a second object after the first
     assert _extract_json("Here it is:\n```json\n" + one + "\n```") == one
+    two = one.replace("true", "false")
+    assert _extract_json("```json\n" + one + "\n" + two + "\n```") == one                  # two objects in one fence
+    assert _extract_json("```json\n" + one + "\n```\n```json\n" + two + "\n```") == one   # two fenced objects
+    assert _extract_json(one + "\n```json\n" + two + "\n```") == one                       # fenced second object
+    assert _extract_json('Plan {draft}:\n```json\n' + one + "\n```") == one                 # a brace in prose first
     assert _extract_json('{"a": "x}"} trailing') == '{"a": "x}"}'                   # a brace inside a string
     cut = '{"items": [], "sufficient": tr'
     assert _extract_json(cut) == cut                                                # incomplete: left to the schema check

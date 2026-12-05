@@ -60,18 +60,21 @@ def _throttle(rpm: int) -> None:
 
 
 def _extract_json(text: str) -> str:
+    """The FIRST complete JSON object of a reply. A model may wrap it in a markdown fence and may write a second
+    object after it (seen with gemma4:e4b, with and without a fence), so parse one object instead of taking the
+    span up to the last brace."""
     text = re.sub(r"<think>.*?</think>", "", text or "", flags=re.S).strip()
-    fence = re.search(r"```(?:json)?\s*(\{.*\})\s*```", text, flags=re.S)
-    if fence:
-        return fence.group(1)
     start, end = text.find("{"), text.rfind("}")
     if start == -1 or end <= start:
         return text
-    try:                    # the FIRST complete object: a model may write a second one after it (seen with gemma4:e4b)
-        _, stop = json.JSONDecoder().raw_decode(text, start)
-        return text[start:stop]
-    except ValueError:      # not one complete object: hand the whole span to the schema check, which reports it
-        return text[start:end + 1]
+    fence = re.search(r"```(?:json)?\s*(?=\{)", text)
+    for at in sorted({start, fence.end() if fence else start}):
+        try:
+            _, stop = json.JSONDecoder().raw_decode(text, at)
+            return text[at:stop]
+        except ValueError:
+            continue
+    return text[start:end + 1]  # no complete object: hand the whole span to the schema check, which reports it
 
 
 class LLM:

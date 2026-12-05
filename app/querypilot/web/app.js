@@ -318,7 +318,7 @@ async function openApproval(id){
   const diff = s.diff ? `<div class="sectionlabel">Saved-query diff</div><div class="difftext">${s.diff.split('\n').map(l => `<span class="${l.startsWith('+') && !l.startsWith('+++') ? 'add' : l.startsWith('-') && !l.startsWith('---') ? 'del' : ''}">${esc(l)}</span>`).join('\n')}</div>` : '';
   const cites = (s.citations || []).map(x => `<div class="cite">[<a href="${esc(x.url || '#')}" target="_blank" rel="noopener">${esc(x.id)}</a>] ${esc(x.claim)}</div>`).join('') || '<div class="cite">No verified citation.</div>';
   $('approvalBody').innerHTML = `
-   <span class="tag ${a.status === 'pending' ? 'amber' : a.status === 'applied' ? 'green' : 'red'}">${esc(a.status)}</span>
+   <span id="approvalTag" class="tag ${a.status === 'pending' ? 'amber' : a.status === 'applied' ? 'green' : 'red'}">${esc(a.status)}</span>
    <div class="sectionlabel" style="margin-top:12px">Exact change (${esc(a.change_kind)})</div><pre class="indexcode">${esc(changeText(c))}</pre>${diff}
    <div class="kv">
     <span>Target database</span><strong>${esc(a.target_db)}</strong>
@@ -347,6 +347,10 @@ async function decide(action){
     const r = await api(`/api/approvals/${currentApproval.id}/decision`, {method:'POST', body: JSON.stringify({action, token: lastToken || 'none-issued', reviewer})});
     $('approvalResult').innerHTML = `<div class="resultbox ${r.status === 'applied' || r.status === 'rejected' ? 'ok' : 'bad'}"><strong>${esc(r.status)}</strong>: ${esc(r.reason)}<br><small>path: ${esc(r.path || '')}</small></div>`;
     toast(`${r.status}: ${r.reason}`);
+    if (r.status === 'applied' || r.status === 'rejected') {   // the decision changed the approval: update its tag too
+      $('approvalTag').className = 'tag ' + (r.status === 'applied' ? 'green' : 'red'); $('approvalTag').textContent = r.status;
+      if ($('approvalCheck')) $('approvalCheck').closest('label').remove();
+    }
     await refreshDetail(); await loadQueries();
     if (currentApproval.run_id === S.runId && S.events.length)   // the run resumed: show the executor's events too
       follow(S.runId, S.events[S.events.length - 1].seq);

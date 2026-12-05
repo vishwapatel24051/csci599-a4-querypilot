@@ -65,8 +65,9 @@ RANGE = ("SELECT id, customer_id, total\nFROM orders\nWHERE created_at >= DATE '
 class FakeLLM:
     script = []
 
-    def __init__(self, run_id, model=None, budget=None):
+    def __init__(self, run_id, model=None, budget=None, routing=None):
         self.calls = 0
+        self.last_route = {}
 
     def structured(self, node, system, user, schema, **kw):
         self.calls += 1
@@ -102,7 +103,7 @@ def test_fail_reflect_pass_interrupt_reject(monkeypatch, isolated_memory):
     st = runner.state(run_id)
     assert runner.waiting_for_approval(run_id), st.get("error")
     assert [a["passed"] for a in st["attempts"]] == [False, True]
-    assert st["attempts"][0]["failed_checks"] == ["speedup"]
+    assert st["attempts"][0]["failed_checks"] == ["speedup", "plan_uses_change"]   # the plan ignores the index
     assert st["attempts"][0]["expectation_check"]["index_used"] is False
     aid = st["approval_id"]
     token = service.issue_token(aid)
