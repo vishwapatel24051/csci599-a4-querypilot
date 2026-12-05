@@ -1,0 +1,853 @@
+{
+ "note": "Real end-to-end run through the web UI on 2026-12-05 01:42 PT (headless Chrome clicking the real buttons; no simulation). Sandbox timings are medians of 5 on a fresh clone; target_after is re-timed on orders_demo (agent_ro, median of 3) right after the approved change.",
+ "run": {
+  "run": {
+   "run_id": "QP-1205-094243-c407",
+   "query_key": "orders-on-day",
+   "query_version": 1,
+   "sql_text": "SELECT id, customer_id, total\nFROM orders\nWHERE DATE(created_at) = DATE '2026-03-08'\nORDER BY id",
+   "status": "applied",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b",
+   "config": {
+    "namespace": "app",
+    "threshold": 2.5,
+    "llm_routing": "hybrid",
+    "local_model": "gemma4:e4b",
+    "max_attempts": 3,
+    "llm_calls_per_run": 16,
+    "local_only_requested": false,
+    "max_retrieval_rounds": 3
+   },
+   "summary": {
+    "error": null,
+    "usage": {
+     "calls": 5,
+     "llm_ms": 86163,
+     "local_ms": 32727,
+     "cloud_calls": 1,
+     "local_calls": 4,
+     "cloud_tokens": 6505,
+     "failed_calls": 0,
+     "local_tokens": 6777,
+     "prompt_tokens": 10731,
+     "completion_tokens": 2551
+    },
+    "status": "applied",
+    "attempts": 1,
+    "decision": {
+     "reason": "applied in one transaction with token consumption",
+     "status": "applied",
+     "applied": [
+      "qp_orders_created_at_cover",
+      "orders-on-day v2"
+     ],
+     "reviewer": "verification run",
+     "new_version": 2
+    },
+    "best_speedup": 330.77,
+    "retrieval_rounds": 3
+   },
+   "approval_id": 286,
+   "created_at": "2026-12-05 09:42:43.020894+00:00",
+   "finished_at": "2026-12-05 09:44:30.423685+00:00"
+  },
+  "state": {
+   "status": "applied",
+   "attempts": [
+    {
+     "n": 1,
+     "candidate": {
+      "diagnosis_of_previous_failure": "",
+      "hypothesis": "The query applies DATE() to created_at, which prevents use of any index on that column. Rewriting the predicate to a range (created_at >= '2026-03-08' AND created_at < '2026-03-09') makes it sargable. A covering B-tree index on created_at including the selected columns (id, customer_id, total) then allows an index-only scan, eliminating the sequential scan and heap fetches. The ORDER BY id will still require a sort, but only on the ~4k matching rows, which is negligible.",
+      "indexes": [
+       "CREATE INDEX qp_orders_created_at_cover ON orders (created_at) INCLUDE (id, customer_id, total)"
+      ],
+      "rewrite": {
+       "kind": "date_range",
+       "sql": "SELECT id, customer_id, total\nFROM orders\nWHERE created_at >= DATE '2026-03-08' AND created_at < DATE '2026-03-09'\nORDER BY id"
+      },
+      "expected": {
+       "uses_index": "qp_orders_created_at_cover",
+       "plan_node": "Index Only Scan",
+       "min_speedup": 10.0
+      },
+      "citations": [
+       {
+        "id": "catalog:orders.created_at:stats",
+        "claim": "created_at is a timestamptz column with no nulls and high cardinality, suitable for a range index"
+       },
+       {
+        "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:5",
+        "claim": "Index-only scans can be used with expression indexes; adding included columns avoids heap access"
+       },
+       {
+        "id": "pg18:indexes-ordering#indexes-ordering:1",
+        "claim": "Only B-tree indexes can produce sorted output; the ORDER BY id will need a separate sort but on a small result set"
+       },
+       {
+        "id": "pg18:functions-datetime#functions-datetime:1",
+        "claim": "Date literals compared to timestamptz are interpreted in the session time zone (America/Los_Angeles), making the range rewrite equivalent to DATE(created_at) = DATE '2026-03-08'"
+       }
+      ],
+      "citations_verified": [
+       {
+        "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:5",
+        "claim": "Index-only scans can be used with expression indexes; adding included columns avoids heap access",
+        "title": "11.9. Index-Only Scans and Covering Indexes",
+        "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html#INDEXES-INDEX-ONLY-SCANS",
+        "kind": "doc",
+        "support_terms": [
+         "adding",
+         "expression",
+         "included",
+         "scans"
+        ]
+       },
+       {
+        "id": "pg18:indexes-ordering#indexes-ordering:1",
+        "claim": "Only B-tree indexes can produce sorted output; the ORDER BY id will need a separate sort but on a small result set",
+        "title": "11.4. Indexes and ORDER BY",
+        "url": "https://www.postgresql.org/docs/18/indexes-ordering.html#INDEXES-ORDERING",
+        "kind": "doc",
+        "support_terms": [
+         "need",
+         "order",
+         "output",
+         "produce",
+         "separate",
+         "sort",
+         "sorted",
+         "tree"
+        ]
+       },
+       {
+        "id": "pg18:functions-datetime#functions-datetime:1",
+        "claim": "Date literals compared to timestamptz are interpreted in the session time zone (America/Los_Angeles), making the range rewrite equivalent to DATE(created_at) = DATE '2026-03-08'",
+        "title": "9.9. Date/Time Functions and Operators",
+        "url": "https://www.postgresql.org/docs/18/functions-datetime.html#FUNCTIONS-DATETIME",
+        "kind": "doc",
+        "support_terms": [
+         "compared",
+         "date",
+         "time",
+         "zone"
+        ]
+       }
+      ],
+      "citations_dropped": [
+       {
+        "id": "catalog:orders.created_at:stats",
+        "claim": "created_at is a timestamptz column with no nulls and high cardinality, suitable for a range index",
+        "reason": "claim not supported by the cited text (shared terms: ['created_at'])"
+       }
+      ],
+      "blocked": false
+     },
+     "checks": {
+      "guardrails": {
+       "ok": true,
+       "detail": "all statements validated"
+      },
+      "executes": {
+       "ok": true,
+       "detail": "candidate ran without errors"
+      },
+      "results_match": {
+       "ok": true,
+       "detail": "4359 rows identical in the same order"
+      },
+      "speedup": {
+       "ok": true,
+       "detail": "median 311.92 ms -> 0.94 ms = 330.77x (threshold 2.5x)"
+      },
+      "plan_uses_change": {
+       "ok": true,
+       "detail": "query rewritten: the plan comes from the new SQL"
+      }
+     },
+     "failed_checks": [],
+     "passed": true,
+     "speedup": 330.77,
+     "threshold": 2.5,
+     "error": null,
+     "baseline_ms": 311.916,
+     "candidate_ms": 0.943,
+     "candidate_samples_ms": [
+      0.943,
+      0.943,
+      0.942,
+      0.982,
+      1.007
+     ],
+     "baseline_samples_ms": [
+      338.957,
+      334.037,
+      309.036,
+      308.795,
+      311.916
+     ],
+     "candidate_plan": [
+      "Sort (est rows=4319, actual rows=4359.0) Sort Key: id",
+      "  Index Only Scan using qp_orders_created_at_cover on orders (est rows=4319, actual rows=4359.0) Index Cond: ((created_at >= '2026-03-08'::date) AND (created_at < '2026-03-09'::date))",
+      "Planning 0.03 ms, execution 0.91 ms"
+     ],
+     "baseline_plan": [
+      "Sort (est rows=15002, actual rows=4359.0) Sort Key: id",
+      "  Seq Scan on orders (est rows=15002, actual rows=4359.0) Filter: (date(created_at) = '2026-03-08'::date) rows removed by filter=2996006",
+      "Planning 0.05 ms, execution 338.91 ms"
+     ],
+     "rows": 4359,
+     "expectation_check": {
+      "index_used": true,
+      "plan_node_seen": true,
+      "speedup_vs_expected": "330.77x observed vs 10.0x expected"
+     },
+     "elapsed_s": 4.93
+    }
+   ],
+   "retrieval": {
+    "rounds": 3,
+    "items": {
+     "catalog:orders.created_at:stats": {
+      "chunk_id": "catalog:orders.created_at:stats",
+      "kind": "catalog",
+      "version": 18,
+      "title": "pg_stats for orders.created_at",
+      "body": "pg_stats orders.created_at: null_frac 0.0, n_distinct -0.96788895, correlation -0.002, most-common-values count 0, top MCV frequency None.",
+      "url": null,
+      "page": null,
+      "rank": null
+     },
+     "pg18:indexes-index-only-scans#indexes-index-only-scans:5": {
+      "chunk_id": "pg18:indexes-index-only-scans#indexes-index-only-scans:5",
+      "kind": "doc",
+      "version": 18,
+      "title": "11.9. Index-Only Scans and Covering Indexes",
+      "body": "In principle, index-only scans can be used with expression indexes. For example, given an index on f(x) where x is a table column, it should be possible to execute \nSELECT f(x) FROM tab WHERE f(x) < 1;\nas an index-only scan; and this is very attractive if f() is an expensive-to-compute function. However, PostgreSQL's planner is currently not very smart about such cases. It considers a query to be potentially executable by index-only scan only when all columns needed by the query are available from the index. In this example, x is not needed except in the context f(x), but the planner does not notice that and concludes that an index-only scan is not possible. If an index-only scan seems sufficiently worthwhile, this can be worked around by adding x as an included column, for example \nCREATE INDEX tab_f_x ON tab (f(x)) INCLUDE (x);\nAn additional caveat, if the goal is to avoid recalculating f(x), is that the planner won't necessarily match uses of f(x) that aren't in indexable WHERE clauses to the index column. It will usually get this right in simple queries such as shown above, but not in queries that involve joins. These deficiencies may be remedied in future versions of PostgreSQL. \nPartial indexes also have interesting interactions with index-only scans. Consider the partial index shown in Example 11.3: \nCREATE UNIQUE INDEX tests_success_constraint ON tests (subject, target)\n    WHERE success;\nIn principle, we could do an index-only scan on this index to satisfy a query like \nSELECT target FROM tests WHERE subject = 'some-subject' AND success;",
+      "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html#INDEXES-INDEX-ONLY-SCANS",
+      "page": "indexes-index-only-scans",
+      "rank": 0.0066
+     },
+     "pg18:sql-createindex#sql-createindex-storage-parameters:4": {
+      "chunk_id": "pg18:sql-createindex#sql-createindex-storage-parameters:4",
+      "kind": "doc",
+      "version": 18,
+      "title": "Note",
+      "body": "Concurrent builds for indexes on partitioned tables are currently not supported. However, you may concurrently build the index on each partition individually and then finally create the partitioned index non-concurrently in order to reduce the time where writes to the partitioned table will be locked out. In this case, building the partitioned index is a metadata only operation.    Notes \nSee Chapter 11 for information about when indexes can be used, when they are not used, and in which particular situations they can be useful. \nCurrently, only the B-tree, GiST, GIN, and BRIN index methods support multiple-key-column indexes. Whether there can be multiple key columns is independent of whether INCLUDE columns can be added to the index. Indexes can have up to 32 columns, including INCLUDE columns. (This limit can be altered when building PostgreSQL.) Only B-tree currently supports unique indexes. \nAn operator class with optional parameters can be specified for each column of an index. The operator class identifies the operators to be used by the index for that column. For example, a B-tree index on four-byte integers would use the int4_ops class; this operator class includes comparison functions for four-byte integers. In practice the default operator class for the column's data type is usually sufficient. The main point of having operator classes is that for some data types, there could be more than one meaningful ordering. For example, we might want to sort a complex-number data type either by absolute value or by real part. We could do this by defining two operator classes for the data type and then selecting the proper class when creating an index. More information about operator classes is in Section 11.10 and in Section 36.16. ",
+      "url": "https://www.postgresql.org/docs/18/sql-createindex.html#SQL-CREATEINDEX-STORAGE-PARAMETERS",
+      "page": "sql-createindex",
+      "rank": 0.0018
+     },
+     "catalog:server": {
+      "chunk_id": "catalog:server",
+      "kind": "catalog",
+      "version": 18,
+      "title": "Server settings",
+      "body": "PostgreSQL server_version_num 180007; database time zone America/Los_Angeles (fixed at the database level for every session); database collation en_US.utf8 (LC_COLLATE).",
+      "url": null,
+      "page": null,
+      "rank": 1
+     },
+     "pg18:functions-datetime#functions-datetime:3": {
+      "chunk_id": "pg18:functions-datetime#functions-datetime:3",
+      "kind": "doc",
+      "version": 18,
+      "title": "9.9. Date/Time Functions and Operators",
+      "body": "Subtract argument from current_date (at midnight) \nage(timestamp '1957-06-13') \u2192 62 years 6 mons 10 days   \n clock_timestamp ( ) \u2192 timestamp with time zone \nCurrent date and time (changes during statement execution); see Section 9.9.5 \nclock_timestamp() \u2192 2019-12-23 14:39:53.662522-05   \n current_date \u2192 date \nCurrent date; see Section 9.9.5 \ncurrent_date \u2192 2019-12-23   \n current_time \u2192 time with time zone \nCurrent time of day; see Section 9.9.5 \ncurrent_time \u2192 14:39:53.662522-05   \ncurrent_time ( integer ) \u2192 time with time zone \nCurrent time of day, with limited precision; see Section 9.9.5 \ncurrent_time(2) \u2192 14:39:53.66-05   \n current_timestamp \u2192 timestamp with time zone \nCurrent date and time (start of current transaction); see Section 9.9.5 \ncurrent_timestamp \u2192 2019-12-23 14:39:53.662522-05   \ncurrent_timestamp ( integer ) \u2192 timestamp with time zone \nCurrent date and time (start of current transaction), with limited precision; see Section 9.9.5 \ncurrent_timestamp(0) \u2192 2019-12-23 14:39:53-05   \n date_add ( timestamp with time zone, interval [, text ] ) \u2192 timestamp with time zone \nAdd an interval to a timestamp with time zone, computing times of day and daylight-savings adjustments according to the time zone named by the third argument, or the current TimeZone setting if that is omitted. The form with two arguments is equivalent to the timestamp with time zone + interval operator. \ndate_add('2021-10-31 00:00:00+02'::timestamptz, '1 day'::interval, 'Europe/Warsaw') \u2192 2021-10-31 23:00:00+00   \ndate_bin ( interval, timestamp, timestamp ) \u2192 timestamp \nBin input into specified interval aligned with specified origin; see Section 9.9.3 \ndate_bin('15 minutes', timestamp '2001-02-16 20:38:40', timestamp '2001-02-16 20:05:00') \u2192 2001-02-16 20:35:00   \n date_part ( text, timestamp ) \u2192 double precision \nGet timestamp subfield (equivalent to extract); see Section 9.9.1 \ndate_part('hour', timestamp '2001-02-16 20:38:40') \u2192 20   \ndate_part ( text, interval ) \u2192 double precision \nGet interval subfield (equivalent to extract); see Section 9.9.1 \ndate_part('month', interval '2 years 3 months') \u2192 3   \n date_subtract ( timestamp with time zone, interval [, text ] ) \u2192 timestamp with time zone ",
+      "url": "https://www.postgresql.org/docs/18/functions-datetime.html#FUNCTIONS-DATETIME",
+      "page": "functions-datetime",
+      "rank": 2.4
+     },
+     "pg18:functions-datetime#functions-datetime:2": {
+      "chunk_id": "pg18:functions-datetime#functions-datetime:2",
+      "kind": "doc",
+      "version": 18,
+      "title": "9.9. Date/Time Functions and Operators",
+      "body": "interval '1 day' + interval '1 hour' \u2192 1 day 01:00:00   \ntimestamp + interval \u2192 timestamp \nAdd an interval to a timestamp \ntimestamp '2001-09-28 01:00' + interval '23 hours' \u2192 2001-09-29 00:00:00   \ntime + interval \u2192 time \nAdd an interval to a time \ntime '01:00' + interval '3 hours' \u2192 04:00:00   \n- interval \u2192 interval \nNegate an interval \n- interval '23 hours' \u2192 -23:00:00   \ndate - date \u2192 integer \nSubtract dates, producing the number of days elapsed \ndate '2001-10-01' - date '2001-09-28' \u2192 3   \ndate - integer \u2192 date \nSubtract a number of days from a date \ndate '2001-10-01' - 7 \u2192 2001-09-24   \ndate - interval \u2192 timestamp \nSubtract an interval from a date \ndate '2001-09-28' - interval '1 hour' \u2192 2001-09-27 23:00:00   \ntime - time \u2192 interval \nSubtract times \ntime '05:00' - time '03:00' \u2192 02:00:00   \ntime - interval \u2192 time \nSubtract an interval from a time \ntime '05:00' - interval '2 hours' \u2192 03:00:00   \ntimestamp - interval \u2192 timestamp \nSubtract an interval from a timestamp \ntimestamp '2001-09-28 23:00' - interval '23 hours' \u2192 2001-09-28 00:00:00   \ninterval - interval \u2192 interval \nSubtract intervals \ninterval '1 day' - interval '1 hour' \u2192 1 day -01:00:00   \ntimestamp - timestamp \u2192 interval \nSubtract timestamps (converting 24-hour intervals into days, similarly to justify_hours()) \ntimestamp '2001-09-29 03:00' - timestamp '2001-07-27 12:00' \u2192 63 days 15:00:00   \ninterval * double precision \u2192 interval \nMultiply an interval by a scalar \ninterval '1 second' * 900 \u2192 00:15:00 \ninterval '1 day' * 21 \u2192 21 days \ninterval '1 hour' * 3.5 \u2192 03:30:00   \ninterval / double precision \u2192 interval \nDivide an interval by a scalar \ninterval '1 hour' / 1.5 \u2192 00:40:00      \nTable 9.33. Date/Time Functions       \nFunction \nDescription \nExample(s)     \n age ( timestamp, timestamp ) \u2192 interval \nSubtract arguments, producing a \u201csymbolic\u201d result that uses years and months, rather than just days \nage(timestamp '2001-04-10', timestamp '1957-06-13') \u2192 43 years 9 mons 27 days   \nage ( timestamp ) \u2192 interval ",
+      "url": "https://www.postgresql.org/docs/18/functions-datetime.html#FUNCTIONS-DATETIME",
+      "page": "functions-datetime",
+      "rank": 1.9
+     },
+     "catalog:orders:columns": {
+      "chunk_id": "catalog:orders:columns",
+      "kind": "catalog",
+      "version": 18,
+      "title": "Columns of orders",
+      "body": "Table orders (~3000371 rows) columns: id bigint NOT NULL, customer_id bigint, status text NOT NULL, total numeric(12,2) NOT NULL, created_at timestamp with time zone NOT NULL, ship_region text NOT NULL, coupon_code text. Unique keys: [['id']].",
+      "url": null,
+      "page": null,
+      "rank": 1
+     },
+     "pg18:indexes-ordering#indexes-ordering:1": {
+      "chunk_id": "pg18:indexes-ordering#indexes-ordering:1",
+      "kind": "doc",
+      "version": 18,
+      "title": "11.4. Indexes and ORDER BY",
+      "body": "In addition to simply finding the rows to be returned by a query, an index may be able to deliver them in a specific sorted order. This allows a query's ORDER BY specification to be honored without a separate sorting step. Of the index types currently supported by PostgreSQL, only B-tree can produce sorted output \u2014 the other index types return matching rows in an unspecified, implementation-dependent order. \nThe planner will consider satisfying an ORDER BY specification either by scanning an available index that matches the specification, or by scanning the table in physical order and doing an explicit sort. For a query that requires scanning a large fraction of the table, an explicit sort is likely to be faster than using an index because it requires less disk I/O due to following a sequential access pattern. Indexes are more useful when only a few rows need be fetched. An important special case is ORDER BY in combination with LIMIT n: an explicit sort will have to process all the data to identify the first n rows, but if there is an index matching the ORDER BY, the first n rows can be retrieved directly, without scanning the remainder at all. \nBy default, B-tree indexes store their entries in ascending order with nulls last (table TID is treated as a tiebreaker column among otherwise equal entries). This means that a forward scan of an index on column x produces output satisfying ORDER BY x (or more verbosely, ORDER BY x ASC NULLS LAST). The index can also be scanned backward, producing output satisfying ORDER BY x DESC (or more verbosely, ORDER BY x DESC NULLS FIRST, since NULLS FIRST is the default for ORDER BY DESC). \nYou can adjust the ordering of a B-tree index by including the options ASC, DESC, NULLS FIRST, and/or NULLS LAST when creating the index; for example: \nCREATE INDEX test2_info_nulls_low ON test2 (info NULLS FIRST);",
+      "url": "https://www.postgresql.org/docs/18/indexes-ordering.html#INDEXES-ORDERING",
+      "page": "indexes-ordering",
+      "rank": 2.5
+     },
+     "pg18:functions-datetime#functions-datetime:6": {
+      "chunk_id": "pg18:functions-datetime#functions-datetime:6",
+      "kind": "doc",
+      "version": 18,
+      "title": "9.9. Date/Time Functions and Operators",
+      "body": " statement_timestamp ( ) \u2192 timestamp with time zone \nCurrent date and time (start of current statement); see Section 9.9.5 \nstatement_timestamp() \u2192 2019-12-23 14:39:53.662522-05   \n timeofday ( ) \u2192 text \nCurrent date and time (like clock_timestamp, but as a text string); see Section 9.9.5 \ntimeofday() \u2192 Mon Dec 23 14:39:53.662522 2019 EST   \n transaction_timestamp ( ) \u2192 timestamp with time zone \nCurrent date and time (start of current transaction); see Section 9.9.5 \ntransaction_timestamp() \u2192 2019-12-23 14:39:53.662522-05   \n to_timestamp ( double precision ) \u2192 timestamp with time zone \nConvert Unix epoch (seconds since 1970-01-01 00:00:00+00) to timestamp with time zone \nto_timestamp(1284352323) \u2192 2010-09-13 04:32:03+00      \n In addition to these functions, the SQL OVERLAPS operator is supported: \n(start1, end1) OVERLAPS (start2, end2)\n(start1, length1) OVERLAPS (start2, length2)\nThis expression yields true when two time periods (defined by their endpoints) overlap, false when they do not overlap. The endpoints can be specified as pairs of dates, times, or time stamps; or as a date, time, or time stamp followed by an interval. When a pair of values is provided, either the start or the end can be written first; OVERLAPS automatically takes the earlier value of the pair as the start. Each time period is considered to represent the half-open interval start <= time < end, unless start and end are equal in which case it represents that single time instant. This means for instance that two time periods with only an endpoint in common do not overlap. \nSELECT (DATE '2001-02-16', DATE '2001-12-21') OVERLAPS\n       (DATE '2001-10-30', DATE '2002-10-30');\nResult: true\nSELECT (DATE '2001-02-16', INTERVAL '100 days') OVERLAPS\n       (DATE '2001-10-30', DATE '2002-10-30');\nResult: false\nSELECT (DATE '2001-10-29', DATE '2001-10-30') OVERLAPS\n       (DATE '2001-10-30', DATE '2001-10-31');\nResult: false\nSELECT (DATE '2001-10-30', DATE '2001-10-30') OVERLAPS\n       (DATE '2001-10-30', DATE '2001-10-31');\nResult: true",
+      "url": "https://www.postgresql.org/docs/18/functions-datetime.html#FUNCTIONS-DATETIME",
+      "page": "functions-datetime",
+      "rank": 2.2
+     },
+     "catalog:orders.customer_id:stats": {
+      "chunk_id": "catalog:orders.customer_id:stats",
+      "kind": "catalog",
+      "version": 18,
+      "title": "pg_stats for orders.customer_id",
+      "body": "pg_stats orders.customer_id: null_frac 0.0188, n_distinct 111025.0, correlation 0.009, most-common-values count 51, top MCV frequency 0.0025.",
+      "url": null,
+      "page": null,
+      "rank": 1
+     },
+     "pg18:view-pg-stats#view-pg-stats:2": {
+      "chunk_id": "pg18:view-pg-stats#view-pg-stats:2",
+      "kind": "doc",
+      "version": 18,
+      "title": "53.29. pg_stats",
+      "body": "A list of values that divide the column's values into groups of approximately equal population. The values in most_common_vals, if present, are omitted from this histogram calculation. (This column is null if the column data type does not have a < operator or if the most_common_vals list accounts for the entire population.)   \ncorrelation float4 \nStatistical correlation between physical row ordering and logical ordering of the column values. This ranges from -1 to +1. When the value is near -1 or +1, an index scan on the column will be estimated to be cheaper than when it is near zero, due to reduction of random access to the disk. (This column is null if the column data type does not have a < operator.)   \nmost_common_elems anyarray \nA list of non-null element values most often appearing within values of the column. (Null for scalar types.)   \nmost_common_elem_freqs float4[] \nA list of the frequencies of the most common element values, i.e., the fraction of rows containing at least one instance of the given value. Two or three additional values follow the per-element frequencies; these are the minimum and maximum of the preceding per-element frequencies, and optionally the frequency of null elements. (Null when most_common_elems is.)   \nelem_count_histogram float4[] \nA histogram of the counts of distinct non-null element values within the values of the column, followed by the average number of distinct non-null elements. (Null for scalar types.)   \nrange_length_histogram anyarray \nA histogram of the lengths of non-empty and non-null range values of a range type column. (Null for non-range types.) \nThis histogram is calculated using the subtype_diff range function regardless of whether range bounds are inclusive.   \nrange_empty_frac float4 \nFraction of column entries whose values are empty ranges. (Null for non-range types.)   \nrange_bounds_histogram anyarray \nA histogram of lower and upper bounds of non-empty and non-null range values. (Null for non-range types.) ",
+      "url": "https://www.postgresql.org/docs/18/view-pg-stats.html#VIEW-PG-STATS",
+      "page": "view-pg-stats",
+      "rank": 1.5
+     },
+     "pg18:indexes-index-only-scans#indexes-index-only-scans:1": {
+      "chunk_id": "pg18:indexes-index-only-scans#indexes-index-only-scans:1",
+      "kind": "doc",
+      "version": 18,
+      "title": "11.9. Index-Only Scans and Covering Indexes",
+      "body": "All indexes in PostgreSQL are secondary indexes, meaning that each index is stored separately from the table's main data area (which is called the table's heap in PostgreSQL terminology). This means that in an ordinary index scan, each row retrieval requires fetching data from both the index and the heap. Furthermore, while the index entries that match a given indexable WHERE condition are usually close together in the index, the table rows they reference might be anywhere in the heap. The heap-access portion of an index scan thus involves a lot of random access into the heap, which can be slow, particularly on traditional rotating media. (As described in Section 11.5, bitmap scans try to alleviate this cost by doing the heap accesses in sorted order, but that only goes so far.) \nTo solve this performance problem, PostgreSQL supports index-only scans, which can answer queries from an index alone without any heap access. The basic idea is to return values directly out of each index entry instead of consulting the associated heap entry. There are two fundamental restrictions on when this method can be used:   \nThe index type must support index-only scans. B-tree indexes always do. GiST and SP-GiST indexes support index-only scans for some operator classes but not others. Other index types have no support. The underlying requirement is that the index must physically store, or else be able to reconstruct, the original data value for each index entry. As a counterexample, GIN indexes cannot support index-only scans because each index entry typically holds only part of the original data value.  \nThe query must reference only columns stored in the index. For example, given an index on columns x and y of a table that also has a column z, these queries could use index-only scans: \nSELECT x, y FROM tab WHERE x = 'key';\nSELECT x FROM tab WHERE x = 'key' AND y < 42;",
+      "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html#INDEXES-INDEX-ONLY-SCANS",
+      "page": "indexes-index-only-scans",
+      "rank": 1.2
+     },
+     "pg18:functions-datetime#functions-datetime:1": {
+      "chunk_id": "pg18:functions-datetime#functions-datetime:1",
+      "kind": "doc",
+      "version": 18,
+      "title": "9.9. Date/Time Functions and Operators",
+      "body": "Table 9.33 shows the available functions for date/time value processing, with details appearing in the following subsections. Table 9.32 illustrates the behaviors of the basic arithmetic operators (+, *, etc.). For formatting functions, refer to Section 9.8. You should be familiar with the background information on date/time data types from Section 8.5. \nIn addition, the usual comparison operators shown in Table 9.1 are available for the date/time types. Dates and timestamps (with or without time zone) are all comparable, while times (with or without time zone) and intervals can only be compared to other values of the same data type. When comparing a timestamp without time zone to a timestamp with time zone, the former value is assumed to be given in the time zone specified by the TimeZone configuration parameter, and is rotated to UTC for comparison to the latter value (which is already in UTC internally). Similarly, a date value is assumed to represent midnight in the TimeZone zone when comparing it to a timestamp. \nAll the functions and operators described below that take time or timestamp inputs actually come in two variants: one that takes time with time zone or timestamp with time zone, and one that takes time without time zone or timestamp without time zone. For brevity, these variants are not shown separately. Also, the + and * operators come in commutative pairs (for example both date + integer and integer + date); we show only one of each such pair.  \nTable 9.32. Date/Time Operators       \nOperator \nDescription \nExample(s)     \ndate + integer \u2192 date \nAdd a number of days to a date \ndate '2001-09-28' + 7 \u2192 2001-10-05   \ndate + interval \u2192 timestamp \nAdd an interval to a date \ndate '2001-09-28' + interval '1 hour' \u2192 2001-09-28 01:00:00   \ndate + time \u2192 timestamp \nAdd a time-of-day to a date \ndate '2001-09-28' + time '03:00' \u2192 2001-09-28 03:00:00   \ninterval + interval \u2192 interval \nAdd intervals ",
+      "url": "https://www.postgresql.org/docs/18/functions-datetime.html#FUNCTIONS-DATETIME",
+      "page": "functions-datetime",
+      "rank": 1.8
+     },
+     "pg18:functions-datetime#functions-datetime:4": {
+      "chunk_id": "pg18:functions-datetime#functions-datetime:4",
+      "kind": "doc",
+      "version": 18,
+      "title": "9.9. Date/Time Functions and Operators",
+      "body": "Subtract an interval from a timestamp with time zone, computing times of day and daylight-savings adjustments according to the time zone named by the third argument, or the current TimeZone setting if that is omitted. The form with two arguments is equivalent to the timestamp with time zone - interval operator. \ndate_subtract('2021-11-01 00:00:00+01'::timestamptz, '1 day'::interval, 'Europe/Warsaw') \u2192 2021-10-30 22:00:00+00   \n date_trunc ( text, timestamp ) \u2192 timestamp \nTruncate to specified precision; see Section 9.9.2 \ndate_trunc('hour', timestamp '2001-02-16 20:38:40') \u2192 2001-02-16 20:00:00   \ndate_trunc ( text, timestamp with time zone, text ) \u2192 timestamp with time zone \nTruncate to specified precision in the specified time zone; see Section 9.9.2 \ndate_trunc('day', timestamptz '2001-02-16 20:38:40+00', 'Australia/Sydney') \u2192 2001-02-16 13:00:00+00   \ndate_trunc ( text, interval ) \u2192 interval \nTruncate to specified precision; see Section 9.9.2 \ndate_trunc('hour', interval '2 days 3 hours 40 minutes') \u2192 2 days 03:00:00   \n extract ( field from timestamp ) \u2192 numeric \nGet timestamp subfield; see Section 9.9.1 \nextract(hour from timestamp '2001-02-16 20:38:40') \u2192 20   \nextract ( field from interval ) \u2192 numeric \nGet interval subfield; see Section 9.9.1 \nextract(month from interval '2 years 3 months') \u2192 3   \n isfinite ( date ) \u2192 boolean \nTest for finite date (not +/-infinity) \nisfinite(date '2001-02-16') \u2192 true   \nisfinite ( timestamp ) \u2192 boolean \nTest for finite timestamp (not +/-infinity) \nisfinite(timestamp 'infinity') \u2192 false   \nisfinite ( interval ) \u2192 boolean \nTest for finite interval (not +/-infinity) \nisfinite(interval '4 hours') \u2192 true   \n justify_days ( interval ) \u2192 interval \nAdjust interval, converting 30-day time periods to months \njustify_days(interval '1 year 65 days') \u2192 1 year 2 mons 5 days   \n justify_hours ( interval ) \u2192 interval \nAdjust interval, converting 24-hour time periods to days \njustify_hours(interval '50 hours 10 minutes') \u2192 2 days 02:10:00   \n justify_interval ( interval ) \u2192 interval \nAdjust interval using justify_days and justify_hours, with additional sign adjustments \njustify_interval(interval '1 mon -1 hour') \u2192 29 days 23:00:00   \n localtime \u2192 time \nCurrent time of day; see Section 9.9.5 \nlocaltime \u2192 14:39:53.662522   ",
+      "url": "https://www.postgresql.org/docs/18/functions-datetime.html#FUNCTIONS-DATETIME",
+      "page": "functions-datetime",
+      "rank": 1.1
+     }
+    },
+    "graded": {
+     "catalog:orders.created_at:stats": 1,
+     "pg18:indexes-index-only-scans#indexes-index-only-scans:5": 1,
+     "pg18:sql-createindex#sql-createindex-storage-parameters:4": 1,
+     "catalog:server": 1,
+     "pg18:functions-datetime#functions-datetime:3": 1,
+     "pg18:functions-datetime#functions-datetime:2": 1,
+     "catalog:orders:columns": 1,
+     "pg18:indexes-ordering#indexes-ordering:1": 1,
+     "pg18:functions-datetime#functions-datetime:6": 0,
+     "catalog:orders.customer_id:stats": 1,
+     "pg18:functions-datetime#functions-datetime:1": 2,
+     "pg18:functions-datetime#functions-datetime:4": 1,
+     "pg18:view-pg-stats#view-pg-stats:2": 1,
+     "pg18:indexes-index-only-scans#indexes-index-only-scans:1": 1
+    },
+    "log": [
+     {
+      "round": 1,
+      "queries": [
+       "postgresql index function on column",
+       "postgresql range scan timestamp"
+      ],
+      "facts": [
+       "catalog:orders.created_at:stats"
+      ],
+      "new": [
+       "catalog:orders.created_at:stats",
+       "pg18:indexes-index-only-scans#indexes-index-only-scans:5",
+       "pg18:sql-createindex#sql-createindex-storage-parameters:4",
+       "catalog:server",
+       "pg18:functions-datetime#functions-datetime:3",
+       "pg18:functions-datetime#functions-datetime:2",
+       "catalog:orders:columns"
+      ]
+     },
+     {
+      "round": 2,
+      "queries": [
+       "The query is performing a sequential scan on the large 'orders' table because the predicate uses the DATE() function on "
+      ],
+      "facts": [],
+      "new": [
+       "pg18:indexes-ordering#indexes-ordering:1",
+       "pg18:functions-datetime#functions-datetime:6",
+       "catalog:orders.customer_id:stats"
+      ]
+     },
+     {
+      "round": 3,
+      "queries": [
+       "postgresql index range scan function application",
+       "postgresql rewrite date function to range predicate"
+      ],
+      "facts": [],
+      "new": [
+       "pg18:view-pg-stats#view-pg-stats:2",
+       "pg18:indexes-index-only-scans#indexes-index-only-scans:1",
+       "pg18:functions-datetime#functions-datetime:1",
+       "pg18:functions-datetime#functions-datetime:4"
+      ]
+     }
+    ],
+    "pending_queries": [],
+    "diagnosis": "The query is performing a sequential scan on the large 'orders' table because the predicate uses the DATE() function on the 'created_at' column. Applying a function to the column prevents the use of a standard index on 'created_at'.",
+    "last_new": [
+     "pg18:view-pg-stats#view-pg-stats:2",
+     "pg18:indexes-index-only-scans#indexes-index-only-scans:1",
+     "pg18:functions-datetime#functions-datetime:1",
+     "pg18:functions-datetime#functions-datetime:4"
+    ],
+    "sufficient": true,
+    "missing": ""
+   },
+   "approval_id": 286,
+   "best": {
+    "n": 1,
+    "candidate": {
+     "diagnosis_of_previous_failure": "",
+     "hypothesis": "The query applies DATE() to created_at, which prevents use of any index on that column. Rewriting the predicate to a range (created_at >= '2026-03-08' AND created_at < '2026-03-09') makes it sargable. A covering B-tree index on created_at including the selected columns (id, customer_id, total) then allows an index-only scan, eliminating the sequential scan and heap fetches. The ORDER BY id will still require a sort, but only on the ~4k matching rows, which is negligible.",
+     "indexes": [
+      "CREATE INDEX qp_orders_created_at_cover ON orders (created_at) INCLUDE (id, customer_id, total)"
+     ],
+     "rewrite": {
+      "kind": "date_range",
+      "sql": "SELECT id, customer_id, total\nFROM orders\nWHERE created_at >= DATE '2026-03-08' AND created_at < DATE '2026-03-09'\nORDER BY id"
+     },
+     "expected": {
+      "uses_index": "qp_orders_created_at_cover",
+      "plan_node": "Index Only Scan",
+      "min_speedup": 10.0
+     },
+     "citations": [
+      {
+       "id": "catalog:orders.created_at:stats",
+       "claim": "created_at is a timestamptz column with no nulls and high cardinality, suitable for a range index"
+      },
+      {
+       "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:5",
+       "claim": "Index-only scans can be used with expression indexes; adding included columns avoids heap access"
+      },
+      {
+       "id": "pg18:indexes-ordering#indexes-ordering:1",
+       "claim": "Only B-tree indexes can produce sorted output; the ORDER BY id will need a separate sort but on a small result set"
+      },
+      {
+       "id": "pg18:functions-datetime#functions-datetime:1",
+       "claim": "Date literals compared to timestamptz are interpreted in the session time zone (America/Los_Angeles), making the range rewrite equivalent to DATE(created_at) = DATE '2026-03-08'"
+      }
+     ],
+     "citations_verified": [
+      {
+       "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:5",
+       "claim": "Index-only scans can be used with expression indexes; adding included columns avoids heap access",
+       "title": "11.9. Index-Only Scans and Covering Indexes",
+       "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html#INDEXES-INDEX-ONLY-SCANS",
+       "kind": "doc",
+       "support_terms": [
+        "adding",
+        "expression",
+        "included",
+        "scans"
+       ]
+      },
+      {
+       "id": "pg18:indexes-ordering#indexes-ordering:1",
+       "claim": "Only B-tree indexes can produce sorted output; the ORDER BY id will need a separate sort but on a small result set",
+       "title": "11.4. Indexes and ORDER BY",
+       "url": "https://www.postgresql.org/docs/18/indexes-ordering.html#INDEXES-ORDERING",
+       "kind": "doc",
+       "support_terms": [
+        "need",
+        "order",
+        "output",
+        "produce",
+        "separate",
+        "sort",
+        "sorted",
+        "tree"
+       ]
+      },
+      {
+       "id": "pg18:functions-datetime#functions-datetime:1",
+       "claim": "Date literals compared to timestamptz are interpreted in the session time zone (America/Los_Angeles), making the range rewrite equivalent to DATE(created_at) = DATE '2026-03-08'",
+       "title": "9.9. Date/Time Functions and Operators",
+       "url": "https://www.postgresql.org/docs/18/functions-datetime.html#FUNCTIONS-DATETIME",
+       "kind": "doc",
+       "support_terms": [
+        "compared",
+        "date",
+        "time",
+        "zone"
+       ]
+      }
+     ],
+     "citations_dropped": [
+      {
+       "id": "catalog:orders.created_at:stats",
+       "claim": "created_at is a timestamptz column with no nulls and high cardinality, suitable for a range index",
+       "reason": "claim not supported by the cited text (shared terms: ['created_at'])"
+      }
+     ],
+     "blocked": false
+    },
+    "checks": {
+     "guardrails": {
+      "ok": true,
+      "detail": "all statements validated"
+     },
+     "executes": {
+      "ok": true,
+      "detail": "candidate ran without errors"
+     },
+     "results_match": {
+      "ok": true,
+      "detail": "4359 rows identical in the same order"
+     },
+     "speedup": {
+      "ok": true,
+      "detail": "median 311.92 ms -> 0.94 ms = 330.77x (threshold 2.5x)"
+     },
+     "plan_uses_change": {
+      "ok": true,
+      "detail": "query rewritten: the plan comes from the new SQL"
+     }
+    },
+    "failed_checks": [],
+    "passed": true,
+    "speedup": 330.77,
+    "threshold": 2.5,
+    "error": null,
+    "baseline_ms": 311.916,
+    "candidate_ms": 0.943,
+    "candidate_samples_ms": [
+     0.943,
+     0.943,
+     0.942,
+     0.982,
+     1.007
+    ],
+    "baseline_samples_ms": [
+     338.957,
+     334.037,
+     309.036,
+     308.795,
+     311.916
+    ],
+    "candidate_plan": [
+     "Sort (est rows=4319, actual rows=4359.0) Sort Key: id",
+     "  Index Only Scan using qp_orders_created_at_cover on orders (est rows=4319, actual rows=4359.0) Index Cond: ((created_at >= '2026-03-08'::date) AND (created_at < '2026-03-09'::date))",
+     "Planning 0.03 ms, execution 0.91 ms"
+    ],
+    "baseline_plan": [
+     "Sort (est rows=15002, actual rows=4359.0) Sort Key: id",
+     "  Seq Scan on orders (est rows=15002, actual rows=4359.0) Filter: (date(created_at) = '2026-03-08'::date) rows removed by filter=2996006",
+     "Planning 0.05 ms, execution 338.91 ms"
+    ],
+    "rows": 4359,
+    "expectation_check": {
+     "index_used": true,
+     "plan_node_seen": true,
+     "speedup_vs_expected": "330.77x observed vs 10.0x expected"
+    },
+    "elapsed_s": 4.93
+   },
+   "decision": {
+    "status": "applied",
+    "reason": "applied in one transaction with token consumption",
+    "applied": [
+     "qp_orders_created_at_cover",
+     "orders-on-day v2"
+    ],
+    "new_version": 2,
+    "reviewer": "verification run"
+   },
+   "target_after": {
+    "before_ms": 284.44,
+    "after_ms": 1.31,
+    "samples_ms": [
+     1.33,
+     1.31,
+     1.31
+    ],
+    "speedup": 217.13,
+    "query_version": 2
+   },
+   "memory_hits": [],
+   "error": null,
+   "inspection": {
+    "plan_lines": [
+     "Sort (est rows=15002, actual rows=4359.0, time=1172.2 ms) Sort Key: id",
+     "  Seq Scan on orders (est rows=15002, actual rows=4359.0, time=1169.7 ms) Filter: (date(created_at) = '2026-03-08'::date) rows removed by filter=2996006",
+     "Planning 0.42 ms, execution 1172.38 ms"
+    ],
+    "target_timing": {
+     "median_ms": 284.44,
+     "samples_ms": [
+      311.23,
+      282.12,
+      284.44
+     ]
+    },
+    "stats": [
+     {
+      "table": "orders",
+      "column": "created_at",
+      "null_frac": 0.0,
+      "n_distinct": -0.96788895,
+      "correlation": -0.002,
+      "avg_width": 8,
+      "mcv_count": 0,
+      "top_mcv_freq": null,
+      "mcv_for_query_literals": {},
+      "histogram": "present (values withheld)"
+     },
+     {
+      "table": "orders",
+      "column": "customer_id",
+      "null_frac": 0.0188,
+      "n_distinct": 111025.0,
+      "correlation": 0.009,
+      "avg_width": 8,
+      "mcv_count": 51,
+      "top_mcv_freq": 0.0025,
+      "mcv_for_query_literals": {},
+      "histogram": "present (values withheld)"
+     },
+     {
+      "table": "orders",
+      "column": "id",
+      "null_frac": 0.0,
+      "n_distinct": -1.0,
+      "correlation": 1.0,
+      "avg_width": 8,
+      "mcv_count": 0,
+      "top_mcv_freq": null,
+      "mcv_for_query_literals": {},
+      "histogram": "present (values withheld)"
+     },
+     {
+      "table": "orders",
+      "column": "total",
+      "null_frac": 0.0,
+      "n_distinct": 49276.0,
+      "correlation": 0.003,
+      "avg_width": 6,
+      "mcv_count": 2,
+      "top_mcv_freq": 0.0002,
+      "mcv_for_query_literals": {},
+      "histogram": "present (values withheld)"
+     }
+    ],
+    "tables": [
+     "orders"
+    ],
+    "server_version_num": 180007,
+    "timezone": "America/Los_Angeles",
+    "schema": {
+     "orders": {
+      "rows": 3000371,
+      "columns": {
+       "id": "bigint NOT NULL",
+       "customer_id": "bigint",
+       "status": "text NOT NULL",
+       "total": "numeric(12,2) NOT NULL",
+       "created_at": "timestamp with time zone NOT NULL",
+       "ship_region": "text NOT NULL",
+       "coupon_code": "text"
+      },
+      "indexes": {
+       "orders_pkey": "CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id)"
+      },
+      "unique_keys": [
+       [
+        "id"
+       ]
+      ],
+      "fingerprint": "174296d3f5468264348e5222dc97ed10c1328bb6bd916509e136c37efde66565"
+     }
+    }
+   },
+   "waiting_for_approval": false
+  },
+  "usage": {
+   "calls": 5,
+   "prompt_tokens": 10731,
+   "completion_tokens": 2551,
+   "llm_ms": 86163,
+   "cloud_calls": 1,
+   "local_calls": 4,
+   "failed_calls": 0,
+   "cloud_tokens": 6505,
+   "local_tokens": 6777,
+   "local_ms": 32727
+  }
+ },
+ "approval": {
+  "id": 286,
+  "run_id": "QP-1205-094243-c407",
+  "change_kind": "index_and_rewrite",
+  "sql_sha256": "5ad30770bb6f5af3912eb5d8c88535b6ea4cbec0cf08889ad06bfd3f9ea7fac4",
+  "target_db": "orders_demo",
+  "schema_sha256": "6e0c5dda560a1555f11c403f3e0bec673f514e57242a87af5cb4604df7b1a14a",
+  "query_key": "orders-on-day",
+  "base_version": 1,
+  "summary": {
+   "diff": "--- orders-on-day v1\n+++ orders-on-day v2 (proposed)\n@@ -1,4 +1,4 @@\n SELECT id, customer_id, total\n FROM orders\n-WHERE DATE(created_at) = DATE '2026-03-08'\n+WHERE created_at >= DATE '2026-03-08' AND created_at < DATE '2026-03-09'\n ORDER BY id",
+   "rows": 4359,
+   "checks": {
+    "speedup": {
+     "ok": true,
+     "detail": "median 311.92 ms -> 0.94 ms = 330.77x (threshold 2.5x)"
+    },
+    "executes": {
+     "ok": true,
+     "detail": "candidate ran without errors"
+    },
+    "guardrails": {
+     "ok": true,
+     "detail": "all statements validated"
+    },
+    "results_match": {
+     "ok": true,
+     "detail": "4359 rows identical in the same order"
+    },
+    "plan_uses_change": {
+     "ok": true,
+     "detail": "query rewritten: the plan comes from the new SQL"
+    }
+   },
+   "attempt": 1,
+   "speedup": 330.77,
+   "citations": [
+    {
+     "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:5",
+     "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html#INDEXES-INDEX-ONLY-SCANS",
+     "kind": "doc",
+     "claim": "Index-only scans can be used with expression indexes; adding included columns avoids heap access",
+     "title": "11.9. Index-Only Scans and Covering Indexes",
+     "support_terms": [
+      "adding",
+      "expression",
+      "included",
+      "scans"
+     ]
+    },
+    {
+     "id": "pg18:indexes-ordering#indexes-ordering:1",
+     "url": "https://www.postgresql.org/docs/18/indexes-ordering.html#INDEXES-ORDERING",
+     "kind": "doc",
+     "claim": "Only B-tree indexes can produce sorted output; the ORDER BY id will need a separate sort but on a small result set",
+     "title": "11.4. Indexes and ORDER BY",
+     "support_terms": [
+      "need",
+      "order",
+      "output",
+      "produce",
+      "separate",
+      "sort",
+      "sorted",
+      "tree"
+     ]
+    },
+    {
+     "id": "pg18:functions-datetime#functions-datetime:1",
+     "url": "https://www.postgresql.org/docs/18/functions-datetime.html#FUNCTIONS-DATETIME",
+     "kind": "doc",
+     "claim": "Date literals compared to timestamptz are interpreted in the session time zone (America/Los_Angeles), making the range rewrite equivalent to DATE(created_at) = DATE '2026-03-08'",
+     "title": "9.9. Date/Time Functions and Operators",
+     "support_terms": [
+      "compared",
+      "date",
+      "time",
+      "zone"
+     ]
+    }
+   ],
+   "query_key": "orders-on-day",
+   "threshold": 2.5,
+   "hypothesis": "The query applies DATE() to created_at, which prevents use of any index on that column. Rewriting the predicate to a range (created_at >= '2026-03-08' AND created_at < '2026-03-09') makes it sargable. A covering B-tree index on created_at including the selected columns (id, customer_id, total) then allows an index-only scan, eliminating the sequential scan and heap fetches. The ORDER BY id will still require a sort, but only on the ~4k matching rows, which is negligible.",
+   "baseline_ms": 311.916,
+   "base_version": 1,
+   "candidate_ms": 0.943,
+   "baseline_plan": [
+    "Sort (est rows=15002, actual rows=4359.0) Sort Key: id",
+    "  Seq Scan on orders (est rows=15002, actual rows=4359.0) Filter: (date(created_at) = '2026-03-08'::date) rows removed by filter=2996006",
+    "Planning 0.05 ms, execution 338.91 ms"
+   ],
+   "candidate_plan": [
+    "Sort (est rows=4319, actual rows=4359.0) Sort Key: id",
+    "  Index Only Scan using qp_orders_created_at_cover on orders (est rows=4319, actual rows=4359.0) Index Cond: ((created_at >= '2026-03-08'::date) AND (created_at < '2026-03-09'::date))",
+    "Planning 0.03 ms, execution 0.91 ms"
+   ],
+   "failed_attempts": 0,
+   "citations_dropped": [
+    {
+     "id": "catalog:orders.created_at:stats",
+     "claim": "created_at is a timestamptz column with no nulls and high cardinality, suitable for a range index",
+     "reason": "claim not supported by the cited text (shared terms: ['created_at'])"
+    }
+   ],
+   "server_version_num": 180007,
+   "baseline_samples_ms": [
+    338.957,
+    334.037,
+    309.036,
+    308.795,
+    311.916
+   ],
+   "candidate_samples_ms": [
+    0.943,
+    0.943,
+    0.942,
+    0.982,
+    1.007
+   ]
+  },
+  "status": "applied",
+  "created_at": "2026-12-05 01:44:22.415513-08:00",
+  "expires_at": "2026-12-06 01:44:22.415513-08:00",
+  "decided_at": "2026-12-05 01:44:26.932268-08:00",
+  "decided_by": "verification run",
+  "used_at": "2026-12-05 01:44:26.932268-08:00",
+  "applied_object": "qp_orders_created_at_cover, orders-on-day v2",
+  "attempts": [
+   {
+    "outcome": "applied",
+    "reason": "applied by verification run: qp_orders_created_at_cover, orders-on-day v2",
+    "attempted_at": "2026-12-05 01:44:26.932268-08:00"
+   }
+  ],
+  "change": {
+   "indexes": [
+    "CREATE INDEX qp_orders_created_at_cover ON orders (created_at) INCLUDE (id, customer_id, total)"
+   ],
+   "rewrite": {
+    "kind": "date_range",
+    "sql": "SELECT id, customer_id, total\nFROM orders\nWHERE created_at >= DATE '2026-03-08' AND created_at < DATE '2026-03-09'\nORDER BY id"
+   }
+  }
+ }
+}

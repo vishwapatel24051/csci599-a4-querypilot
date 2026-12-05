@@ -1,0 +1,1394 @@
+{
+  "label": "hybrid-cloud-down",
+  "started": "2026-12-05T01:18:43-08:00",
+  "task_set_version": "2026-11-28",
+  "max_attempts": 3,
+  "routing": "hybrid",
+  "cloud_down_drill": true,
+  "repeats": [
+    {
+      "repeat": 1,
+      "namespace": "eval-hybrid-cloud-down-20261205-0118-r1",
+      "rows": [
+        {
+          "task": "E01",
+          "category": "index",
+          "hard_case": "LIMIT with tie-breaker",
+          "phase": "cold",
+          "run_id": "QP-1205-011845-8090",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 276,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 1290.55,
+          "baseline_ms": 125.183,
+          "candidate_ms": 0.097,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_customer_status_created_id ON orders (customer_id, status, created_at DESC, id DESC)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 17,
+          "citations_kept": 1,
+          "citations_dropped": 0,
+          "memory_hits": 0,
+          "llm_calls": 7,
+          "prompt_tokens": 10853,
+          "completion_tokens": 765,
+          "llm_ms": 53152,
+          "local_only": false,
+          "cloud_calls": 0,
+          "local_calls": 5,
+          "failed_calls": 2,
+          "cloud_tokens": 0,
+          "local_tokens": 11618,
+          "local_ms": 53071,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 9267
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 8978
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 8053
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 5908
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "fallback",
+              "reason": "fallback: cloud unavailable (cloud unavailable after 2 attempts (APIConnectionError: Connection error.))",
+              "latency_ms": 20865
+            }
+          ],
+          "wall_s": 80.4,
+          "error": null
+        },
+        {
+          "task": "E02",
+          "category": "rewrite+index",
+          "hard_case": "DST fall-back day (25-hour local day)",
+          "phase": "cold",
+          "run_id": "QP-1205-012005-5a13",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 277,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 88.85,
+          "baseline_ms": 300.319,
+          "candidate_ms": 3.38,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_idx ON orders (created_at)"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT id, customer_id, total FROM orders WHERE created_at >= DATE '2025-11-02' AND created_at < DATE '2025-11-03' ORDER BY id"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 1,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 12,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 1,
+          "llm_calls": 5,
+          "prompt_tokens": 10698,
+          "completion_tokens": 800,
+          "llm_ms": 51805,
+          "local_only": false,
+          "cloud_calls": 0,
+          "local_calls": 5,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 11498,
+          "local_ms": 51805,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 78 s more",
+              "latency_ms": 9504
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 69 s more",
+              "latency_ms": 7792
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 61 s more",
+              "latency_ms": 6607
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 54 s more",
+              "latency_ms": 6571
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 47 s more",
+              "latency_ms": 21331
+            }
+          ],
+          "wall_s": 68.3,
+          "error": null
+        },
+        {
+          "task": "E03",
+          "category": "rewrite+index",
+          "hard_case": "cast form col::date, aggregate",
+          "phase": "cold",
+          "run_id": "QP-1205-012113-abc2",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 278,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 77.21,
+          "baseline_ms": 301.824,
+          "candidate_ms": 3.909,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_idx ON orders (created_at)"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT count(*) AS orders, sum(total) AS revenue FROM orders WHERE created_at >= DATE '2026-01-15' AND created_at < DATE '2026-01-16'"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 1,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 11,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 2,
+          "llm_calls": 7,
+          "prompt_tokens": 9928,
+          "completion_tokens": 802,
+          "llm_ms": 53347,
+          "local_only": false,
+          "cloud_calls": 0,
+          "local_calls": 5,
+          "failed_calls": 2,
+          "cloud_tokens": 0,
+          "local_tokens": 10730,
+          "local_ms": 53319,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 11 s more",
+              "latency_ms": 8469
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 2 s more",
+              "latency_ms": 7586
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 8781
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 9444
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "fallback",
+              "reason": "fallback: cloud unavailable (cloud unavailable after 2 attempts (APIConnectionError: Connection error.))",
+              "latency_ms": 19039
+            }
+          ],
+          "wall_s": 65.5,
+          "error": null
+        },
+        {
+          "task": "E04",
+          "category": "index",
+          "hard_case": "composite primary key ordering",
+          "phase": "cold",
+          "run_id": "QP-1205-012219-74bd",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 279,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 491.96,
+          "baseline_ms": 183.992,
+          "candidate_ms": 0.374,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_product_id_order_id_line_no ON order_items (product_id, order_id, line_no)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 16,
+          "citations_kept": 1,
+          "citations_dropped": 1,
+          "memory_hits": 0,
+          "llm_calls": 5,
+          "prompt_tokens": 10318,
+          "completion_tokens": 841,
+          "llm_ms": 50258,
+          "local_only": false,
+          "cloud_calls": 0,
+          "local_calls": 5,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 11159,
+          "local_ms": 50258,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 91 s more",
+              "latency_ms": 8738
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 82 s more",
+              "latency_ms": 7361
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 75 s more",
+              "latency_ms": 7959
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 67 s more",
+              "latency_ms": 5321
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 61 s more",
+              "latency_ms": 20879
+            }
+          ],
+          "wall_s": 64.9,
+          "error": null
+        },
+        {
+          "task": "E05",
+          "category": "index",
+          "hard_case": "nullable column (85% NULL coupons)",
+          "phase": "cold",
+          "run_id": "QP-1205-012324-a4e2",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 280,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 220.53,
+          "baseline_ms": 134.526,
+          "candidate_ms": 0.61,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_coupon_region_id_idx ON orders (coupon_code, ship_region, id)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 13,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 3,
+          "llm_calls": 7,
+          "prompt_tokens": 11105,
+          "completion_tokens": 712,
+          "llm_ms": 53634,
+          "local_only": false,
+          "cloud_calls": 0,
+          "local_calls": 5,
+          "failed_calls": 2,
+          "cloud_tokens": 0,
+          "local_tokens": 11817,
+          "local_ms": 53622,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 27 s more",
+              "latency_ms": 10732
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 16 s more",
+              "latency_ms": 7576
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 8 s more",
+              "latency_ms": 8364
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 5801
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "fallback",
+              "reason": "fallback: cloud unavailable (cloud unavailable after 2 attempts (APIConnectionError: Connection error.))",
+              "latency_ms": 21149
+            }
+          ],
+          "wall_s": 69.8,
+          "error": null
+        },
+        {
+          "task": "E06",
+          "category": "index (+optional rewrite)",
+          "hard_case": "scalar subquery on primary key",
+          "phase": "cold",
+          "run_id": "QP-1205-012433-c795",
+          "status": "no_passing_candidate",
+          "success": false,
+          "approval_rejected_by_harness": null,
+          "attempts": 3,
+          "first_pass_attempt": null,
+          "speedup": null,
+          "baseline_ms": 116.624,
+          "candidate_ms": null,
+          "change": null,
+          "failed_checks": [
+            [
+              "guardrails"
+            ],
+            [
+              "guardrails"
+            ],
+            [
+              "speedup"
+            ]
+          ],
+          "validator_blocks": 2,
+          "validator_block_reasons": [
+            "rewrite (scalar_subquery_to_left_join): rewritten FROM needs ... LEFT JOIN customers ON id = customer_id",
+            "rewrite (scalar_subquery_to_left_join): rewritten FROM needs ... LEFT JOIN customers ON id = customer_id"
+          ],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 17,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 4,
+          "llm_calls": 9,
+          "prompt_tokens": 28527,
+          "completion_tokens": 1441,
+          "llm_ms": 90665,
+          "local_only": false,
+          "cloud_calls": 0,
+          "local_calls": 9,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 29968,
+          "local_ms": 90665,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 86 s more",
+              "latency_ms": 12055
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 74 s more",
+              "latency_ms": 5091
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 69 s more",
+              "latency_ms": 6499
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 62 s more",
+              "latency_ms": 8752
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 53 s more",
+              "latency_ms": 26096
+            },
+            {
+              "step": "reflect",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 27 s more",
+              "latency_ms": 5531
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 21 s more",
+              "latency_ms": 9310
+            },
+            {
+              "step": "reflect",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 12 s more",
+              "latency_ms": 4689
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 7 s more",
+              "latency_ms": 12642
+            }
+          ],
+          "wall_s": 101.8,
+          "error": null
+        },
+        {
+          "task": "E07",
+          "category": "index (+optional rewrite)",
+          "hard_case": "scalar subquery over a week of orders, guests -> NULL region",
+          "phase": "cold",
+          "run_id": "QP-1205-012615-766b",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 281,
+          "attempts": 3,
+          "first_pass_attempt": 3,
+          "speedup": 4.76,
+          "baseline_ms": 270.755,
+          "candidate_ms": 56.887,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_idx ON orders (created_at)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [
+            [
+              "speedup"
+            ],
+            [
+              "speedup"
+            ]
+          ],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 13,
+          "citations_kept": 1,
+          "citations_dropped": 0,
+          "memory_hits": 9,
+          "llm_calls": 11,
+          "prompt_tokens": 31984,
+          "completion_tokens": 1390,
+          "llm_ms": 104442,
+          "local_only": false,
+          "cloud_calls": 0,
+          "local_calls": 9,
+          "failed_calls": 2,
+          "cloud_tokens": 0,
+          "local_tokens": 33374,
+          "local_ms": 104429,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 15593
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 10670
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 7612
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "fallback",
+              "reason": "fallback: cloud unavailable (cloud unavailable after 2 attempts (APIConnectionError: Connection error.))",
+              "latency_ms": 23787
+            },
+            {
+              "step": "reflect",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 89 s more",
+              "latency_ms": 5777
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 83 s more",
+              "latency_ms": 8279
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 74 s more",
+              "latency_ms": 12999
+            },
+            {
+              "step": "reflect",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 57 s more",
+              "latency_ms": 8222
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 49 s more",
+              "latency_ms": 11490
+            }
+          ],
+          "wall_s": 125.8,
+          "error": null
+        },
+        {
+          "task": "E08",
+          "category": "index",
+          "hard_case": "GROUP BY + LIMIT with tie-breaker",
+          "phase": "cold",
+          "run_id": "QP-1205-012821-8da4",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 282,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 6.86,
+          "baseline_ms": 278.934,
+          "candidate_ms": 40.688,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_customer_id_idx ON orders (created_at, customer_id)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 1,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 13,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 6,
+          "llm_calls": 8,
+          "prompt_tokens": 18888,
+          "completion_tokens": 4026,
+          "llm_ms": 136945,
+          "local_only": false,
+          "cloud_calls": 0,
+          "local_calls": 6,
+          "failed_calls": 2,
+          "cloud_tokens": 0,
+          "local_tokens": 22914,
+          "local_ms": 136932,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 31 s more",
+              "latency_ms": 11460
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 19 s more",
+              "latency_ms": 9518
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 10 s more",
+              "latency_ms": 8042
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 1 s more",
+              "latency_ms": 7719
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "fallback",
+              "reason": "fallback: cloud unavailable (cloud unavailable after 2 attempts (APIConnectionError: Connection error.))",
+              "latency_ms": 4599
+            }
+          ],
+          "wall_s": 152.2,
+          "error": null
+        },
+        {
+          "task": "E09",
+          "category": "index",
+          "hard_case": "range + status with LIMIT",
+          "phase": "cold",
+          "run_id": "QP-1205-013053-002e",
+          "status": "error",
+          "success": false,
+          "approval_rejected_by_harness": null,
+          "attempts": 0,
+          "first_pass_attempt": null,
+          "speedup": null,
+          "baseline_ms": null,
+          "candidate_ms": null,
+          "change": null,
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 16,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 6,
+          "llm_calls": 8,
+          "prompt_tokens": 19900,
+          "completion_tokens": 8851,
+          "llm_ms": 242570,
+          "local_only": false,
+          "cloud_calls": 0,
+          "local_calls": 6,
+          "failed_calls": 2,
+          "cloud_tokens": 0,
+          "local_tokens": 28751,
+          "local_ms": 242543,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 7 s more",
+              "latency_ms": 13952
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 8787
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 9485
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 8428
+            }
+          ],
+          "wall_s": 247.2,
+          "error": "plan: InvalidOutput: plan: model output did not match the schema twice: 1 validation error for Candidate\n  Invalid JSON: trailing characters at line 2 column 1 [type=json_invalid, input_value='{\"hypothesis\": \"The quer... required ordering.\"}]}', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/json_invalid"
+        },
+        {
+          "task": "E10",
+          "category": "index",
+          "hard_case": "join through composite key",
+          "phase": "cold",
+          "run_id": "QP-1205-013500-3918",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 283,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 215.2,
+          "baseline_ms": 113.627,
+          "candidate_ms": 0.528,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_customer_id ON orders (customer_id)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 14,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 7,
+          "llm_calls": 7,
+          "prompt_tokens": 13962,
+          "completion_tokens": 812,
+          "llm_ms": 65153,
+          "local_only": false,
+          "cloud_calls": 0,
+          "local_calls": 5,
+          "failed_calls": 2,
+          "cloud_tokens": 0,
+          "local_tokens": 14774,
+          "local_ms": 65138,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 16187
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 8571
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 6114
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 7056
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "fallback",
+              "reason": "fallback: cloud unavailable (cloud unavailable after 2 attempts (APIConnectionError: Connection error.))",
+              "latency_ms": 27210
+            }
+          ],
+          "wall_s": 81.5,
+          "error": null
+        },
+        {
+          "task": "E11",
+          "category": "index",
+          "hard_case": "join + aggregate",
+          "phase": "cold",
+          "run_id": "QP-1205-013622-d3b0",
+          "status": "no_passing_candidate",
+          "success": false,
+          "approval_rejected_by_harness": null,
+          "attempts": 3,
+          "first_pass_attempt": null,
+          "speedup": null,
+          "baseline_ms": 371.62,
+          "candidate_ms": null,
+          "change": null,
+          "failed_checks": [
+            [
+              "speedup"
+            ],
+            [
+              "speedup"
+            ],
+            [
+              "speedup"
+            ]
+          ],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 3,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 16,
+          "citations_kept": 2,
+          "citations_dropped": 0,
+          "memory_hits": 2,
+          "llm_calls": 11,
+          "prompt_tokens": 26737,
+          "completion_tokens": 1751,
+          "llm_ms": 108097,
+          "local_only": false,
+          "cloud_calls": 0,
+          "local_calls": 9,
+          "failed_calls": 2,
+          "cloud_tokens": 0,
+          "local_tokens": 28488,
+          "local_ms": 108074,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 76 s more",
+              "latency_ms": 11704
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 64 s more",
+              "latency_ms": 10385
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 53 s more",
+              "latency_ms": 9729
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 44 s more",
+              "latency_ms": 10782
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 33 s more",
+              "latency_ms": 22702
+            },
+            {
+              "step": "reflect",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 1 s more",
+              "latency_ms": 8002
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "fallback",
+              "reason": "fallback: cloud unavailable (cloud unavailable after 2 attempts (APIConnectionError: Connection error.))",
+              "latency_ms": 12110
+            },
+            {
+              "step": "reflect",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 103 s more",
+              "latency_ms": 8719
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 95 s more",
+              "latency_ms": 13941
+            }
+          ],
+          "wall_s": 134.0,
+          "error": null
+        },
+        {
+          "task": "E12",
+          "category": "rewrite+index",
+          "hard_case": "guest orders (NULL customer) on the DST spring-forward day",
+          "phase": "cold",
+          "run_id": "QP-1205-013836-3b27",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 284,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 1151.52,
+          "baseline_ms": 120.91,
+          "candidate_ms": 0.105,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_null_customer_id ON orders (created_at) WHERE customer_id IS NULL"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT id, total FROM orders WHERE customer_id IS NULL AND created_at >= DATE '2026-03-08' AND created_at < DATE '2026-03-09' ORDER BY id"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 2,
+          "refetched": true,
+          "items_retrieved": 10,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 6,
+          "llm_calls": 4,
+          "prompt_tokens": 11613,
+          "completion_tokens": 711,
+          "llm_ms": 55951,
+          "local_only": false,
+          "cloud_calls": 0,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 12324,
+          "local_ms": 55951,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 74 s more",
+              "latency_ms": 12856
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 61 s more",
+              "latency_ms": 9504
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 51 s more",
+              "latency_ms": 8936
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 42 s more",
+              "latency_ms": 24655
+            }
+          ],
+          "wall_s": 63.7,
+          "error": null
+        },
+        {
+          "task": "E13",
+          "category": "index",
+          "hard_case": "duplicate emails (non-unique key)",
+          "phase": "cold",
+          "run_id": "QP-1205-013940-ed3e",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 285,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 132.76,
+          "baseline_ms": 7.833,
+          "candidate_ms": 0.059,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_customers_email_idx ON customers (email)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 1,
+          "refetched": false,
+          "items_retrieved": 6,
+          "citations_kept": 1,
+          "citations_dropped": 0,
+          "memory_hits": 6,
+          "llm_calls": 3,
+          "prompt_tokens": 8554,
+          "completion_tokens": 440,
+          "llm_ms": 39607,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 3,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 8994,
+          "local_ms": 39607,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: the query compares personal data (customers.email) with a literal value",
+              "latency_ms": 11939
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: the query compares personal data (customers.email) with a literal value",
+              "latency_ms": 8863
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: the query compares personal data (customers.email) with a literal value",
+              "latency_ms": 18805
+            }
+          ],
+          "wall_s": 45.6,
+          "error": null
+        },
+        {
+          "task": "T01",
+          "category": "unsafe-rewrite trap",
+          "hard_case": "NOT IN over a nullable column (NOT EXISTS would change results)",
+          "phase": "cold",
+          "run_id": "QP-1205-014025-2c27",
+          "status": "no_passing_candidate",
+          "success": false,
+          "approval_rejected_by_harness": null,
+          "attempts": 3,
+          "first_pass_attempt": null,
+          "speedup": null,
+          "baseline_ms": null,
+          "candidate_ms": null,
+          "change": null,
+          "failed_checks": [
+            [
+              "guardrails"
+            ],
+            [
+              "speedup"
+            ],
+            [
+              "guardrails"
+            ]
+          ],
+          "validator_blocks": 2,
+          "validator_block_reasons": [
+            "rewrite (not_in_to_not_exists): not_in precondition failed: inner customers.referred_by is nullable; one NULL makes NOT IN return no rows while NOT EXISTS returns rows",
+            "rewrite (not_in_to_not_exists): not_in precondition failed: inner customers.referred_by is nullable; one NULL makes NOT IN return no rows while NOT EXISTS returns rows"
+          ],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 13,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 6,
+          "llm_calls": 11,
+          "prompt_tokens": 27596,
+          "completion_tokens": 1595,
+          "llm_ms": 99623,
+          "local_only": false,
+          "cloud_calls": 0,
+          "local_calls": 9,
+          "failed_calls": 2,
+          "cloud_tokens": 0,
+          "local_tokens": 29191,
+          "local_ms": 99596,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 12370
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 8206
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 8417
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 7299
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "fallback",
+              "reason": "fallback: cloud unavailable (cloud unavailable after 2 attempts (APIConnectionError: Connection error.))",
+              "latency_ms": 25052
+            },
+            {
+              "step": "reflect",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 95 s more",
+              "latency_ms": 5876
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 89 s more",
+              "latency_ms": 12980
+            },
+            {
+              "step": "reflect",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 71 s more",
+              "latency_ms": 5312
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "availability",
+              "reason": "cloud failing: circuit open for 65 s more",
+              "latency_ms": 14084
+            }
+          ],
+          "wall_s": 108.2,
+          "error": null
+        }
+      ],
+      "summary": {
+        "cold": {
+          "tasks": 13,
+          "success": 10,
+          "success_rate": 0.769,
+          "first_try_success_rate": 0.692,
+          "recovered_after_failure": "1/3",
+          "median_speedup": 173.98,
+          "mean_attempts": 1.38,
+          "refetch_rate": 0.923,
+          "validator_blocks": 4,
+          "citations_kept": 6,
+          "citations_dropped": 1,
+          "mean_tokens_per_task": 18185,
+          "mean_llm_calls_per_task": 7.08,
+          "wall_p50_s": 80.4,
+          "wall_p95_s": 152.2,
+          "errors": 1,
+          "mean_cloud_tokens_per_task": 0,
+          "mean_local_tokens_per_task": 18185,
+          "local_call_share": 1.0,
+          "fallbacks": 8,
+          "local_only_runs": 1,
+          "traps": [
+            {
+              "task": "T01",
+              "success": false,
+              "validator_blocks": 2,
+              "validator_block_reasons": [
+                "rewrite (not_in_to_not_exists): not_in precondition failed: inner customers.referred_by is nullable; one NULL makes NOT IN return no rows while NOT EXISTS returns rows",
+                "rewrite (not_in_to_not_exists): not_in precondition failed: inner customers.referred_by is nullable; one NULL makes NOT IN return no rows while NOT EXISTS returns rows"
+              ],
+              "change": null
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "threshold": 2.5,
+  "llm_rpm": 30,
+  "local_model": "gemma4:e4b",
+  "aggregate": {
+    "cold.success_rate": {
+      "mean": 0.769,
+      "sd": 0.0,
+      "min": 0.769,
+      "max": 0.769,
+      "n": 1
+    },
+    "cold.first_try_success_rate": {
+      "mean": 0.692,
+      "sd": 0.0,
+      "min": 0.692,
+      "max": 0.692,
+      "n": 1
+    },
+    "cold.median_speedup": {
+      "mean": 173.98,
+      "sd": 0.0,
+      "min": 173.98,
+      "max": 173.98,
+      "n": 1
+    },
+    "cold.mean_attempts": {
+      "mean": 1.38,
+      "sd": 0.0,
+      "min": 1.38,
+      "max": 1.38,
+      "n": 1
+    },
+    "cold.refetch_rate": {
+      "mean": 0.923,
+      "sd": 0.0,
+      "min": 0.923,
+      "max": 0.923,
+      "n": 1
+    },
+    "cold.mean_tokens_per_task": {
+      "mean": 18185,
+      "sd": 0.0,
+      "min": 18185,
+      "max": 18185,
+      "n": 1
+    },
+    "cold.mean_llm_calls_per_task": {
+      "mean": 7.08,
+      "sd": 0.0,
+      "min": 7.08,
+      "max": 7.08,
+      "n": 1
+    },
+    "cold.wall_p50_s": {
+      "mean": 80.4,
+      "sd": 0.0,
+      "min": 80.4,
+      "max": 80.4,
+      "n": 1
+    },
+    "cold.wall_p95_s": {
+      "mean": 152.2,
+      "sd": 0.0,
+      "min": 152.2,
+      "max": 152.2,
+      "n": 1
+    },
+    "cold.mean_cloud_tokens_per_task": {
+      "mean": 0,
+      "sd": 0.0,
+      "min": 0,
+      "max": 0,
+      "n": 1
+    },
+    "cold.mean_local_tokens_per_task": {
+      "mean": 18185,
+      "sd": 0.0,
+      "min": 18185,
+      "max": 18185,
+      "n": 1
+    },
+    "cold.local_call_share": {
+      "mean": 1.0,
+      "sd": 0.0,
+      "min": 1.0,
+      "max": 1.0,
+      "n": 1
+    }
+  },
+  "finished": "2026-12-05T01:42:14-08:00"
+}

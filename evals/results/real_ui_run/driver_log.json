@@ -1,0 +1,195 @@
+[
+ {
+  "t": "6.4s",
+  "event": "run started",
+  "value": "orders-on-day|1",
+  "runId": "QP-1205-094243-c407"
+ },
+ {
+  "t": "6.5s",
+  "frame": "live_01.png",
+  "status": "running",
+  "base": "—",
+  "baseFoot": "1 warm-up discarded · median of 5",
+  "best": "—",
+  "bestFoot": "Not tested yet",
+  "speedup": "—",
+  "thr": "Frozen threshold 2.5x",
+  "chips": 0,
+  "review": false,
+  "live": false
+ },
+ {
+  "t": "98.0s",
+  "frame": "live_02.png",
+  "status": "running",
+  "base": "—",
+  "baseFoot": "live · sample 0/5",
+  "best": "—",
+  "bestFoot": "Measuring the baseline: warm-up run",
+  "speedup": "—",
+  "thr": "Frozen threshold 2.5x",
+  "chips": 0,
+  "review": false,
+  "live": true
+ },
+ {
+  "t": "98.4s",
+  "frame": "live_03.png",
+  "status": "running",
+  "base": "339ms",
+  "baseFoot": "live · sample 1/5",
+  "best": "—",
+  "bestFoot": "Measuring the baseline: sample 1/5",
+  "speedup": "—",
+  "thr": "Frozen threshold 2.5x",
+  "chips": 1,
+  "review": false,
+  "live": true
+ },
+ {
+  "t": "98.8s",
+  "frame": "live_04.png",
+  "status": "running",
+  "base": "336ms",
+  "baseFoot": "live · sample 2/5",
+  "best": "—",
+  "bestFoot": "Measuring the baseline: sample 2/5",
+  "speedup": "—",
+  "thr": "Frozen threshold 2.5x",
+  "chips": 2,
+  "review": false,
+  "live": true
+ },
+ {
+  "t": "99.2s",
+  "frame": "live_05.png",
+  "status": "running",
+  "base": "334ms",
+  "baseFoot": "live · sample 3/5",
+  "best": "—",
+  "bestFoot": "Measuring the baseline: sample 3/5",
+  "speedup": "—",
+  "thr": "Frozen threshold 2.5x",
+  "chips": 3,
+  "review": false,
+  "live": true
+ },
+ {
+  "t": "99.6s",
+  "frame": "live_06.png",
+  "status": "running",
+  "base": "312ms",
+  "baseFoot": "live · sample 5/5",
+  "best": "—",
+  "bestFoot": "Measuring the baseline: sample 5/5",
+  "speedup": "—",
+  "thr": "Frozen threshold 2.5x",
+  "chips": 5,
+  "review": false,
+  "live": true
+ },
+ {
+  "t": "101.7s",
+  "frame": "live_07.png",
+  "status": "running",
+  "base": "312ms",
+  "baseFoot": "median of 5 on a fresh copy",
+  "best": "",
+  "bestFoot": "Attempt 1: building the index on a fresh copy…",
+  "speedup": "…",
+  "thr": "Frozen threshold 2.5x",
+  "chips": 5,
+  "review": false,
+  "live": true
+ },
+ {
+  "t": "104.3s",
+  "frame": "live_08.png",
+  "status": "running",
+  "base": "312ms",
+  "baseFoot": "median of 5 on a fresh copy",
+  "best": "",
+  "bestFoot": "Attempt 1: index built in 2.8 s",
+  "speedup": "…",
+  "thr": "Frozen threshold 2.5x",
+  "chips": 5,
+  "review": false,
+  "live": true
+ },
+ {
+  "t": "104.7s",
+  "frame": "live_09.png",
+  "status": "running",
+  "base": "312ms",
+  "baseFoot": "median of 5 on a fresh copy",
+  "best": "0.94ms",
+  "bestFoot": "Attempt 1: sample 5/5",
+  "speedup": "331x",
+  "thr": "live · 5/5 samples · above the 2.5x threshold",
+  "chips": 10,
+  "review": false,
+  "live": false
+ },
+ {
+  "t": "105.0s",
+  "frame": "live_10.png",
+  "status": "awaiting_approval",
+  "base": "312ms",
+  "baseFoot": "1 warm-up discarded · median of 5",
+  "best": "0.94ms",
+  "bestFoot": "Attempt 1 of 1",
+  "speedup": "330.77x",
+  "thr": "Frozen threshold 2.5x",
+  "chips": 0,
+  "review": true,
+  "live": false
+ },
+ {
+  "t": "106.5s",
+  "event": "run stopped",
+  "status": "awaiting_approval",
+  "base": "312ms",
+  "baseFoot": "1 warm-up discarded · median of 5",
+  "best": "0.94ms",
+  "bestFoot": "Attempt 1 of 1",
+  "speedup": "330.77x",
+  "thr": "Frozen threshold 2.5x",
+  "chips": 0,
+  "review": true,
+  "live": false,
+  "frame": "after_test.png"
+ },
+ {
+  "t": "108.6s",
+  "event": "review dialog",
+  "frame": "approval_dialog.png"
+ },
+ {
+  "t": "108.8s",
+  "event": "approve clicked"
+ },
+ {
+  "t": "115.4s",
+  "event": "after decision (dialog)",
+  "frame": "decision_dialog.png"
+ },
+ {
+  "t": "117.1s",
+  "event": "final",
+  "status": "applied",
+  "thr": "Real database after approval: 284 → 1.3 ms (217.13x)",
+  "realLine": "Real database: 284 ms → 1.3 ms (217.13x faster)",
+  "events": [
+   "Executor: applied (applied in one transaction with token consumption)",
+   "Real database after the change: 284.44 ms → 1.31 ms (217.13x faster)",
+   "Sandbox template synced after approval",
+   "Run finished: applied"
+  ],
+  "frame": "final.png"
+ },
+ {
+  "t": "117.8s",
+  "frame": "final_result_box.png"
+ }
+]

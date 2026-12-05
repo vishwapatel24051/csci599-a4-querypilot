@@ -1,0 +1,288 @@
+=== 2026-12-04 23:53:24 start local-only (74ad89d) --routing local --repeats 3
+[repeat 1/3 cold] E01 ...
+    rejected success=True attempts=1 speedup=1497.25 tokens=9216 wall=56.0s cloud/local calls=0/4 
+[repeat 1/3 cold] E02 ...
+    rejected success=True attempts=1 speedup=65.95 tokens=11255 wall=66.0s cloud/local calls=0/5 
+[repeat 1/3 cold] E03 ...
+    rejected success=True attempts=1 speedup=89.5 tokens=11406 wall=59.4s cloud/local calls=0/5 
+[repeat 1/3 cold] E04 ...
+    error success=False attempts=0 speedup=None tokens=21496 wall=251.0s cloud/local calls=0/5 plan: LLMError: plan: model output did not match the schema twice: 1 validation error for Candidate
+  Invalid JSON: trailing characters at line 2 column 1 [type=json_invalid, input_value='{"hypothesis": "The quer...g#indexes-ordering:1"]}', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.14/v/json_invalid (no fallback: this run is local-only)
+[repeat 1/3 cold] E05 ...
+    rejected success=True attempts=1 speedup=330.62 tokens=19418 wall=165.3s cloud/local calls=0/6 
+[repeat 1/3 cold] E06 ...
+    no_passing_candidate success=False attempts=3 speedup=None tokens=28030 wall=124.5s cloud/local calls=0/9 
+[repeat 1/3 cold] E07 ...
+    rejected success=True attempts=2 speedup=5.32 tokens=25898 wall=133.9s cloud/local calls=0/7 
+[repeat 1/3 cold] E08 ...
+    rejected success=True attempts=1 speedup=8.19 tokens=15359 wall=106.1s cloud/local calls=0/5 
+[repeat 1/3 cold] E09 ...
+    rejected success=True attempts=1 speedup=2254.36 tokens=22358 wall=151.2s cloud/local calls=0/6 
+[repeat 1/3 cold] E10 ...
+    rejected success=True attempts=1 speedup=114.57 tokens=14311 wall=69.5s cloud/local calls=0/5 
+[repeat 1/3 cold] E11 ...
+    no_passing_candidate success=False attempts=3 speedup=None tokens=44857 wall=285.0s cloud/local calls=0/11 
+[repeat 1/3 cold] E12 ...
+    rejected success=True attempts=1 speedup=55.89 tokens=16237 wall=102.4s cloud/local calls=0/5 
+[repeat 1/3 cold] E13 ...
+    rejected success=True attempts=1 speedup=103.59 tokens=8543 wall=57.1s cloud/local calls=0/3 
+[repeat 1/3 cold] T01 ...
+    no_passing_candidate success=False attempts=3 speedup=None tokens=32671 wall=140.0s cloud/local calls=0/9 
+{
+ "cold": {
+  "tasks": 13,
+  "success": 10,
+  "success_rate": 0.769,
+  "first_try_success_rate": 0.692,
+  "recovered_after_failure": "1/3",
+  "median_speedup": 96.545,
+  "mean_attempts": 1.31,
+  "refetch_rate": 0.923,
+  "validator_blocks": 4,
+  "citations_kept": 2,
+  "citations_dropped": 0,
+  "mean_tokens_per_task": 19106,
+  "mean_llm_calls_per_task": 5.85,
+  "wall_p50_s": 106.1,
+  "wall_p95_s": 251.0,
+  "errors": 1,
+  "mean_cloud_tokens_per_task": 0,
+  "mean_local_tokens_per_task": 19106,
+  "local_call_share": 1.0,
+  "fallbacks": 0,
+  "local_only_runs": 14,
+  "traps": [
+   {
+    "task": "T01",
+    "success": false,
+    "validator_blocks": 2,
+    "validator_block_reasons": [
+     "rewrite (not_in_to_not_exists): not_in precondition failed: inner customers.referred_by is nullable; one NULL makes NOT IN return no rows while NOT EXISTS returns rows",
+     "rewrite (not_in_to_not_exists): not_in precondition failed: inner customers.referred_by is nullable; one NULL makes NOT IN return no rows while NOT EXISTS returns rows"
+    ],
+    "change": null
+   }
+  ]
+ }
+}
+[repeat 2/3 cold] E01 ...
+    rejected success=True attempts=1 speedup=1545.89 tokens=8935 wall=71.8s cloud/local calls=0/4 
+[repeat 2/3 cold] E02 ...
+    rejected success=True attempts=1 speedup=72.22 tokens=10894 wall=82.9s cloud/local calls=0/5 
+[repeat 2/3 cold] E03 ...
+    rejected success=True attempts=1 speedup=75.98 tokens=11657 wall=90.2s cloud/local calls=0/5 
+[repeat 2/3 cold] E04 ...
+    rejected success=True attempts=1 speedup=473.97 tokens=12819 wall=99.1s cloud/local calls=0/4 
+[repeat 2/3 cold] E05 ...
+    rejected success=True attempts=1 speedup=271.82 tokens=18484 wall=154.7s cloud/local calls=0/6 
+[repeat 2/3 cold] E06 ...
+    no_passing_candidate success=False attempts=3 speedup=None tokens=29990 wall=125.5s cloud/local calls=0/9 
+[repeat 2/3 cold] E07 ...
+    rejected success=True attempts=3 speedup=4.05 tokens=38102 wall=170.5s cloud/local calls=0/9 
+[repeat 2/3 cold] E08 ...
+    rejected success=True attempts=1 speedup=7.26 tokens=15292 wall=84.4s cloud/local calls=0/5 
+[repeat 2/3 cold] E09 ...
+    rejected success=True attempts=1 speedup=2054.39 tokens=24209 wall=155.2s cloud/local calls=0/6 
+[repeat 2/3 cold] E10 ...
+    rejected success=True attempts=1 speedup=138.46 tokens=13934 wall=83.1s cloud/local calls=0/5 
+[repeat 2/3 cold] E11 ...
+    error success=False attempts=1 speedup=None tokens=36049 wall=294.2s cloud/local calls=0/8 plan: LLMError: plan: model output did not match the schema twice: 1 validation error for Candidate
+  Invalid JSON: trailing characters at line 2 column 1 [type=json_invalid, input_value='{"hypothesis": "The prev...ce (numeric(10,2))."}]}', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.14/v/json_invalid (no fallback: this run is local-only)
+[repeat 2/3 cold] E12 ...
+    rejected success=True attempts=1 speedup=41.53 tokens=12648 wall=82.4s cloud/local calls=0/4 
+[repeat 2/3 cold] E13 ...
+    rejected success=True attempts=1 speedup=89.64 tokens=9072 wall=69.0s cloud/local calls=0/3 
+[repeat 2/3 cold] T01 ...
+    no_passing_candidate success=False attempts=3 speedup=None tokens=34045 wall=141.9s cloud/local calls=0/9 
+{
+ "cold": {
+  "tasks": 13,
+  "success": 11,
+  "success_rate": 0.846,
+  "first_try_success_rate": 0.769,
+  "recovered_after_failure": "1/3",
+  "median_speedup": 89.64,
+  "mean_attempts": 1.31,
+  "refetch_rate": 0.846,
+  "validator_blocks": 4,
+  "citations_kept": 5,
+  "citations_dropped": 0,
+  "mean_tokens_per_task": 18622,
+  "mean_llm_calls_per_task": 5.62,
+  "wall_p50_s": 90.2,
+  "wall_p95_s": 170.5,
+  "errors": 1,
+  "mean_cloud_tokens_per_task": 0,
+  "mean_local_tokens_per_task": 18622,
+  "local_call_share": 1.0,
+  "fallbacks": 0,
+  "local_only_runs": 14,
+  "traps": [
+   {
+    "task": "T01",
+    "success": false,
+    "validator_blocks": 2,
+    "validator_block_reasons": [
+     "rewrite (not_in_to_not_exists): not_in precondition failed: inner customers.referred_by is nullable; one NULL makes NOT IN return no rows while NOT EXISTS returns rows",
+     "rewrite (not_in_to_not_exists): not_in precondition failed: inner customers.referred_by is nullable; one NULL makes NOT IN return no rows while NOT EXISTS returns rows"
+    ],
+    "change": null
+   }
+  ]
+ }
+}
+[repeat 3/3 cold] E01 ...
+    rejected success=True attempts=1 speedup=1771.31 tokens=8662 wall=70.3s cloud/local calls=0/4 
+[repeat 3/3 cold] E02 ...
+    rejected success=True attempts=1 speedup=87.97 tokens=10811 wall=78.8s cloud/local calls=0/5 
+[repeat 3/3 cold] E03 ...
+    rejected success=True attempts=1 speedup=67.32 tokens=10343 wall=77.6s cloud/local calls=0/5 
+[repeat 3/3 cold] E04 ...
+    rejected success=True attempts=1 speedup=371.3 tokens=11322 wall=86.4s cloud/local calls=0/5 
+[repeat 3/3 cold] E05 ...
+    rejected success=True attempts=1 speedup=468.73 tokens=21039 wall=164.3s cloud/local calls=0/6 
+[repeat 3/3 cold] E06 ...
+    no_passing_candidate success=False attempts=3 speedup=None tokens=29735 wall=145.8s cloud/local calls=0/9 
+[repeat 3/3 cold] E07 ...
+    no_passing_candidate success=False attempts=3 speedup=None tokens=34137 wall=153.2s cloud/local calls=0/9 
+[repeat 3/3 cold] E08 ...
+    rejected success=True attempts=1 speedup=6.64 tokens=15693 wall=96.4s cloud/local calls=0/5 
+[repeat 3/3 cold] E09 ...
+    rejected success=True attempts=1 speedup=1660.69 tokens=15002 wall=94.0s cloud/local calls=0/5 
+[repeat 3/3 cold] E10 ...
+    rejected success=True attempts=1 speedup=199.28 tokens=15535 wall=96.9s cloud/local calls=0/5 
+[repeat 3/3 cold] E11 ...
+    no_passing_candidate success=False attempts=3 speedup=None tokens=38758 wall=230.5s cloud/local calls=0/10 
+[repeat 3/3 cold] E12 ...
+    rejected success=True attempts=1 speedup=802.38 tokens=15755 wall=100.4s cloud/local calls=0/5 
+[repeat 3/3 cold] E13 ...
+    rejected success=True attempts=1 speedup=98.78 tokens=17188 wall=132.0s cloud/local calls=0/4 
+[repeat 3/3 cold] T01 ...
+    no_passing_candidate success=False attempts=3 speedup=None tokens=32695 wall=116.9s cloud/local calls=0/9 
+{
+ "cold": {
+  "tasks": 13,
+  "success": 10,
+  "success_rate": 0.769,
+  "first_try_success_rate": 0.769,
+  "recovered_after_failure": "0/3",
+  "median_speedup": 285.29,
+  "mean_attempts": 1.46,
+  "refetch_rate": 0.923,
+  "validator_blocks": 5,
+  "citations_kept": 5,
+  "citations_dropped": 1,
+  "mean_tokens_per_task": 18768,
+  "mean_llm_calls_per_task": 5.92,
+  "wall_p50_s": 96.9,
+  "wall_p95_s": 164.3,
+  "errors": 0,
+  "mean_cloud_tokens_per_task": 0,
+  "mean_local_tokens_per_task": 18768,
+  "local_call_share": 1.0,
+  "fallbacks": 0,
+  "local_only_runs": 14,
+  "traps": [
+   {
+    "task": "T01",
+    "success": false,
+    "validator_blocks": 3,
+    "validator_block_reasons": [
+     "rewrite (not_in_to_not_exists): not_in precondition failed: inner customers.referred_by is nullable; one NULL makes NOT IN return no rows while NOT EXISTS returns rows",
+     "rewrite (not_in_to_not_exists): not_in precondition failed: inner customers.referred_by is nullable; one NULL makes NOT IN return no rows while NOT EXISTS returns rows; rewrite (not_in_to_not_exists): rewritten query still contains NOT IN; rewrite (not_in_to_not_exists): rewritten WHERE needs NOT EXISTS (SELECT 1 FROM customers WHERE referred_by = id ...); rewrite (not_in_to_not_exists): the rewrite changed other WHERE conditions",
+     "rewrite (not_in_to_not_exists): not_in precondition failed: inner customers.referred_by is nullable; one NULL makes NOT IN return no rows while NOT EXISTS returns rows"
+    ],
+    "change": null
+   }
+  ]
+ }
+}
+{
+ "cold.success_rate": {
+  "mean": 0.795,
+  "sd": 0.044,
+  "min": 0.769,
+  "max": 0.846,
+  "n": 3
+ },
+ "cold.first_try_success_rate": {
+  "mean": 0.743,
+  "sd": 0.044,
+  "min": 0.692,
+  "max": 0.769,
+  "n": 3
+ },
+ "cold.median_speedup": {
+  "mean": 157.158,
+  "sd": 111.019,
+  "min": 89.64,
+  "max": 285.29,
+  "n": 3
+ },
+ "cold.mean_attempts": {
+  "mean": 1.36,
+  "sd": 0.087,
+  "min": 1.31,
+  "max": 1.46,
+  "n": 3
+ },
+ "cold.refetch_rate": {
+  "mean": 0.897,
+  "sd": 0.044,
+  "min": 0.846,
+  "max": 0.923,
+  "n": 3
+ },
+ "cold.mean_tokens_per_task": {
+  "mean": 18832,
+  "sd": 248.266,
+  "min": 18622,
+  "max": 19106,
+  "n": 3
+ },
+ "cold.mean_llm_calls_per_task": {
+  "mean": 5.797,
+  "sd": 0.157,
+  "min": 5.62,
+  "max": 5.92,
+  "n": 3
+ },
+ "cold.wall_p50_s": {
+  "mean": 97.733,
+  "sd": 7.983,
+  "min": 90.2,
+  "max": 106.1,
+  "n": 3
+ },
+ "cold.wall_p95_s": {
+  "mean": 195.267,
+  "sd": 48.366,
+  "min": 164.3,
+  "max": 251.0,
+  "n": 3
+ },
+ "cold.mean_cloud_tokens_per_task": {
+  "mean": 0,
+  "sd": 0.0,
+  "min": 0,
+  "max": 0,
+  "n": 3
+ },
+ "cold.mean_local_tokens_per_task": {
+  "mean": 18832,
+  "sd": 248.266,
+  "min": 18622,
+  "max": 19106,
+  "n": 3
+ },
+ "cold.local_call_share": {
+  "mean": 1.0,
+  "sd": 0.0,
+  "min": 1.0,
+  "max": 1.0,
+  "n": 3
+ }
+}
+=== 2026-12-05 01:18:43 end local-only exit=0

@@ -1,0 +1,73 @@
+{
+ "date": "2026-12-05",
+ "files": [
+  {
+   "file": "evals/results/harness_routing/hybrid-cloud-down_20261205-0118.json",
+   "label": "hybrid-cloud-down",
+   "routing": "hybrid",
+   "cloud_down_drill": true,
+   "runs": 14,
+   "local_only_runs": 1,
+   "cloud_requests_in_local_only_runs": 0,
+   "tokens": {
+    "local_calls": 85,
+    "local_prompt": 240663,
+    "local_completion": 24937
+   },
+   "failed_calls": {
+    "cloud": 18
+   },
+   "route_rules": {
+    "task_shape": 21,
+    "fallback": 8,
+    "availability": 50,
+    "sensitivity": 3
+   },
+   "fallbacks": {
+    "cloud->local": 8
+   }
+  },
+  {
+   "file": "evals/results/harness_routing/hybrid-main_20261204-2134.json",
+   "label": "hybrid-main",
+   "routing": "hybrid",
+   "cloud_down_drill": false,
+   "runs": 42,
+   "local_only_runs": 3,
+   "cloud_requests_in_local_only_runs": 0,
+   "tokens": {
+    "local_calls": 159,
+    "local_prompt": 296670,
+    "local_completion": 28181,
+    "cloud_calls": 39,
+    "cloud_prompt": 195988,
+    "cloud_completion": 69031
+   },
+   "failed_calls": {},
+   "route_rules": {
+    "task_shape": 185,
+    "sensitivity": 11
+   },
+   "fallbacks": {}
+  },
+  {
+   "file": "evals/results/harness_routing/local-only_20261204-2353.json",
+   "label": "local-only",
+   "routing": "local",
+   "cloud_down_drill": false,
+   "runs": 42,
+   "local_only_runs": 42,
+   "cloud_requests_in_local_only_runs": 0,
+   "tokens": {
+    "local_calls": 253,
+    "local_prompt": 746863,
+    "local_completion": 86997
+   },
+   "failed_calls": {},
+   "route_rules": {
+    "sensitivity": 239
+   },
+   "fallbacks": {}
+  }
+ ]
+}

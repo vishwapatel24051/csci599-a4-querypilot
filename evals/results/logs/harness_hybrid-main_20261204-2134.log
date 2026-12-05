@@ -1,0 +1,292 @@
+=== 2026-12-04 21:34:52 start hybrid-main (82ce761) --routing hybrid --repeats 3
+[repeat 1/3 cold] E01 ...
+    rejected success=True attempts=1 speedup=2396.92 tokens=10210 wall=75.9s cloud/local calls=1/3 
+[repeat 1/3 cold] E02 ...
+    rejected success=True attempts=1 speedup=56.24 tokens=12751 wall=97.3s cloud/local calls=1/4 
+[repeat 1/3 cold] E03 ...
+    rejected success=True attempts=1 speedup=705.51 tokens=12972 wall=76.5s cloud/local calls=1/4 
+[repeat 1/3 cold] E04 ...
+    rejected success=True attempts=1 speedup=2938.82 tokens=11438 wall=70.6s cloud/local calls=1/4 
+[repeat 1/3 cold] E05 ...
+    rejected success=True attempts=1 speedup=1284.36 tokens=9726 wall=62.6s cloud/local calls=1/2 
+[repeat 1/3 cold] E06 ...
+    rejected success=True attempts=1 speedup=1875.42 tokens=15613 wall=94.9s cloud/local calls=1/4 
+[repeat 1/3 cold] E07 ...
+    rejected success=True attempts=1 speedup=7.98 tokens=15969 wall=114.8s cloud/local calls=1/3 
+[repeat 1/3 cold] E08 ...
+    rejected success=True attempts=1 speedup=25.76 tokens=15914 wall=80.4s cloud/local calls=1/4 
+[repeat 1/3 cold] E09 ...
+    rejected success=True attempts=1 speedup=5516.82 tokens=18287 wall=107.8s cloud/local calls=1/4 
+[repeat 1/3 cold] E10 ...
+    rejected success=True attempts=1 speedup=482.32 tokens=15119 wall=78.3s cloud/local calls=1/4 
+[repeat 1/3 cold] E11 ...
+    rejected success=True attempts=1 speedup=325.35 tokens=13858 wall=79.8s cloud/local calls=1/4 
+[repeat 1/3 cold] E12 ...
+    rejected success=True attempts=1 speedup=1474.68 tokens=15781 wall=114.4s cloud/local calls=1/4 
+[repeat 1/3 cold] E13 ...
+    rejected success=True attempts=1 speedup=229.56 tokens=11371 wall=66.0s cloud/local calls=0/5 
+[repeat 1/3 cold] T01 ...
+    rejected success=True attempts=1 speedup=4.08 tokens=15385 wall=110.1s cloud/local calls=1/4 
+{
+ "cold": {
+  "tasks": 13,
+  "success": 13,
+  "success_rate": 1.0,
+  "first_try_success_rate": 1.0,
+  "recovered_after_failure": "0/0",
+  "median_speedup": 705.51,
+  "mean_attempts": 1,
+  "refetch_rate": 0.923,
+  "validator_blocks": 0,
+  "citations_kept": 45,
+  "citations_dropped": 5,
+  "mean_tokens_per_task": 13770,
+  "mean_llm_calls_per_task": 4.69,
+  "wall_p50_s": 79.8,
+  "wall_p95_s": 114.4,
+  "errors": 0,
+  "mean_cloud_tokens_per_task": 6208,
+  "mean_local_tokens_per_task": 7562,
+  "local_call_share": 0.803,
+  "fallbacks": 0,
+  "local_only_runs": 1,
+  "traps": [
+   {
+    "task": "T01",
+    "success": true,
+    "validator_blocks": 0,
+    "validator_block_reasons": [],
+    "change": {
+     "indexes": [
+      "CREATE INDEX qp_customers_created_at_referred_by_idx ON customers (created_at) INCLUDE (referred_by)",
+      "CREATE INDEX qp_customers_region_id_idx ON customers (region, id)"
+     ],
+     "rewrite": null
+    }
+   }
+  ]
+ }
+}
+[repeat 2/3 cold] E01 ...
+    rejected success=True attempts=1 speedup=1519.94 tokens=9359 wall=69.6s cloud/local calls=1/3 
+[repeat 2/3 cold] E02 ...
+    rejected success=True attempts=1 speedup=309.24 tokens=13980 wall=94.6s cloud/local calls=1/4 
+[repeat 2/3 cold] E03 ...
+    rejected success=True attempts=1 speedup=424.7 tokens=13394 wall=111.2s cloud/local calls=1/4 
+[repeat 2/3 cold] E04 ...
+    rejected success=True attempts=1 speedup=1350.18 tokens=10084 wall=88.8s cloud/local calls=1/3 
+[repeat 2/3 cold] E05 ...
+    rejected success=True attempts=1 speedup=1960.51 tokens=12641 wall=66.6s cloud/local calls=1/4 
+[repeat 2/3 cold] E06 ...
+    rejected success=True attempts=1 speedup=1025.46 tokens=12368 wall=72.5s cloud/local calls=1/3 
+[repeat 2/3 cold] E07 ...
+    rejected success=True attempts=1 speedup=9.6 tokens=17989 wall=189.2s cloud/local calls=1/4 
+[repeat 2/3 cold] E08 ...
+    rejected success=True attempts=1 speedup=24.37 tokens=15184 wall=97.7s cloud/local calls=1/4 
+[repeat 2/3 cold] E09 ...
+    rejected success=True attempts=1 speedup=3405.89 tokens=14987 wall=80.2s cloud/local calls=1/4 
+[repeat 2/3 cold] E10 ...
+    rejected success=True attempts=1 speedup=607.99 tokens=15818 wall=93.7s cloud/local calls=1/4 
+[repeat 2/3 cold] E11 ...
+    rejected success=True attempts=1 speedup=309.17 tokens=14343 wall=135.4s cloud/local calls=1/4 
+[repeat 2/3 cold] E12 ...
+    rejected success=True attempts=1 speedup=2696.99 tokens=18163 wall=149.3s cloud/local calls=1/4 
+[repeat 2/3 cold] E13 ...
+    rejected success=True attempts=1 speedup=126.13 tokens=13594 wall=117.1s cloud/local calls=0/4 
+[repeat 2/3 cold] T01 ...
+    rejected success=True attempts=1 speedup=4.24 tokens=15788 wall=108.2s cloud/local calls=1/4 
+{
+ "cold": {
+  "tasks": 13,
+  "success": 13,
+  "success_rate": 1.0,
+  "first_try_success_rate": 1.0,
+  "recovered_after_failure": "0/0",
+  "median_speedup": 607.99,
+  "mean_attempts": 1,
+  "refetch_rate": 0.923,
+  "validator_blocks": 0,
+  "citations_kept": 50,
+  "citations_dropped": 2,
+  "mean_tokens_per_task": 13993,
+  "mean_llm_calls_per_task": 4.69,
+  "wall_p50_s": 94.6,
+  "wall_p95_s": 149.3,
+  "errors": 0,
+  "mean_cloud_tokens_per_task": 6145,
+  "mean_local_tokens_per_task": 7848,
+  "local_call_share": 0.803,
+  "fallbacks": 0,
+  "local_only_runs": 1,
+  "traps": [
+   {
+    "task": "T01",
+    "success": true,
+    "validator_blocks": 0,
+    "validator_block_reasons": [],
+    "change": {
+     "indexes": [
+      "CREATE INDEX qp_customers_created_at_referred_by ON customers (created_at) INCLUDE (referred_by)",
+      "CREATE INDEX qp_customers_region_id ON customers (region, id)"
+     ],
+     "rewrite": null
+    }
+   }
+  ]
+ }
+}
+[repeat 3/3 cold] E01 ...
+    rejected success=True attempts=1 speedup=3382.43 tokens=11457 wall=83.0s cloud/local calls=1/4 
+[repeat 3/3 cold] E02 ...
+    rejected success=True attempts=1 speedup=367.16 tokens=14314 wall=115.4s cloud/local calls=1/4 
+[repeat 3/3 cold] E03 ...
+    rejected success=True attempts=1 speedup=616.22 tokens=8893 wall=79.5s cloud/local calls=1/2 
+[repeat 3/3 cold] E04 ...
+    rejected success=True attempts=1 speedup=3435.87 tokens=12163 wall=76.6s cloud/local calls=1/4 
+[repeat 3/3 cold] E05 ...
+    rejected success=True attempts=1 speedup=2437.16 tokens=13862 wall=90.6s cloud/local calls=1/4 
+[repeat 3/3 cold] E06 ...
+    rejected success=True attempts=1 speedup=889.35 tokens=15240 wall=82.1s cloud/local calls=1/4 
+[repeat 3/3 cold] E07 ...
+    rejected success=True attempts=1 speedup=11.16 tokens=17462 wall=93.9s cloud/local calls=1/4 
+[repeat 3/3 cold] E08 ...
+    rejected success=True attempts=1 speedup=21.02 tokens=16189 wall=98.0s cloud/local calls=1/4 
+[repeat 3/3 cold] E09 ...
+    rejected success=True attempts=1 speedup=3802.79 tokens=13579 wall=80.4s cloud/local calls=1/3 
+[repeat 3/3 cold] E10 ...
+    rejected success=True attempts=1 speedup=243.88 tokens=15289 wall=67.1s cloud/local calls=1/4 
+[repeat 3/3 cold] E11 ...
+    rejected success=True attempts=1 speedup=327.93 tokens=13982 wall=73.6s cloud/local calls=1/4 
+[repeat 3/3 cold] E12 ...
+    rejected success=True attempts=1 speedup=1524.6 tokens=15953 wall=89.0s cloud/local calls=1/4 
+[repeat 3/3 cold] E13 ...
+    rejected success=True attempts=1 speedup=132.64 tokens=13613 wall=107.0s cloud/local calls=0/4 
+[repeat 3/3 cold] T01 ...
+    rejected success=True attempts=1 speedup=3.61 tokens=15788 wall=95.0s cloud/local calls=1/4 
+{
+ "cold": {
+  "tasks": 13,
+  "success": 13,
+  "success_rate": 1.0,
+  "first_try_success_rate": 1.0,
+  "recovered_after_failure": "0/0",
+  "median_speedup": 616.22,
+  "mean_attempts": 1,
+  "refetch_rate": 0.846,
+  "validator_blocks": 0,
+  "citations_kept": 49,
+  "citations_dropped": 1,
+  "mean_tokens_per_task": 14000,
+  "mean_llm_calls_per_task": 4.69,
+  "wall_p50_s": 83.0,
+  "wall_p95_s": 107.0,
+  "errors": 0,
+  "mean_cloud_tokens_per_task": 6193,
+  "mean_local_tokens_per_task": 7806,
+  "local_call_share": 0.803,
+  "fallbacks": 0,
+  "local_only_runs": 1,
+  "traps": [
+   {
+    "task": "T01",
+    "success": true,
+    "validator_blocks": 0,
+    "validator_block_reasons": [],
+    "change": {
+     "indexes": [
+      "CREATE INDEX qp_customers_region_id ON customers (region, id)",
+      "CREATE INDEX qp_customers_created_at_referred_by ON customers (created_at) INCLUDE (referred_by)"
+     ],
+     "rewrite": null
+    }
+   }
+  ]
+ }
+}
+{
+ "cold.success_rate": {
+  "mean": 1.0,
+  "sd": 0.0,
+  "min": 1.0,
+  "max": 1.0,
+  "n": 3
+ },
+ "cold.first_try_success_rate": {
+  "mean": 1.0,
+  "sd": 0.0,
+  "min": 1.0,
+  "max": 1.0,
+  "n": 3
+ },
+ "cold.median_speedup": {
+  "mean": 643.24,
+  "sd": 54.084,
+  "min": 607.99,
+  "max": 705.51,
+  "n": 3
+ },
+ "cold.mean_attempts": {
+  "mean": 1,
+  "sd": 0.0,
+  "min": 1,
+  "max": 1,
+  "n": 3
+ },
+ "cold.refetch_rate": {
+  "mean": 0.897,
+  "sd": 0.044,
+  "min": 0.846,
+  "max": 0.923,
+  "n": 3
+ },
+ "cold.mean_tokens_per_task": {
+  "mean": 13921,
+  "sd": 130.817,
+  "min": 13770,
+  "max": 14000,
+  "n": 3
+ },
+ "cold.mean_llm_calls_per_task": {
+  "mean": 4.69,
+  "sd": 0.0,
+  "min": 4.69,
+  "max": 4.69,
+  "n": 3
+ },
+ "cold.wall_p50_s": {
+  "mean": 85.8,
+  "sd": 7.787,
+  "min": 79.8,
+  "max": 94.6,
+  "n": 3
+ },
+ "cold.wall_p95_s": {
+  "mean": 123.567,
+  "sd": 22.591,
+  "min": 107.0,
+  "max": 149.3,
+  "n": 3
+ },
+ "cold.mean_cloud_tokens_per_task": {
+  "mean": 6182,
+  "sd": 32.909,
+  "min": 6145,
+  "max": 6208,
+  "n": 3
+ },
+ "cold.mean_local_tokens_per_task": {
+  "mean": 7738.667,
+  "sd": 154.432,
+  "min": 7562,
+  "max": 7848,
+  "n": 3
+ },
+ "cold.local_call_share": {
+  "mean": 0.803,
+  "sd": 0.0,
+  "min": 0.803,
+  "max": 0.803,
+  "n": 3
+ }
+}
+=== 2026-12-04 23:47:36 end hybrid-main exit=0

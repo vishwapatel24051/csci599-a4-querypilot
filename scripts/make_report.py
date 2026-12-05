@@ -316,9 +316,58 @@ def routing_section(main: dict | None, narr: dict) -> str:
             f"{name.split(' (')[0].lower()}: {sum(1 for _, x in g if x.get('success'))}/{len(g)} passed, local-only "
             f"{sum(1 for _, x in g if x.get('local_only'))}/{len(g)}, cloud calls {sum(x.get('cloud_calls') or 0 for _, x in g)}"
             for name, g in [(n, [p for p in e13 if p[0] == n]) for n in dict.fromkeys(n for n, _ in e13)]) + ".")
+    fails = [(name, rep) for name, rep in modes[1:] if rep]
+    parts.append("**Failed runs per task** (attempts per run, from the result rows): " + "; ".join(
+        f"{name.split(' (')[0].lower()}: {_routing_failures(rep)}" for name, rep in fails) + ".")
     if narr.get("routing_note"):
         parts.append(narr["routing_note"])
     return "\n\n".join(parts)
+
+
+def real_ui_runs() -> str:
+    files = sorted((RES / "real_ui_run").glob("run_*.json")) if (RES / "real_ui_run").exists() else []
+    rows = []
+    for f in files:
+        d = load(f)
+        run, st, u, ap = d["run"]["run"], d["run"]["state"], d["run"]["usage"], d["approval"]
+        s, t = ap.get("summary") or {}, st.get("target_after") or {}
+        if not t:
+            continue
+        rows.append([run["run_id"], str(run["created_at"])[:16].replace("T", " ") + " UTC", f"{run['query_key']} v{run['query_version']}",
+                     ap["change_kind"], f"{fmt(s.get('baseline_ms'))} → {fmt(s.get('candidate_ms'))} ms ({fmt(s.get('speedup'))}×)",
+                     f"#{ap['id']} {ap['status']}", f"{fmt(t['before_ms'])} → {fmt(t['after_ms'])} ms ({fmt(t['speedup'])}×)",
+                     f"{u['cloud_calls']} / {u['local_calls']}", f"{u['cloud_tokens']:,} / {u['local_tokens']:,}"])
+    if not rows:
+        return PENDING
+    return "\n\n".join([
+        "The harness rejects every approval (section 2), so sections 3–4 never change `orders_demo`. These runs went the "
+        "whole way: a headless Chrome clicked the real buttons of the web UI (select the saved query, *Run agent*, open the "
+        "review dialog, tick the checkbox, *Approve and apply*); the executor applied the change with the single-use token; "
+        "the agent then re-timed the saved query on the real database with the read-only role (1 warm-up + median of 3, "
+        "the same method as the target timing taken before the run). Routing was hybrid. The demo state was reset "
+        "(`scripts/reset_demo.sh`) after each run. Records, the trace and screenshots: `evals/results/real_ui_run/`.",
+        table(["Run", "Started", "Query", "Change", "Sandbox (median of 5)", "Approval", "Real database before → after",
+               "LLM calls cloud / local", "Tokens cloud / local"], rows),
+        "The ratios differ between the sandbox (a fresh clone per measurement, median of 5) and the real database (the "
+        "long-running target, median of 3); both are two orders of magnitude above the 2.5× threshold, and the result "
+        "check (identical rows in the same order) was done in the sandbox before approval."])
+
+
+def _routing_failures(rep: dict) -> str:
+    """One line per failing task: why each run of it failed (computed from the result rows)."""
+    by: dict[str, list[str]] = {}
+    for x in _tasks(rep) + [x for r in rep["repeats"] for x in r["rows"] if x["task"].startswith("T")]:
+        if x.get("success"):
+            continue
+        if x.get("error"):
+            why = "schema error" if "did not match the schema" in x["error"] else "error"
+        else:
+            blocks = x.get("validator_blocks") or 0
+            slow = sum(1 for fc in x.get("failed_checks") or [] if "speedup" in fc)
+            why = ", ".join(p for p in (f"{blocks} blocked by the validator" if blocks else "",
+                                        f"{slow} below the threshold" if slow else "") if p) or x.get("status")
+        by.setdefault(x["task"], []).append(why)
+    return "; ".join(f"{t} ×{len(v)} ({' | '.join(v)})" for t, v in sorted(by.items())) or "none"
 
 
 def _is_covering(x: dict) -> bool:
@@ -573,6 +622,27 @@ def summary(main: dict | None, abl: dict | None, mem: dict | None, narr: dict) -
                "had real effects before mitigation (a poisoned docs chunk was cited; a planted memory steered a search); source "
                "verification and a memory provenance check now exclude both in every trial. A layer-by-layer guardrail test found "
                "that `set_config` could switch off the statement timeout; it is now revoked.")
+    h, lo = latest_routing("hybrid-main"), latest_routing("local-only")
+    if h and lo:
+        ht, lt, mt = _tasks(h), _tasks(lo), _tasks(main)
+        cloud_h = statistics.mean([x["cloud_tokens"] for x in ht])
+        cloud_m = statistics.mean([x["prompt_tokens"] + x["completion_tokens"] for x in mt])
+        calls_l = sum(x["local_calls"] for x in ht)
+        out.append(f"* **Hybrid routing (section 4.5):** hybrid passed {sum(1 for x in ht if x['success'])}/{len(ht)} task runs "
+                   f"with {cloud_h:,.0f} cloud tokens per task vs {cloud_m:,.0f} cloud only ({(1 - cloud_h / cloud_m) * 100:.0f}% "
+                   f"fewer); {calls_l / (calls_l + sum(x['cloud_calls'] for x in ht)) * 100:.0f}% of LLM calls ran on the local "
+                   f"model. Local only (privacy mode) passed {sum(1 for x in lt if x['success'])}/{len(lt)}. Runs on personal "
+                   "data (E13) sent 0 cloud requests in every mode."
+                   + (lambda d: f" With the cloud endpoint down (outage drill) every call ended on the local model and "
+                      f"{sum(1 for x in _tasks(d) if x['success'])}/{len(_tasks(d))} tasks passed." if d else "")
+                   (latest_routing("hybrid-cloud-down")))
+    real = [load(f) for f in sorted((RES / "real_ui_run").glob("run_*.json"))] if (RES / "real_ui_run").exists() else []
+    real = [d for d in real if (d["run"]["state"].get("target_after"))]
+    if real:
+        t = [d["run"]["state"]["target_after"] for d in real]
+        out.append(f"* **Approved end to end (section 3):** {len(real)} real runs through the web UI, approved and applied: "
+                   + "; ".join(f"{fmt(x['before_ms'])} → {fmt(x['after_ms'])} ms ({fmt(x['speedup'])}×)" for x in t)
+                   + " on the real database, re-timed after the change.")
     if main:
         cr = [x for x in rows if x["phase"] == "cold"]
         out.append(f"* **Cost:** {round(statistics.mean([x['prompt_tokens'] + x['completion_tokens'] for x in cr])):,} tokens and "
@@ -596,7 +666,7 @@ def main() -> None:
         "PILOT_BAD": thr["max_bad_speedup"], "PILOT_GOOD": thr["min_good_speedup"], "THRESHOLD": thr["speedup_threshold"],
         "REPEATS": len((m or {}).get("repeats", [])) or "3 (planned)", "SUMMARY": summary_text,
         "MAIN_RESULTS": main_results(m), "PER_TASK": per_task(m), "ABLATION_ATTEMPTS": ablation_attempts(m, abl, narr),
-        "ABLATION_MEMORY": ablation_memory(mem, narr), "ABLATION_MODEL": extra_model(m, narr), "ROUTING": routing_section(m, narr), "RAG_METRICS": rag_metrics(m), "ADVERSARIAL": adversarial(narr), "GUARDRAIL_MATRIX": guardrail_matrix(),
+        "ABLATION_MEMORY": ablation_memory(mem, narr), "ABLATION_MODEL": extra_model(m, narr), "ROUTING": routing_section(m, narr), "REAL_UI_RUNS": real_ui_runs(), "RAG_METRICS": rag_metrics(m), "ADVERSARIAL": adversarial(narr), "GUARDRAIL_MATRIX": guardrail_matrix(),
         "FAILURE_MODES": failure_modes(narr), "COST": cost(m, narr),
         "LIMITATIONS": "\n".join(f"* {x}" for x in narr.get("limitations", [])) or PENDING,
     }

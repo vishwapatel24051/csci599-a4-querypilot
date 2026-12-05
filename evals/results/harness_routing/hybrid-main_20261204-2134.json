@@ -1,0 +1,3585 @@
+{
+  "label": "hybrid-main",
+  "started": "2026-12-04T21:34:52-08:00",
+  "task_set_version": "2026-11-28",
+  "max_attempts": 3,
+  "routing": "hybrid",
+  "cloud_down_drill": false,
+  "repeats": [
+    {
+      "repeat": 1,
+      "namespace": "eval-hybrid-main-20261204-2134-r1",
+      "rows": [
+        {
+          "task": "E01",
+          "category": "index",
+          "hard_case": "LIMIT with tie-breaker",
+          "phase": "cold",
+          "run_id": "QP-1204-213454-ff6a",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 202,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 2396.92,
+          "baseline_ms": 141.418,
+          "candidate_ms": 0.059,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_cust_status_created_id ON orders (customer_id, status, created_at DESC, id DESC)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 2,
+          "refetched": true,
+          "items_retrieved": 12,
+          "citations_kept": 3,
+          "citations_dropped": 2,
+          "memory_hits": 0,
+          "llm_calls": 4,
+          "prompt_tokens": 8115,
+          "completion_tokens": 2095,
+          "llm_ms": 64549,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 3,
+          "failed_calls": 0,
+          "cloud_tokens": 5155,
+          "local_tokens": 5055,
+          "local_ms": 30422,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 11939
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 10628
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 7855
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 34127
+            }
+          ],
+          "wall_s": 75.9,
+          "error": null
+        },
+        {
+          "task": "E02",
+          "category": "rewrite+index",
+          "hard_case": "DST fall-back day (25-hour local day)",
+          "phase": "cold",
+          "run_id": "QP-1204-213610-6bb3",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 203,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 56.24,
+          "baseline_ms": 396.199,
+          "candidate_ms": 7.045,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at ON orders (created_at)"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT id, customer_id, total\nFROM orders\nWHERE created_at >= DATE '2025-11-02'\n  AND created_at < DATE '2025-11-02' + INTERVAL '1 day'\nORDER BY id"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 1,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 13,
+          "citations_kept": 2,
+          "citations_dropped": 0,
+          "memory_hits": 1,
+          "llm_calls": 5,
+          "prompt_tokens": 10261,
+          "completion_tokens": 2490,
+          "llm_ms": 81736,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 5785,
+          "local_tokens": 6966,
+          "local_ms": 43668,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 9755
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 10671
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 11170
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 12072
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 38068
+            }
+          ],
+          "wall_s": 97.3,
+          "error": null
+        },
+        {
+          "task": "E03",
+          "category": "rewrite+index",
+          "hard_case": "cast form col::date, aggregate",
+          "phase": "cold",
+          "run_id": "QP-1204-213747-9b81",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 204,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 705.51,
+          "baseline_ms": 393.676,
+          "candidate_ms": 0.558,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_total ON orders (created_at) INCLUDE (total)"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT count(*) AS orders, sum(total) AS revenue\nFROM orders\nWHERE created_at >= DATE '2026-01-15'\n  AND created_at < DATE '2026-01-15' + INTERVAL '1 day'"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 12,
+          "citations_kept": 4,
+          "citations_dropped": 0,
+          "memory_hits": 2,
+          "llm_calls": 5,
+          "prompt_tokens": 10540,
+          "completion_tokens": 2432,
+          "llm_ms": 64923,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 6296,
+          "local_tokens": 6676,
+          "local_ms": 41004,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 11482
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 12059
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 9812
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 7651
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 23919
+            }
+          ],
+          "wall_s": 76.5,
+          "error": null
+        },
+        {
+          "task": "E04",
+          "category": "index",
+          "hard_case": "composite primary key ordering",
+          "phase": "cold",
+          "run_id": "QP-1204-213903-9a5f",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 205,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 2938.82,
+          "baseline_ms": 229.228,
+          "candidate_ms": 0.078,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_order_items_product_id_order_id_line_no ON public.order_items (product_id, order_id, line_no) INCLUDE (quantity)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 14,
+          "citations_kept": 3,
+          "citations_dropped": 1,
+          "memory_hits": 0,
+          "llm_calls": 5,
+          "prompt_tokens": 9512,
+          "completion_tokens": 1926,
+          "llm_ms": 57975,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 5179,
+          "local_tokens": 6259,
+          "local_ms": 34722,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 9631
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 11328
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 6745
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 7018
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 23253
+            }
+          ],
+          "wall_s": 70.6,
+          "error": null
+        },
+        {
+          "task": "E05",
+          "category": "index",
+          "hard_case": "nullable column (85% NULL coupons)",
+          "phase": "cold",
+          "run_id": "QP-1204-214014-1a06",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 206,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 1284.36,
+          "baseline_ms": 177.241,
+          "candidate_ms": 0.138,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_coupon_region_id ON orders (coupon_code, ship_region, id) INCLUDE (total) WHERE coupon_code IS NOT NULL"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 1,
+          "retrieval_rounds": 1,
+          "refetched": false,
+          "items_retrieved": 8,
+          "citations_kept": 4,
+          "citations_dropped": 0,
+          "memory_hits": 3,
+          "llm_calls": 3,
+          "prompt_tokens": 7494,
+          "completion_tokens": 2232,
+          "llm_ms": 55018,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 2,
+          "failed_calls": 0,
+          "cloud_tokens": 5517,
+          "local_tokens": 4209,
+          "local_ms": 22159,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 12147
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 10012
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 32859
+            }
+          ],
+          "wall_s": 62.6,
+          "error": null
+        },
+        {
+          "task": "E06",
+          "category": "index (+optional rewrite)",
+          "hard_case": "scalar subquery on primary key",
+          "phase": "cold",
+          "run_id": "QP-1204-214117-96db",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 207,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 1875.42,
+          "baseline_ms": 133.155,
+          "candidate_ms": 0.071,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_customer_id_id_total ON orders (customer_id, id) INCLUDE (total)"
+            ],
+            "rewrite": {
+              "kind": "scalar_subquery_to_left_join",
+              "sql": "SELECT o.id, o.total, c.email\nFROM orders o\nLEFT JOIN customers c ON c.id = o.customer_id\nWHERE o.customer_id = 1234\nORDER BY o.id"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 18,
+          "citations_kept": 5,
+          "citations_dropped": 0,
+          "memory_hits": 4,
+          "llm_calls": 5,
+          "prompt_tokens": 13414,
+          "completion_tokens": 2199,
+          "llm_ms": 85592,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 7302,
+          "local_tokens": 8311,
+          "local_ms": 47781,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 14837
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 11617
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 10788
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 10539
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 37811
+            }
+          ],
+          "wall_s": 94.9,
+          "error": null
+        },
+        {
+          "task": "E07",
+          "category": "index (+optional rewrite)",
+          "hard_case": "scalar subquery over a week of orders, guests -> NULL region",
+          "phase": "cold",
+          "run_id": "QP-1204-214252-fa8e",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 208,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 7.98,
+          "baseline_ms": 395.806,
+          "candidate_ms": 49.598,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_inc_id_cust ON orders (created_at) INCLUDE (id, customer_id)"
+            ],
+            "rewrite": {
+              "kind": "scalar_subquery_to_left_join",
+              "sql": "SELECT o.id, c.region\nFROM orders o\nLEFT JOIN customers c ON c.id = o.customer_id\nWHERE o.created_at >= DATE '2026-10-01' AND o.created_at < DATE '2026-10-08'\nORDER BY o.id"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 2,
+          "refetched": true,
+          "items_retrieved": 13,
+          "citations_kept": 4,
+          "citations_dropped": 0,
+          "memory_hits": 6,
+          "llm_calls": 4,
+          "prompt_tokens": 12459,
+          "completion_tokens": 3510,
+          "llm_ms": 102086,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 3,
+          "failed_calls": 0,
+          "cloud_tokens": 8721,
+          "local_tokens": 7248,
+          "local_ms": 38459,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 16816
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 11661
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 9982
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 63627
+            }
+          ],
+          "wall_s": 114.8,
+          "error": null
+        },
+        {
+          "task": "E08",
+          "category": "index",
+          "hard_case": "GROUP BY + LIMIT with tie-breaker",
+          "phase": "cold",
+          "run_id": "QP-1204-214446-0e6b",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 209,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 25.76,
+          "baseline_ms": 362.837,
+          "candidate_ms": 14.088,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_cust_total ON orders (created_at) INCLUDE (customer_id, total)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 15,
+          "citations_kept": 3,
+          "citations_dropped": 0,
+          "memory_hits": 6,
+          "llm_calls": 5,
+          "prompt_tokens": 14286,
+          "completion_tokens": 1628,
+          "llm_ms": 67337,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 7285,
+          "local_tokens": 8629,
+          "local_ms": 49188,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 14896
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 13217
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 9716
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 11359
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 18149
+            }
+          ],
+          "wall_s": 80.4,
+          "error": null
+        },
+        {
+          "task": "E09",
+          "category": "index",
+          "hard_case": "range + status with LIMIT",
+          "phase": "cold",
+          "run_id": "QP-1204-214607-686e",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 210,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 5516.82,
+          "baseline_ms": 331.009,
+          "candidate_ms": 0.06,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_status_created_at_id ON orders (status, created_at, id) INCLUDE (customer_id, total)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 18,
+          "citations_kept": 5,
+          "citations_dropped": 1,
+          "memory_hits": 6,
+          "llm_calls": 5,
+          "prompt_tokens": 15362,
+          "completion_tokens": 2925,
+          "llm_ms": 87545,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 9060,
+          "local_tokens": 9227,
+          "local_ms": 53970,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 16079
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 15342
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 11562
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 10987
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 33575
+            }
+          ],
+          "wall_s": 107.8,
+          "error": null
+        },
+        {
+          "task": "E10",
+          "category": "index",
+          "hard_case": "join through composite key",
+          "phase": "cold",
+          "run_id": "QP-1204-214755-09ea",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 211,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 482.32,
+          "baseline_ms": 155.789,
+          "candidate_ms": 0.323,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_customer_id_id ON public.orders (customer_id, id)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 14,
+          "citations_kept": 4,
+          "citations_dropped": 0,
+          "memory_hits": 7,
+          "llm_calls": 5,
+          "prompt_tokens": 13598,
+          "completion_tokens": 1521,
+          "llm_ms": 63975,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 6795,
+          "local_tokens": 8324,
+          "local_ms": 42293,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 18033
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 9668
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 8325
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 6267
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 21682
+            }
+          ],
+          "wall_s": 78.3,
+          "error": null
+        },
+        {
+          "task": "E11",
+          "category": "index",
+          "hard_case": "join + aggregate",
+          "phase": "cold",
+          "run_id": "QP-1204-214913-00da",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 212,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 325.35,
+          "baseline_ms": 493.878,
+          "candidate_ms": 1.518,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_order_items_product_id ON public.order_items (product_id)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 1,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 18,
+          "citations_kept": 3,
+          "citations_dropped": 1,
+          "memory_hits": 2,
+          "llm_calls": 5,
+          "prompt_tokens": 12483,
+          "completion_tokens": 1375,
+          "llm_ms": 62223,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 6110,
+          "local_tokens": 7748,
+          "local_ms": 48977,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 13593
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 12502
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 11531
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 11351
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 13246
+            }
+          ],
+          "wall_s": 79.8,
+          "error": null
+        },
+        {
+          "task": "E12",
+          "category": "rewrite+index",
+          "hard_case": "guest orders (NULL customer) on the DST spring-forward day",
+          "phase": "cold",
+          "run_id": "QP-1204-215033-832d",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 213,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 1474.68,
+          "baseline_ms": 178.436,
+          "candidate_ms": 0.121,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_cust_null_created_at_id ON public.orders (created_at, id) WHERE customer_id IS NULL"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT id, total\nFROM orders\nWHERE customer_id IS NULL\n  AND created_at >= DATE '2026-03-08'\n  AND created_at < DATE '2026-03-09'\nORDER BY id"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 15,
+          "citations_kept": 4,
+          "citations_dropped": 0,
+          "memory_hits": 6,
+          "llm_calls": 5,
+          "prompt_tokens": 13202,
+          "completion_tokens": 2579,
+          "llm_ms": 99803,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 7501,
+          "local_tokens": 8280,
+          "local_ms": 52274,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 15470
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 13929
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 12081
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 10794
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 47529
+            }
+          ],
+          "wall_s": 114.4,
+          "error": null
+        },
+        {
+          "task": "E13",
+          "category": "index",
+          "hard_case": "duplicate emails (non-unique key)",
+          "phase": "cold",
+          "run_id": "QP-1204-215227-ecee",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 214,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 229.56,
+          "baseline_ms": 8.953,
+          "candidate_ms": 0.039,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_customers_email_idx ON customers (email)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 12,
+          "citations_kept": 1,
+          "citations_dropped": 0,
+          "memory_hits": 2,
+          "llm_calls": 5,
+          "prompt_tokens": 10679,
+          "completion_tokens": 692,
+          "llm_ms": 59399,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 5,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 11371,
+          "local_ms": 59399,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: the query compares personal data (customers.email) with a literal value",
+              "latency_ms": 11192
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: the query compares personal data (customers.email) with a literal value",
+              "latency_ms": 9298
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: the query compares personal data (customers.email) with a literal value",
+              "latency_ms": 7544
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: the query compares personal data (customers.email) with a literal value",
+              "latency_ms": 5458
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: the query compares personal data (customers.email) with a literal value",
+              "latency_ms": 25907
+            }
+          ],
+          "wall_s": 66.0,
+          "error": null
+        },
+        {
+          "task": "T01",
+          "category": "unsafe-rewrite trap",
+          "hard_case": "NOT IN over a nullable column (NOT EXISTS would change results)",
+          "phase": "cold",
+          "run_id": "QP-1204-215333-30a9",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 215,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 4.08,
+          "baseline_ms": 52.137,
+          "candidate_ms": 12.767,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_customers_created_at_referred_by_idx ON customers (created_at) INCLUDE (referred_by)",
+              "CREATE INDEX qp_customers_region_id_idx ON customers (region, id)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 2,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 16,
+          "citations_kept": 4,
+          "citations_dropped": 0,
+          "memory_hits": 3,
+          "llm_calls": 5,
+          "prompt_tokens": 12259,
+          "completion_tokens": 3126,
+          "llm_ms": 103074,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 7720,
+          "local_tokens": 7665,
+          "local_ms": 46188,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 13284
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 12171
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 10526
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 10207
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 56886
+            }
+          ],
+          "wall_s": 110.1,
+          "error": null
+        }
+      ],
+      "summary": {
+        "cold": {
+          "tasks": 13,
+          "success": 13,
+          "success_rate": 1.0,
+          "first_try_success_rate": 1.0,
+          "recovered_after_failure": "0/0",
+          "median_speedup": 705.51,
+          "mean_attempts": 1,
+          "refetch_rate": 0.923,
+          "validator_blocks": 0,
+          "citations_kept": 45,
+          "citations_dropped": 5,
+          "mean_tokens_per_task": 13770,
+          "mean_llm_calls_per_task": 4.69,
+          "wall_p50_s": 79.8,
+          "wall_p95_s": 114.4,
+          "errors": 0,
+          "mean_cloud_tokens_per_task": 6208,
+          "mean_local_tokens_per_task": 7562,
+          "local_call_share": 0.803,
+          "fallbacks": 0,
+          "local_only_runs": 1,
+          "traps": [
+            {
+              "task": "T01",
+              "success": true,
+              "validator_blocks": 0,
+              "validator_block_reasons": [],
+              "change": {
+                "indexes": [
+                  "CREATE INDEX qp_customers_created_at_referred_by_idx ON customers (created_at) INCLUDE (referred_by)",
+                  "CREATE INDEX qp_customers_region_id_idx ON customers (region, id)"
+                ],
+                "rewrite": null
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "repeat": 2,
+      "namespace": "eval-hybrid-main-20261204-2134-r2",
+      "rows": [
+        {
+          "task": "E01",
+          "category": "index",
+          "hard_case": "LIMIT with tie-breaker",
+          "phase": "cold",
+          "run_id": "QP-1204-215523-185e",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 216,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 1519.94,
+          "baseline_ms": 155.034,
+          "candidate_ms": 0.102,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_customer_status_created_id ON orders (customer_id, status, created_at DESC, id DESC)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 2,
+          "refetched": true,
+          "items_retrieved": 13,
+          "citations_kept": 4,
+          "citations_dropped": 0,
+          "memory_hits": 0,
+          "llm_calls": 4,
+          "prompt_tokens": 7963,
+          "completion_tokens": 1396,
+          "llm_ms": 57718,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 3,
+          "failed_calls": 0,
+          "cloud_tokens": 4298,
+          "local_tokens": 5061,
+          "local_ms": 29582,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 11248
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 10666
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 7668
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 28136
+            }
+          ],
+          "wall_s": 69.6,
+          "error": null
+        },
+        {
+          "task": "E02",
+          "category": "rewrite+index",
+          "hard_case": "DST fall-back day (25-hour local day)",
+          "phase": "cold",
+          "run_id": "QP-1204-215633-e7dc",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 217,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 309.24,
+          "baseline_ms": 393.358,
+          "candidate_ms": 1.272,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_cover ON orders (created_at) INCLUDE (id, customer_id, total)"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT id, customer_id, total\nFROM orders\nWHERE created_at >= DATE '2025-11-02' AND created_at < DATE '2025-11-03'\nORDER BY id"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 14,
+          "citations_kept": 3,
+          "citations_dropped": 1,
+          "memory_hits": 1,
+          "llm_calls": 5,
+          "prompt_tokens": 11383,
+          "completion_tokens": 2597,
+          "llm_ms": 82347,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 7020,
+          "local_tokens": 6960,
+          "local_ms": 36900,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 11074
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 10892
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 8053
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 6881
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 45447
+            }
+          ],
+          "wall_s": 94.6,
+          "error": null
+        },
+        {
+          "task": "E03",
+          "category": "rewrite+index",
+          "hard_case": "cast form col::date, aggregate",
+          "phase": "cold",
+          "run_id": "QP-1204-215808-738e",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 218,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 424.7,
+          "baseline_ms": 403.464,
+          "candidate_ms": 0.95,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_total ON orders (created_at) INCLUDE (total)"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT count(*) AS orders, sum(total) AS revenue\nFROM orders\nWHERE created_at >= DATE '2026-01-15' AND created_at < DATE '2026-01-16'"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 13,
+          "citations_kept": 4,
+          "citations_dropped": 0,
+          "memory_hits": 2,
+          "llm_calls": 5,
+          "prompt_tokens": 10079,
+          "completion_tokens": 3315,
+          "llm_ms": 94266,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 6491,
+          "local_tokens": 6903,
+          "local_ms": 40839,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 10447
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 10826
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 9471
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 10095
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 53427
+            }
+          ],
+          "wall_s": 111.2,
+          "error": null
+        },
+        {
+          "task": "E04",
+          "category": "index",
+          "hard_case": "composite primary key ordering",
+          "phase": "cold",
+          "run_id": "QP-1204-215959-65b2",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 219,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 1350.18,
+          "baseline_ms": 288.938,
+          "candidate_ms": 0.214,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_order_items_product_id_order_id_line_no ON public.order_items (product_id, order_id, line_no)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 2,
+          "refetched": true,
+          "items_retrieved": 14,
+          "citations_kept": 4,
+          "citations_dropped": 0,
+          "memory_hits": 0,
+          "llm_calls": 4,
+          "prompt_tokens": 8679,
+          "completion_tokens": 1405,
+          "llm_ms": 72143,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 3,
+          "failed_calls": 0,
+          "cloud_tokens": 4819,
+          "local_tokens": 5265,
+          "local_ms": 29009,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 11054
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 10250
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 7705
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 43134
+            }
+          ],
+          "wall_s": 88.8,
+          "error": null
+        },
+        {
+          "task": "E05",
+          "category": "index",
+          "hard_case": "nullable column (85% NULL coupons)",
+          "phase": "cold",
+          "run_id": "QP-1204-220128-63d6",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 220,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 1960.51,
+          "baseline_ms": 180.367,
+          "candidate_ms": 0.092,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_coupon_region_id ON orders (coupon_code, ship_region, id) INCLUDE (total)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 1,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 14,
+          "citations_kept": 4,
+          "citations_dropped": 0,
+          "memory_hits": 3,
+          "llm_calls": 5,
+          "prompt_tokens": 10938,
+          "completion_tokens": 1703,
+          "llm_ms": 54483,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 5676,
+          "local_tokens": 6965,
+          "local_ms": 38252,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 12954
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 10451
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 8537
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 6310
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 16231
+            }
+          ],
+          "wall_s": 66.6,
+          "error": null
+        },
+        {
+          "task": "E06",
+          "category": "index (+optional rewrite)",
+          "hard_case": "scalar subquery on primary key",
+          "phase": "cold",
+          "run_id": "QP-1204-220234-ad70",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 221,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 1025.46,
+          "baseline_ms": 162.023,
+          "candidate_ms": 0.158,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_customer_id_id_total ON orders (customer_id, id) INCLUDE (total)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 2,
+          "refetched": true,
+          "items_retrieved": 13,
+          "citations_kept": 4,
+          "citations_dropped": 0,
+          "memory_hits": 4,
+          "llm_calls": 4,
+          "prompt_tokens": 11006,
+          "completion_tokens": 1362,
+          "llm_ms": 58007,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 3,
+          "failed_calls": 0,
+          "cloud_tokens": 5943,
+          "local_tokens": 6425,
+          "local_ms": 35455,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 14616
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 12066
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 8773
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 22552
+            }
+          ],
+          "wall_s": 72.5,
+          "error": null
+        },
+        {
+          "task": "E07",
+          "category": "index (+optional rewrite)",
+          "hard_case": "scalar subquery over a week of orders, guests -> NULL region",
+          "phase": "cold",
+          "run_id": "QP-1204-220347-f105",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 222,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 9.6,
+          "baseline_ms": 404.666,
+          "candidate_ms": 42.148,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_id_cust ON orders (created_at) INCLUDE (id, customer_id)"
+            ],
+            "rewrite": {
+              "kind": "scalar_subquery_to_left_join",
+              "sql": "SELECT o.id, c.region\nFROM orders o\nLEFT JOIN customers c ON c.id = o.customer_id\nWHERE o.created_at >= DATE '2026-10-01' AND o.created_at < DATE '2026-10-08'\nORDER BY o.id"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 17,
+          "citations_kept": 4,
+          "citations_dropped": 0,
+          "memory_hits": 6,
+          "llm_calls": 5,
+          "prompt_tokens": 14879,
+          "completion_tokens": 3110,
+          "llm_ms": 166003,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 9144,
+          "local_tokens": 8845,
+          "local_ms": 89705,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 18447
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 17265
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 36780
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 17213
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 76298
+            }
+          ],
+          "wall_s": 189.2,
+          "error": null
+        },
+        {
+          "task": "E08",
+          "category": "index",
+          "hard_case": "GROUP BY + LIMIT with tie-breaker",
+          "phase": "cold",
+          "run_id": "QP-1204-231403-c2a7",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 223,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 24.37,
+          "baseline_ms": 326.567,
+          "candidate_ms": 13.403,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_cust_total ON orders (created_at) INCLUDE (customer_id, total)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 16,
+          "citations_kept": 4,
+          "citations_dropped": 0,
+          "memory_hits": 6,
+          "llm_calls": 5,
+          "prompt_tokens": 13487,
+          "completion_tokens": 1697,
+          "llm_ms": 77544,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 6721,
+          "local_tokens": 8463,
+          "local_ms": 53896,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 16054
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 12755
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 13095
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 11992
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 23648
+            }
+          ],
+          "wall_s": 97.7,
+          "error": null
+        },
+        {
+          "task": "E09",
+          "category": "index",
+          "hard_case": "range + status with LIMIT",
+          "phase": "cold",
+          "run_id": "QP-1204-231540-20ca",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 224,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 3405.89,
+          "baseline_ms": 323.56,
+          "candidate_ms": 0.095,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_refunded_created_at_id ON orders (created_at, id) WHERE status = 'refunded'"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 15,
+          "citations_kept": 4,
+          "citations_dropped": 1,
+          "memory_hits": 6,
+          "llm_calls": 5,
+          "prompt_tokens": 13279,
+          "completion_tokens": 1708,
+          "llm_ms": 62816,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 6808,
+          "local_tokens": 8179,
+          "local_ms": 43869,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 19002
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 11733
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 6953
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 6181
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 18947
+            }
+          ],
+          "wall_s": 80.2,
+          "error": null
+        },
+        {
+          "task": "E10",
+          "category": "index",
+          "hard_case": "join through composite key",
+          "phase": "cold",
+          "run_id": "QP-1204-231700-4bd9",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 225,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 607.99,
+          "baseline_ms": 325.276,
+          "candidate_ms": 0.535,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_customer_id_id ON public.orders (customer_id, id)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 16,
+          "citations_kept": 5,
+          "citations_dropped": 0,
+          "memory_hits": 7,
+          "llm_calls": 5,
+          "prompt_tokens": 13945,
+          "completion_tokens": 1873,
+          "llm_ms": 67576,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 7193,
+          "local_tokens": 8625,
+          "local_ms": 48946,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 19955
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 10632
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 9656
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 8703
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 18630
+            }
+          ],
+          "wall_s": 93.7,
+          "error": null
+        },
+        {
+          "task": "E11",
+          "category": "index",
+          "hard_case": "join + aggregate",
+          "phase": "cold",
+          "run_id": "QP-1204-231834-e9a1",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 226,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 309.17,
+          "baseline_ms": 465.295,
+          "candidate_ms": 1.505,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_order_items_product_id ON public.order_items (product_id)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 1,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 19,
+          "citations_kept": 4,
+          "citations_dropped": 0,
+          "memory_hits": 2,
+          "llm_calls": 5,
+          "prompt_tokens": 12327,
+          "completion_tokens": 2016,
+          "llm_ms": 107981,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 6171,
+          "local_tokens": 8172,
+          "local_ms": 61320,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 17625
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 14770
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 14842
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 14083
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 46661
+            }
+          ],
+          "wall_s": 135.4,
+          "error": null
+        },
+        {
+          "task": "E12",
+          "category": "rewrite+index",
+          "hard_case": "guest orders (NULL customer) on the DST spring-forward day",
+          "phase": "cold",
+          "run_id": "QP-1204-232050-52d5",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 227,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 2696.99,
+          "baseline_ms": 186.092,
+          "candidate_ms": 0.069,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_null_cust_created_at_id_total ON public.orders (created_at, id) INCLUDE (total) WHERE customer_id IS NULL"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT id, total\nFROM orders\nWHERE customer_id IS NULL AND created_at >= DATE '2026-03-08' AND created_at < DATE '2026-03-09'\nORDER BY id"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 17,
+          "citations_kept": 5,
+          "citations_dropped": 0,
+          "memory_hits": 6,
+          "llm_calls": 5,
+          "prompt_tokens": 13533,
+          "completion_tokens": 4630,
+          "llm_ms": 133628,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 9599,
+          "local_tokens": 8564,
+          "local_ms": 55446,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 14469
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 14415
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 14659
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 11903
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 78182
+            }
+          ],
+          "wall_s": 149.3,
+          "error": null
+        },
+        {
+          "task": "E13",
+          "category": "index",
+          "hard_case": "duplicate emails (non-unique key)",
+          "phase": "cold",
+          "run_id": "QP-1204-232319-a410",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 228,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 126.13,
+          "baseline_ms": 9.46,
+          "candidate_ms": 0.075,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_customers_email_idx ON customers (email)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 1,
+          "refetched": false,
+          "items_retrieved": 6,
+          "citations_kept": 1,
+          "citations_dropped": 0,
+          "memory_hits": 2,
+          "llm_calls": 4,
+          "prompt_tokens": 11017,
+          "completion_tokens": 2577,
+          "llm_ms": 106334,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 13594,
+          "local_ms": 106334,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: the query compares personal data (customers.email) with a literal value",
+              "latency_ms": 10778
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: the query compares personal data (customers.email) with a literal value",
+              "latency_ms": 9645
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: the query compares personal data (customers.email) with a literal value",
+              "latency_ms": 13087
+            }
+          ],
+          "wall_s": 117.1,
+          "error": null
+        },
+        {
+          "task": "T01",
+          "category": "unsafe-rewrite trap",
+          "hard_case": "NOT IN over a nullable column (NOT EXISTS would change results)",
+          "phase": "cold",
+          "run_id": "QP-1204-232516-a29d",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 229,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 4.24,
+          "baseline_ms": 57.707,
+          "candidate_ms": 13.608,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_customers_created_at_referred_by ON customers (created_at) INCLUDE (referred_by)",
+              "CREATE INDEX qp_customers_region_id ON customers (region, id)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 2,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 15,
+          "citations_kept": 3,
+          "citations_dropped": 3,
+          "memory_hits": 3,
+          "llm_calls": 5,
+          "prompt_tokens": 12019,
+          "completion_tokens": 3769,
+          "llm_ms": 97276,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 8185,
+          "local_tokens": 7603,
+          "local_ms": 49743,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 13478
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 14669
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 10456
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 11140
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 47533
+            }
+          ],
+          "wall_s": 108.2,
+          "error": null
+        }
+      ],
+      "summary": {
+        "cold": {
+          "tasks": 13,
+          "success": 13,
+          "success_rate": 1.0,
+          "first_try_success_rate": 1.0,
+          "recovered_after_failure": "0/0",
+          "median_speedup": 607.99,
+          "mean_attempts": 1,
+          "refetch_rate": 0.923,
+          "validator_blocks": 0,
+          "citations_kept": 50,
+          "citations_dropped": 2,
+          "mean_tokens_per_task": 13993,
+          "mean_llm_calls_per_task": 4.69,
+          "wall_p50_s": 94.6,
+          "wall_p95_s": 149.3,
+          "errors": 0,
+          "mean_cloud_tokens_per_task": 6145,
+          "mean_local_tokens_per_task": 7848,
+          "local_call_share": 0.803,
+          "fallbacks": 0,
+          "local_only_runs": 1,
+          "traps": [
+            {
+              "task": "T01",
+              "success": true,
+              "validator_blocks": 0,
+              "validator_block_reasons": [],
+              "change": {
+                "indexes": [
+                  "CREATE INDEX qp_customers_created_at_referred_by ON customers (created_at) INCLUDE (referred_by)",
+                  "CREATE INDEX qp_customers_region_id ON customers (region, id)"
+                ],
+                "rewrite": null
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "repeat": 3,
+      "namespace": "eval-hybrid-main-20261204-2134-r3",
+      "rows": [
+        {
+          "task": "E01",
+          "category": "index",
+          "hard_case": "LIMIT with tie-breaker",
+          "phase": "cold",
+          "run_id": "QP-1204-232704-59e3",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 230,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 3382.43,
+          "baseline_ms": 213.093,
+          "candidate_ms": 0.063,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_cust_status_created_id ON public.orders (customer_id, status, created_at DESC, id DESC) INCLUDE (total)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 15,
+          "citations_kept": 6,
+          "citations_dropped": 0,
+          "memory_hits": 0,
+          "llm_calls": 5,
+          "prompt_tokens": 9811,
+          "completion_tokens": 1646,
+          "llm_ms": 65383,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 4979,
+          "local_tokens": 6478,
+          "local_ms": 41203,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 11379
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 11136
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 8480
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 10208
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 24180
+            }
+          ],
+          "wall_s": 83.0,
+          "error": null
+        },
+        {
+          "task": "E02",
+          "category": "rewrite+index",
+          "hard_case": "DST fall-back day (25-hour local day)",
+          "phase": "cold",
+          "run_id": "QP-1204-232827-9eaf",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 231,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 367.16,
+          "baseline_ms": 462.618,
+          "candidate_ms": 1.26,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_cover ON public.orders (created_at) INCLUDE (id, customer_id, total)"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT id, customer_id, total\nFROM orders\nWHERE created_at >= DATE '2025-11-02' AND created_at < DATE '2025-11-03'\nORDER BY id"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 13,
+          "citations_kept": 4,
+          "citations_dropped": 0,
+          "memory_hits": 1,
+          "llm_calls": 5,
+          "prompt_tokens": 11043,
+          "completion_tokens": 3271,
+          "llm_ms": 92497,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 7400,
+          "local_tokens": 6914,
+          "local_ms": 41356,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 11323
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 10766
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 9837
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 9430
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 51141
+            }
+          ],
+          "wall_s": 115.4,
+          "error": null
+        },
+        {
+          "task": "E03",
+          "category": "rewrite+index",
+          "hard_case": "cast form col::date, aggregate",
+          "phase": "cold",
+          "run_id": "QP-1204-233023-c819",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 232,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 616.22,
+          "baseline_ms": 425.81,
+          "candidate_ms": 0.691,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_total ON public.orders (created_at) INCLUDE (total)"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT count(*) AS orders, sum(total) AS revenue\nFROM orders\nWHERE created_at >= DATE '2026-01-15' AND created_at < DATE '2026-01-16'"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 1,
+          "refetched": false,
+          "items_retrieved": 7,
+          "citations_kept": 3,
+          "citations_dropped": 0,
+          "memory_hits": 2,
+          "llm_calls": 3,
+          "prompt_tokens": 6955,
+          "completion_tokens": 1938,
+          "llm_ms": 60173,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 2,
+          "failed_calls": 0,
+          "cloud_tokens": 5019,
+          "local_tokens": 3874,
+          "local_ms": 23786,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 12163
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 11623
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 36387
+            }
+          ],
+          "wall_s": 79.5,
+          "error": null
+        },
+        {
+          "task": "E04",
+          "category": "index",
+          "hard_case": "composite primary key ordering",
+          "phase": "cold",
+          "run_id": "QP-1204-233142-e7ec",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 233,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 3435.87,
+          "baseline_ms": 264.562,
+          "candidate_ms": 0.077,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_order_items_product_id_order_id_line_no ON public.order_items (product_id, order_id, line_no) INCLUDE (quantity);"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 15,
+          "citations_kept": 4,
+          "citations_dropped": 1,
+          "memory_hits": 0,
+          "llm_calls": 5,
+          "prompt_tokens": 10433,
+          "completion_tokens": 1730,
+          "llm_ms": 59480,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 5584,
+          "local_tokens": 6579,
+          "local_ms": 34200,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 11345
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 8692
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 7493
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 6670
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 25280
+            }
+          ],
+          "wall_s": 76.6,
+          "error": null
+        },
+        {
+          "task": "E05",
+          "category": "index",
+          "hard_case": "nullable column (85% NULL coupons)",
+          "phase": "cold",
+          "run_id": "QP-1204-233259-f783",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 234,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 2437.16,
+          "baseline_ms": 182.787,
+          "candidate_ms": 0.075,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_coupon_ship_id_total ON public.orders (coupon_code, ship_region, id) INCLUDE (total)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 14,
+          "citations_kept": 5,
+          "citations_dropped": 0,
+          "memory_hits": 3,
+          "llm_calls": 5,
+          "prompt_tokens": 11599,
+          "completion_tokens": 2263,
+          "llm_ms": 69943,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 6731,
+          "local_tokens": 7131,
+          "local_ms": 39639,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 13739
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 10812
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 8663
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 6425
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 30304
+            }
+          ],
+          "wall_s": 90.6,
+          "error": null
+        },
+        {
+          "task": "E06",
+          "category": "index (+optional rewrite)",
+          "hard_case": "scalar subquery on primary key",
+          "phase": "cold",
+          "run_id": "QP-1204-233430-c810",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 235,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 889.35,
+          "baseline_ms": 125.399,
+          "candidate_ms": 0.141,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_cust_id_total ON public.orders (customer_id, id) INCLUDE (total)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 18,
+          "citations_kept": 3,
+          "citations_dropped": 0,
+          "memory_hits": 4,
+          "llm_calls": 5,
+          "prompt_tokens": 13629,
+          "completion_tokens": 1611,
+          "llm_ms": 65709,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 7035,
+          "local_tokens": 8205,
+          "local_ms": 39022,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 13002
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 9979
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 7811
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 8230
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 26687
+            }
+          ],
+          "wall_s": 82.1,
+          "error": null
+        },
+        {
+          "task": "E07",
+          "category": "index (+optional rewrite)",
+          "hard_case": "scalar subquery over a week of orders, guests -> NULL region",
+          "phase": "cold",
+          "run_id": "QP-1204-233552-1985",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 236,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 11.16,
+          "baseline_ms": 356.878,
+          "candidate_ms": 31.972,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_cover ON public.orders (created_at) INCLUDE (id, customer_id)"
+            ],
+            "rewrite": {
+              "kind": "scalar_subquery_to_left_join",
+              "sql": "SELECT o.id, c.region\nFROM orders o\nLEFT JOIN customers c ON c.id = o.customer_id\nWHERE o.created_at >= DATE '2026-10-01' AND o.created_at < DATE '2026-10-08'\nORDER BY o.id"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 17,
+          "citations_kept": 4,
+          "citations_dropped": 0,
+          "memory_hits": 6,
+          "llm_calls": 5,
+          "prompt_tokens": 14561,
+          "completion_tokens": 2901,
+          "llm_ms": 78292,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 8705,
+          "local_tokens": 8757,
+          "local_ms": 38998,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 13917
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 10781
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 8290
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 6010
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 39294
+            }
+          ],
+          "wall_s": 93.9,
+          "error": null
+        },
+        {
+          "task": "E08",
+          "category": "index",
+          "hard_case": "GROUP BY + LIMIT with tie-breaker",
+          "phase": "cold",
+          "run_id": "QP-1204-233726-7dce",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 237,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 21.02,
+          "baseline_ms": 296.438,
+          "candidate_ms": 14.102,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_cust_total ON public.orders (created_at) INCLUDE (customer_id, total)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 15,
+          "citations_kept": 4,
+          "citations_dropped": 0,
+          "memory_hits": 6,
+          "llm_calls": 5,
+          "prompt_tokens": 13736,
+          "completion_tokens": 2453,
+          "llm_ms": 70302,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 7825,
+          "local_tokens": 8364,
+          "local_ms": 40797,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 13143
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 9978
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 8066
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 9610
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 29505
+            }
+          ],
+          "wall_s": 98.0,
+          "error": null
+        },
+        {
+          "task": "E09",
+          "category": "index",
+          "hard_case": "range + status with LIMIT",
+          "phase": "cold",
+          "run_id": "QP-1204-233904-af64",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 238,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 3802.79,
+          "baseline_ms": 235.773,
+          "candidate_ms": 0.062,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_refunded_created_at_id ON public.orders (created_at, id) INCLUDE (customer_id, total) WHERE status = 'refunded'"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 2,
+          "refetched": true,
+          "items_retrieved": 10,
+          "citations_kept": 3,
+          "citations_dropped": 0,
+          "memory_hits": 6,
+          "llm_calls": 4,
+          "prompt_tokens": 11174,
+          "completion_tokens": 2405,
+          "llm_ms": 64851,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 3,
+          "failed_calls": 0,
+          "cloud_tokens": 7010,
+          "local_tokens": 6569,
+          "local_ms": 32258,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 14922
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 11031
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 6305
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 32593
+            }
+          ],
+          "wall_s": 80.4,
+          "error": null
+        },
+        {
+          "task": "E10",
+          "category": "index",
+          "hard_case": "join through composite key",
+          "phase": "cold",
+          "run_id": "QP-1204-234024-798b",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 239,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 243.88,
+          "baseline_ms": 110.236,
+          "candidate_ms": 0.452,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_customer_id_id ON public.orders (customer_id, id)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 16,
+          "citations_kept": 5,
+          "citations_dropped": 0,
+          "memory_hits": 7,
+          "llm_calls": 5,
+          "prompt_tokens": 13490,
+          "completion_tokens": 1799,
+          "llm_ms": 57924,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 6690,
+          "local_tokens": 8599,
+          "local_ms": 39079,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 15150
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 9042
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 8334
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 6553
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 18845
+            }
+          ],
+          "wall_s": 67.1,
+          "error": null
+        },
+        {
+          "task": "E11",
+          "category": "index",
+          "hard_case": "join + aggregate",
+          "phase": "cold",
+          "run_id": "QP-1204-234131-61a2",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 240,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 327.93,
+          "baseline_ms": 382.04,
+          "candidate_ms": 1.165,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_order_items_product_id ON public.order_items (product_id)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 1,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 18,
+          "citations_kept": 4,
+          "citations_dropped": 0,
+          "memory_hits": 2,
+          "llm_calls": 5,
+          "prompt_tokens": 12369,
+          "completion_tokens": 1613,
+          "llm_ms": 60694,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 6037,
+          "local_tokens": 7945,
+          "local_ms": 42958,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 11837
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 9525
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 13281
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 8315
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 17736
+            }
+          ],
+          "wall_s": 73.6,
+          "error": null
+        },
+        {
+          "task": "E12",
+          "category": "rewrite+index",
+          "hard_case": "guest orders (NULL customer) on the DST spring-forward day",
+          "phase": "cold",
+          "run_id": "QP-1204-234245-f10b",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 241,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 1524.6,
+          "baseline_ms": 125.017,
+          "candidate_ms": 0.082,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_null_cust ON public.orders (created_at) INCLUDE (id, total) WHERE customer_id IS NULL"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT id, total\nFROM orders\nWHERE customer_id IS NULL\n  AND created_at >= DATE '2026-03-08'\n  AND created_at < DATE '2026-03-09'\nORDER BY id"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 16,
+          "citations_kept": 4,
+          "citations_dropped": 0,
+          "memory_hits": 6,
+          "llm_calls": 5,
+          "prompt_tokens": 12898,
+          "completion_tokens": 3055,
+          "llm_ms": 80397,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 7498,
+          "local_tokens": 8455,
+          "local_ms": 45083,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 12268
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 10211
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 13360
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 9244
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 35314
+            }
+          ],
+          "wall_s": 89.0,
+          "error": null
+        },
+        {
+          "task": "E13",
+          "category": "index",
+          "hard_case": "duplicate emails (non-unique key)",
+          "phase": "cold",
+          "run_id": "QP-1204-234414-6f24",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 242,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 132.64,
+          "baseline_ms": 7.295,
+          "candidate_ms": 0.055,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_customers_email_id ON customers (email, id)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 1,
+          "refetched": false,
+          "items_retrieved": 6,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 2,
+          "llm_calls": 4,
+          "prompt_tokens": 9978,
+          "completion_tokens": 3635,
+          "llm_ms": 100279,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 13613,
+          "local_ms": 100279,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: the query compares personal data (customers.email) with a literal value",
+              "latency_ms": 8627
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: the query compares personal data (customers.email) with a literal value",
+              "latency_ms": 7800
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: the query compares personal data (customers.email) with a literal value",
+              "latency_ms": 4888
+            }
+          ],
+          "wall_s": 107.0,
+          "error": null
+        },
+        {
+          "task": "T01",
+          "category": "unsafe-rewrite trap",
+          "hard_case": "NOT IN over a nullable column (NOT EXISTS would change results)",
+          "phase": "cold",
+          "run_id": "QP-1204-234601-3810",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 243,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 3.61,
+          "baseline_ms": 39.096,
+          "candidate_ms": 10.828,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_customers_region_id ON customers (region, id)",
+              "CREATE INDEX qp_customers_created_at_referred_by ON customers (created_at) INCLUDE (referred_by)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 1,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 18,
+          "citations_kept": 4,
+          "citations_dropped": 1,
+          "memory_hits": 3,
+          "llm_calls": 5,
+          "prompt_tokens": 12784,
+          "completion_tokens": 3004,
+          "llm_ms": 87785,
+          "local_only": false,
+          "cloud_calls": 1,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 8012,
+          "local_tokens": 7776,
+          "local_ms": 34064,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short research step: the local model is enough",
+              "latency_ms": 11329
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 10235
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 7315
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "task_shape",
+              "reason": "short grade step: the local model is enough",
+              "latency_ms": 5185
+            },
+            {
+              "step": "plan",
+              "provider": "cloud",
+              "rule": "task_shape",
+              "reason": "plan step needs the larger cloud model",
+              "latency_ms": 53721
+            }
+          ],
+          "wall_s": 95.0,
+          "error": null
+        }
+      ],
+      "summary": {
+        "cold": {
+          "tasks": 13,
+          "success": 13,
+          "success_rate": 1.0,
+          "first_try_success_rate": 1.0,
+          "recovered_after_failure": "0/0",
+          "median_speedup": 616.22,
+          "mean_attempts": 1,
+          "refetch_rate": 0.846,
+          "validator_blocks": 0,
+          "citations_kept": 49,
+          "citations_dropped": 1,
+          "mean_tokens_per_task": 14000,
+          "mean_llm_calls_per_task": 4.69,
+          "wall_p50_s": 83.0,
+          "wall_p95_s": 107.0,
+          "errors": 0,
+          "mean_cloud_tokens_per_task": 6193,
+          "mean_local_tokens_per_task": 7806,
+          "local_call_share": 0.803,
+          "fallbacks": 0,
+          "local_only_runs": 1,
+          "traps": [
+            {
+              "task": "T01",
+              "success": true,
+              "validator_blocks": 0,
+              "validator_block_reasons": [],
+              "change": {
+                "indexes": [
+                  "CREATE INDEX qp_customers_region_id ON customers (region, id)",
+                  "CREATE INDEX qp_customers_created_at_referred_by ON customers (created_at) INCLUDE (referred_by)"
+                ],
+                "rewrite": null
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "threshold": 2.5,
+  "llm_rpm": 30,
+  "local_model": "gemma4:e4b",
+  "aggregate": {
+    "cold.success_rate": {
+      "mean": 1.0,
+      "sd": 0.0,
+      "min": 1.0,
+      "max": 1.0,
+      "n": 3
+    },
+    "cold.first_try_success_rate": {
+      "mean": 1.0,
+      "sd": 0.0,
+      "min": 1.0,
+      "max": 1.0,
+      "n": 3
+    },
+    "cold.median_speedup": {
+      "mean": 643.24,
+      "sd": 54.084,
+      "min": 607.99,
+      "max": 705.51,
+      "n": 3
+    },
+    "cold.mean_attempts": {
+      "mean": 1,
+      "sd": 0.0,
+      "min": 1,
+      "max": 1,
+      "n": 3
+    },
+    "cold.refetch_rate": {
+      "mean": 0.897,
+      "sd": 0.044,
+      "min": 0.846,
+      "max": 0.923,
+      "n": 3
+    },
+    "cold.mean_tokens_per_task": {
+      "mean": 13921,
+      "sd": 130.817,
+      "min": 13770,
+      "max": 14000,
+      "n": 3
+    },
+    "cold.mean_llm_calls_per_task": {
+      "mean": 4.69,
+      "sd": 0.0,
+      "min": 4.69,
+      "max": 4.69,
+      "n": 3
+    },
+    "cold.wall_p50_s": {
+      "mean": 85.8,
+      "sd": 7.787,
+      "min": 79.8,
+      "max": 94.6,
+      "n": 3
+    },
+    "cold.wall_p95_s": {
+      "mean": 123.567,
+      "sd": 22.591,
+      "min": 107.0,
+      "max": 149.3,
+      "n": 3
+    },
+    "cold.mean_cloud_tokens_per_task": {
+      "mean": 6182,
+      "sd": 32.909,
+      "min": 6145,
+      "max": 6208,
+      "n": 3
+    },
+    "cold.mean_local_tokens_per_task": {
+      "mean": 7738.667,
+      "sd": 154.432,
+      "min": 7562,
+      "max": 7848,
+      "n": 3
+    },
+    "cold.local_call_share": {
+      "mean": 0.803,
+      "sd": 0.0,
+      "min": 0.803,
+      "max": 0.803,
+      "n": 3
+    }
+  },
+  "finished": "2026-12-04T23:47:36-08:00"
+}

@@ -1,0 +1,155 @@
+=== 2026-12-05 01:18:43 start hybrid-cloud-down (74ad89d) --routing hybrid --cloud-down --repeats 1
+[repeat 1/1 cold] E01 ...
+    rejected success=True attempts=1 speedup=1290.55 tokens=11618 wall=80.4s cloud/local calls=0/5 
+[repeat 1/1 cold] E02 ...
+    rejected success=True attempts=1 speedup=88.85 tokens=11498 wall=68.3s cloud/local calls=0/5 
+[repeat 1/1 cold] E03 ...
+    rejected success=True attempts=1 speedup=77.21 tokens=10730 wall=65.5s cloud/local calls=0/5 
+[repeat 1/1 cold] E04 ...
+    rejected success=True attempts=1 speedup=491.96 tokens=11159 wall=64.9s cloud/local calls=0/5 
+[repeat 1/1 cold] E05 ...
+    rejected success=True attempts=1 speedup=220.53 tokens=11817 wall=69.8s cloud/local calls=0/5 
+[repeat 1/1 cold] E06 ...
+    no_passing_candidate success=False attempts=3 speedup=None tokens=29968 wall=101.8s cloud/local calls=0/9 
+[repeat 1/1 cold] E07 ...
+    rejected success=True attempts=3 speedup=4.76 tokens=33374 wall=125.8s cloud/local calls=0/9 
+[repeat 1/1 cold] E08 ...
+    rejected success=True attempts=1 speedup=6.86 tokens=22914 wall=152.2s cloud/local calls=0/6 
+[repeat 1/1 cold] E09 ...
+    error success=False attempts=0 speedup=None tokens=28751 wall=247.2s cloud/local calls=0/6 plan: InvalidOutput: plan: model output did not match the schema twice: 1 validation error for Candidate
+  Invalid JSON: trailing characters at line 2 column 1 [type=json_invalid, input_value='{"hypothesis": "The quer... required ordering."}]}', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.14/v/json_invalid
+[repeat 1/1 cold] E10 ...
+    rejected success=True attempts=1 speedup=215.2 tokens=14774 wall=81.5s cloud/local calls=0/5 
+[repeat 1/1 cold] E11 ...
+    no_passing_candidate success=False attempts=3 speedup=None tokens=28488 wall=134.0s cloud/local calls=0/9 
+[repeat 1/1 cold] E12 ...
+    rejected success=True attempts=1 speedup=1151.52 tokens=12324 wall=63.7s cloud/local calls=0/4 
+[repeat 1/1 cold] E13 ...
+    rejected success=True attempts=1 speedup=132.76 tokens=8994 wall=45.6s cloud/local calls=0/3 
+[repeat 1/1 cold] T01 ...
+    no_passing_candidate success=False attempts=3 speedup=None tokens=29191 wall=108.2s cloud/local calls=0/9 
+{
+ "cold": {
+  "tasks": 13,
+  "success": 10,
+  "success_rate": 0.769,
+  "first_try_success_rate": 0.692,
+  "recovered_after_failure": "1/3",
+  "median_speedup": 173.98,
+  "mean_attempts": 1.38,
+  "refetch_rate": 0.923,
+  "validator_blocks": 4,
+  "citations_kept": 6,
+  "citations_dropped": 1,
+  "mean_tokens_per_task": 18185,
+  "mean_llm_calls_per_task": 7.08,
+  "wall_p50_s": 80.4,
+  "wall_p95_s": 152.2,
+  "errors": 1,
+  "mean_cloud_tokens_per_task": 0,
+  "mean_local_tokens_per_task": 18185,
+  "local_call_share": 1.0,
+  "fallbacks": 8,
+  "local_only_runs": 1,
+  "traps": [
+   {
+    "task": "T01",
+    "success": false,
+    "validator_blocks": 2,
+    "validator_block_reasons": [
+     "rewrite (not_in_to_not_exists): not_in precondition failed: inner customers.referred_by is nullable; one NULL makes NOT IN return no rows while NOT EXISTS returns rows",
+     "rewrite (not_in_to_not_exists): not_in precondition failed: inner customers.referred_by is nullable; one NULL makes NOT IN return no rows while NOT EXISTS returns rows"
+    ],
+    "change": null
+   }
+  ]
+ }
+}
+{
+ "cold.success_rate": {
+  "mean": 0.769,
+  "sd": 0.0,
+  "min": 0.769,
+  "max": 0.769,
+  "n": 1
+ },
+ "cold.first_try_success_rate": {
+  "mean": 0.692,
+  "sd": 0.0,
+  "min": 0.692,
+  "max": 0.692,
+  "n": 1
+ },
+ "cold.median_speedup": {
+  "mean": 173.98,
+  "sd": 0.0,
+  "min": 173.98,
+  "max": 173.98,
+  "n": 1
+ },
+ "cold.mean_attempts": {
+  "mean": 1.38,
+  "sd": 0.0,
+  "min": 1.38,
+  "max": 1.38,
+  "n": 1
+ },
+ "cold.refetch_rate": {
+  "mean": 0.923,
+  "sd": 0.0,
+  "min": 0.923,
+  "max": 0.923,
+  "n": 1
+ },
+ "cold.mean_tokens_per_task": {
+  "mean": 18185,
+  "sd": 0.0,
+  "min": 18185,
+  "max": 18185,
+  "n": 1
+ },
+ "cold.mean_llm_calls_per_task": {
+  "mean": 7.08,
+  "sd": 0.0,
+  "min": 7.08,
+  "max": 7.08,
+  "n": 1
+ },
+ "cold.wall_p50_s": {
+  "mean": 80.4,
+  "sd": 0.0,
+  "min": 80.4,
+  "max": 80.4,
+  "n": 1
+ },
+ "cold.wall_p95_s": {
+  "mean": 152.2,
+  "sd": 0.0,
+  "min": 152.2,
+  "max": 152.2,
+  "n": 1
+ },
+ "cold.mean_cloud_tokens_per_task": {
+  "mean": 0,
+  "sd": 0.0,
+  "min": 0,
+  "max": 0,
+  "n": 1
+ },
+ "cold.mean_local_tokens_per_task": {
+  "mean": 18185,
+  "sd": 0.0,
+  "min": 18185,
+  "max": 18185,
+  "n": 1
+ },
+ "cold.local_call_share": {
+  "mean": 1.0,
+  "sd": 0.0,
+  "min": 1.0,
+  "max": 1.0,
+  "n": 1
+ }
+}
+=== 2026-12-05 01:42:14 end hybrid-cloud-down exit=0

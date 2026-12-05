@@ -140,3 +140,25 @@ Fixes: JSON mode on by default; max_tokens x2.5 for reasoning models; repair tur
 - Note for the routing eval: the chain starts each phase as a new process from the working tree, so hybrid-main ran on
   82ce761 and the local-only and cloud-down phases on 1109d3a+ (adds only the display-only progress events above;
   routing, prompts, validator and sandbox protocol unchanged). Each log's first line records the commit.
+
+## 2026-12-04/05 night: routing evaluation finished, real approved runs through the UI
+- Laptop slept 22:04-23:12 during hybrid repeat 2 (lid closed on battery; `caffeinate -i` does not stop lid-close sleep).
+  The harness continued on wake: no failed request, perf_counter does not count sleep, the run in progress (E07 r2,
+  189.2 s) is the slowest hybrid run. Rest of the chain ran on mains power, lid open.
+- Local-only phase, first try (23:47): E01 stopped twice with "trailing characters at line 2 column 1": gemma4:e4b wrote
+  a second JSON object after the first, and `_extract_json` took the span up to the LAST brace. Chain stopped, log kept
+  as `harness_local-only_20261204-2347_ABORTED-json-extract-bug.log`. Fix 74ad89d: `json.JSONDecoder.raw_decode` from the
+  first brace. Local-only and cloud-down phases re-ran on 74ad89d (so the note above about 1109d3a+ is superseded).
+- 3 more runs still stopped with the same message (local-only E04 r1, E11 r2; drill E09). Fuzzed Python json vs
+  pydantic's parser: no input where raw_decode fails but pydantic accepts the first object, so the remaining path was
+  the markdown-fence regex (greedy `\{.*\}` inside ``` … ```). Fixed in 01aa4a4 (fence start and first brace both tried
+  with raw_decode; 4 new tests). Not re-run (~2 h); the report shows these 3 runs as measured and says why.
+- Results: hybrid 39/39 (6,182 cloud tokens/task vs 14,201 cloud-only, 80% of calls local, local step median 10.8 s);
+  local-only 31/39 (E06/T01: rewrites blocked by the validator; E11: no index above 2.5x); drill 10/13, 18 failed cloud
+  requests, 8 fallbacks, then circuit breaker → 50 calls routed local. E13 (personal data): 0 cloud requests anywhere.
+- Real UI runs (headless Chrome clicking the real buttons, approve, real-DB re-measure): QP-1205-094243-c407 sandbox
+  312 → 0.94 ms (331x), real DB 284 → 1.31 ms (217x); QP-1205-094542-5bd8 336 → 1.05 ms (318x), real DB 285 → 1.32 ms
+  (216x). Found: the approval dialog's status tag stayed "pending" after Approve → fixed (app.js v7), confirmed by run 2.
+  Records + screenshots in evals/results/real_ui_run/. Demo reset after each run.
+- Also found: test_graph_flow_integration had been failing since the routing feature (FakeLLM lacked `routing=`) and
+  since plan_uses_change (attempt 1 now also fails that check). Fixed; full suite 98 passed.

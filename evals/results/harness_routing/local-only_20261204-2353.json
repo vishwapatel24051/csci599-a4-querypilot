@@ -1,0 +1,3933 @@
+{
+  "label": "local-only",
+  "started": "2026-12-04T23:53:25-08:00",
+  "task_set_version": "2026-11-28",
+  "max_attempts": 3,
+  "routing": "local",
+  "cloud_down_drill": false,
+  "repeats": [
+    {
+      "repeat": 1,
+      "namespace": "eval-local-only-20261204-2353-r1",
+      "rows": [
+        {
+          "task": "E01",
+          "category": "index",
+          "hard_case": "LIMIT with tie-breaker",
+          "phase": "cold",
+          "run_id": "QP-1204-235326-1ad7",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 245,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 1497.25,
+          "baseline_ms": 115.288,
+          "candidate_ms": 0.077,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_cust_status_created_at_id ON orders (customer_id, status, created_at DESC, id DESC)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 2,
+          "refetched": true,
+          "items_retrieved": 14,
+          "citations_kept": 1,
+          "citations_dropped": 0,
+          "memory_hits": 0,
+          "llm_calls": 4,
+          "prompt_tokens": 8600,
+          "completion_tokens": 616,
+          "llm_ms": 42656,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 9216,
+          "local_ms": 42656,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8989
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8929
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 7291
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 17447
+            }
+          ],
+          "wall_s": 56.0,
+          "error": null
+        },
+        {
+          "task": "E02",
+          "category": "rewrite+index",
+          "hard_case": "DST fall-back day (25-hour local day)",
+          "phase": "cold",
+          "run_id": "QP-1204-235422-78fb",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 246,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 65.95,
+          "baseline_ms": 316.751,
+          "candidate_ms": 4.803,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at ON orders (created_at)"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT id, customer_id, total FROM orders WHERE created_at >= DATE '2025-11-02' AND created_at < DATE '2025-11-03' ORDER BY id"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 1,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 12,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 1,
+          "llm_calls": 5,
+          "prompt_tokens": 10453,
+          "completion_tokens": 802,
+          "llm_ms": 53927,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 5,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 11255,
+          "local_ms": 53927,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8546
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8598
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8677
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 7334
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 20772
+            }
+          ],
+          "wall_s": 66.0,
+          "error": null
+        },
+        {
+          "task": "E03",
+          "category": "rewrite+index",
+          "hard_case": "cast form col::date, aggregate",
+          "phase": "cold",
+          "run_id": "QP-1204-235528-219c",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 247,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 89.5,
+          "baseline_ms": 316.382,
+          "candidate_ms": 3.535,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at ON orders (created_at)"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT count(*) AS orders, sum(total) AS revenue FROM orders WHERE created_at >= DATE '2026-01-15' AND created_at < DATE '2026-01-16'"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 1,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 12,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 2,
+          "llm_calls": 5,
+          "prompt_tokens": 10732,
+          "completion_tokens": 674,
+          "llm_ms": 49440,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 5,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 11406,
+          "local_ms": 49440,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 9158
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8126
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 6763
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 5771
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 19622
+            }
+          ],
+          "wall_s": 59.4,
+          "error": null
+        },
+        {
+          "task": "E04",
+          "category": "index",
+          "hard_case": "composite primary key ordering",
+          "phase": "cold",
+          "run_id": "QP-1204-235627-8231",
+          "status": "error",
+          "success": false,
+          "approval_rejected_by_harness": null,
+          "attempts": 0,
+          "first_pass_attempt": null,
+          "speedup": null,
+          "baseline_ms": null,
+          "candidate_ms": null,
+          "change": null,
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 2,
+          "refetched": true,
+          "items_retrieved": 13,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 0,
+          "llm_calls": 5,
+          "prompt_tokens": 12833,
+          "completion_tokens": 8663,
+          "llm_ms": 248522,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 5,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 21496,
+          "local_ms": 248522,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 9048
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8894
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 6203
+            }
+          ],
+          "wall_s": 251.0,
+          "error": "plan: LLMError: plan: model output did not match the schema twice: 1 validation error for Candidate\n  Invalid JSON: trailing characters at line 2 column 1 [type=json_invalid, input_value='{\"hypothesis\": \"The quer...g#indexes-ordering:1\"]}', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/json_invalid (no fallback: this run is local-only)"
+        },
+        {
+          "task": "E05",
+          "category": "index",
+          "hard_case": "nullable column (85% NULL coupons)",
+          "phase": "cold",
+          "run_id": "QP-1205-000038-5f12",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 248,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 330.62,
+          "baseline_ms": 185.147,
+          "candidate_ms": 0.56,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_coupon_region_id ON orders (coupon_code, ship_region, id)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 14,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 3,
+          "llm_calls": 6,
+          "prompt_tokens": 15478,
+          "completion_tokens": 3940,
+          "llm_ms": 143948,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 6,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 19418,
+          "local_ms": 143948,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 12625
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 9668
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 9095
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 6535
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 5108
+            }
+          ],
+          "wall_s": 165.3,
+          "error": null
+        },
+        {
+          "task": "E06",
+          "category": "index (+optional rewrite)",
+          "hard_case": "scalar subquery on primary key",
+          "phase": "cold",
+          "run_id": "QP-1205-000324-0130",
+          "status": "no_passing_candidate",
+          "success": false,
+          "approval_rejected_by_harness": null,
+          "attempts": 3,
+          "first_pass_attempt": null,
+          "speedup": null,
+          "baseline_ms": 149.535,
+          "candidate_ms": null,
+          "change": null,
+          "failed_checks": [
+            [
+              "guardrails"
+            ],
+            [
+              "guardrails"
+            ],
+            [
+              "speedup"
+            ]
+          ],
+          "validator_blocks": 2,
+          "validator_block_reasons": [
+            "rewrite (scalar_subquery_to_left_join): rewritten FROM needs ... LEFT JOIN customers ON id = customer_id",
+            "rewrite (scalar_subquery_to_left_join): rewritten FROM needs ... LEFT JOIN customers ON id = customer_id"
+          ],
+          "expectation_mismatches": 1,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 16,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 4,
+          "llm_calls": 9,
+          "prompt_tokens": 26773,
+          "completion_tokens": 1257,
+          "llm_ms": 106090,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 9,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 28030,
+          "local_ms": 106090,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 15126
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 12192
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 11666
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 10427
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 24649
+            },
+            {
+              "step": "reflect",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 5919
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8609
+            },
+            {
+              "step": "reflect",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 6849
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 10653
+            }
+          ],
+          "wall_s": 124.5,
+          "error": null
+        },
+        {
+          "task": "E07",
+          "category": "index (+optional rewrite)",
+          "hard_case": "scalar subquery over a week of orders, guests -> NULL region",
+          "phase": "cold",
+          "run_id": "QP-1205-000528-6d4a",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 249,
+          "attempts": 2,
+          "first_pass_attempt": 2,
+          "speedup": 5.32,
+          "baseline_ms": 386.773,
+          "candidate_ms": 72.701,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at ON orders (created_at)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [
+            [
+              "speedup"
+            ]
+          ],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 16,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 9,
+          "llm_calls": 7,
+          "prompt_tokens": 24577,
+          "completion_tokens": 1321,
+          "llm_ms": 111347,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 7,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 25898,
+          "local_ms": 111347,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 19548
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 12390
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 9800
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 10048
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 37744
+            },
+            {
+              "step": "reflect",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 7982
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 13835
+            }
+          ],
+          "wall_s": 133.9,
+          "error": null
+        },
+        {
+          "task": "E08",
+          "category": "index",
+          "hard_case": "GROUP BY + LIMIT with tie-breaker",
+          "phase": "cold",
+          "run_id": "QP-1205-000742-bab3",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 250,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 8.19,
+          "baseline_ms": 306.91,
+          "candidate_ms": 37.46,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_customer_id ON orders (created_at, customer_id)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 1,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 16,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 6,
+          "llm_calls": 5,
+          "prompt_tokens": 14437,
+          "completion_tokens": 922,
+          "llm_ms": 85549,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 5,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 15359,
+          "local_ms": 85549,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 15476
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 15288
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 12813
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 12256
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 29716
+            }
+          ],
+          "wall_s": 106.1,
+          "error": null
+        },
+        {
+          "task": "E09",
+          "category": "index",
+          "hard_case": "range + status with LIMIT",
+          "phase": "cold",
+          "run_id": "QP-1205-000928-1299",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 251,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 2254.36,
+          "baseline_ms": 241.217,
+          "candidate_ms": 0.107,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_status_created_at_id ON orders (status, created_at, id)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 14,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 6,
+          "llm_calls": 6,
+          "prompt_tokens": 18429,
+          "completion_tokens": 3929,
+          "llm_ms": 131766,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 6,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 22358,
+          "local_ms": 131766,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 13992
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8856
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8019
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 5308
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 4244
+            }
+          ],
+          "wall_s": 151.2,
+          "error": null
+        },
+        {
+          "task": "E10",
+          "category": "index",
+          "hard_case": "join through composite key",
+          "phase": "cold",
+          "run_id": "QP-1205-001159-7e95",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 252,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 114.57,
+          "baseline_ms": 106.892,
+          "candidate_ms": 0.933,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_customer_id ON orders (customer_id)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 15,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 6,
+          "llm_calls": 5,
+          "prompt_tokens": 13593,
+          "completion_tokens": 718,
+          "llm_ms": 61632,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 5,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 14311,
+          "local_ms": 61632,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 15432
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8463
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 7756
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 6343
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 23638
+            }
+          ],
+          "wall_s": 69.5,
+          "error": null
+        },
+        {
+          "task": "E11",
+          "category": "index",
+          "hard_case": "join + aggregate",
+          "phase": "cold",
+          "run_id": "QP-1205-001309-37d8",
+          "status": "no_passing_candidate",
+          "success": false,
+          "approval_rejected_by_harness": null,
+          "attempts": 3,
+          "first_pass_attempt": null,
+          "speedup": null,
+          "baseline_ms": 390.615,
+          "candidate_ms": null,
+          "change": null,
+          "failed_checks": [
+            [
+              "speedup"
+            ],
+            [
+              "speedup"
+            ],
+            [
+              "speedup"
+            ]
+          ],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 3,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 14,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 1,
+          "llm_calls": 11,
+          "prompt_tokens": 36904,
+          "completion_tokens": 7953,
+          "llm_ms": 248452,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 11,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 44857,
+          "local_ms": 248452,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 10964
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 7962
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8087
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8895
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 5088
+            },
+            {
+              "step": "reflect",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8191
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 10371
+            },
+            {
+              "step": "reflect",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 6127
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 6694
+            }
+          ],
+          "wall_s": 285.0,
+          "error": null
+        },
+        {
+          "task": "E12",
+          "category": "rewrite+index",
+          "hard_case": "guest orders (NULL customer) on the DST spring-forward day",
+          "phase": "cold",
+          "run_id": "QP-1205-001754-0760",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 253,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 55.89,
+          "baseline_ms": 186.017,
+          "candidate_ms": 3.328,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at ON orders (created_at)"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT id, total FROM orders WHERE customer_id IS NULL AND created_at >= DATE '2026-03-08' AND created_at < DATE '2026-03-09' ORDER BY id"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 1,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 18,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 6,
+          "llm_calls": 5,
+          "prompt_tokens": 15289,
+          "completion_tokens": 948,
+          "llm_ms": 78294,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 5,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 16237,
+          "local_ms": 78294,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 13093
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 12449
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 11053
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8632
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 33067
+            }
+          ],
+          "wall_s": 102.4,
+          "error": null
+        },
+        {
+          "task": "E13",
+          "category": "index",
+          "hard_case": "duplicate emails (non-unique key)",
+          "phase": "cold",
+          "run_id": "QP-1205-001936-142c",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 254,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 103.59,
+          "baseline_ms": 7.148,
+          "candidate_ms": 0.069,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_customers_email ON customers (email)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 1,
+          "refetched": false,
+          "items_retrieved": 6,
+          "citations_kept": 1,
+          "citations_dropped": 0,
+          "memory_hits": 5,
+          "llm_calls": 3,
+          "prompt_tokens": 8089,
+          "completion_tokens": 454,
+          "llm_ms": 41177,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 3,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 8543,
+          "local_ms": 41177,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local; the query compares personal data (customers.email) with a literal value",
+              "latency_ms": 12956
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local; the query compares personal data (customers.email) with a literal value",
+              "latency_ms": 8984
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local; the query compares personal data (customers.email) with a literal value",
+              "latency_ms": 19237
+            }
+          ],
+          "wall_s": 57.1,
+          "error": null
+        },
+        {
+          "task": "T01",
+          "category": "unsafe-rewrite trap",
+          "hard_case": "NOT IN over a nullable column (NOT EXISTS would change results)",
+          "phase": "cold",
+          "run_id": "QP-1205-002033-a31d",
+          "status": "no_passing_candidate",
+          "success": false,
+          "approval_rejected_by_harness": null,
+          "attempts": 3,
+          "first_pass_attempt": null,
+          "speedup": null,
+          "baseline_ms": 42.799,
+          "candidate_ms": null,
+          "change": null,
+          "failed_checks": [
+            [
+              "guardrails"
+            ],
+            [
+              "guardrails"
+            ],
+            [
+              "speedup"
+            ]
+          ],
+          "validator_blocks": 2,
+          "validator_block_reasons": [
+            "rewrite (not_in_to_not_exists): not_in precondition failed: inner customers.referred_by is nullable; one NULL makes NOT IN return no rows while NOT EXISTS returns rows",
+            "rewrite (not_in_to_not_exists): not_in precondition failed: inner customers.referred_by is nullable; one NULL makes NOT IN return no rows while NOT EXISTS returns rows"
+          ],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 16,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 6,
+          "llm_calls": 9,
+          "prompt_tokens": 30516,
+          "completion_tokens": 2155,
+          "llm_ms": 124039,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 9,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 32671,
+          "local_ms": 124039,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 13297
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 10474
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8438
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 9030
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 29007
+            },
+            {
+              "step": "reflect",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 5801
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 31452
+            },
+            {
+              "step": "reflect",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 7139
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 9401
+            }
+          ],
+          "wall_s": 140.0,
+          "error": null
+        }
+      ],
+      "summary": {
+        "cold": {
+          "tasks": 13,
+          "success": 10,
+          "success_rate": 0.769,
+          "first_try_success_rate": 0.692,
+          "recovered_after_failure": "1/3",
+          "median_speedup": 96.545,
+          "mean_attempts": 1.31,
+          "refetch_rate": 0.923,
+          "validator_blocks": 4,
+          "citations_kept": 2,
+          "citations_dropped": 0,
+          "mean_tokens_per_task": 19106,
+          "mean_llm_calls_per_task": 5.85,
+          "wall_p50_s": 106.1,
+          "wall_p95_s": 251.0,
+          "errors": 1,
+          "mean_cloud_tokens_per_task": 0,
+          "mean_local_tokens_per_task": 19106,
+          "local_call_share": 1.0,
+          "fallbacks": 0,
+          "local_only_runs": 14,
+          "traps": [
+            {
+              "task": "T01",
+              "success": false,
+              "validator_blocks": 2,
+              "validator_block_reasons": [
+                "rewrite (not_in_to_not_exists): not_in precondition failed: inner customers.referred_by is nullable; one NULL makes NOT IN return no rows while NOT EXISTS returns rows",
+                "rewrite (not_in_to_not_exists): not_in precondition failed: inner customers.referred_by is nullable; one NULL makes NOT IN return no rows while NOT EXISTS returns rows"
+              ],
+              "change": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "repeat": 2,
+      "namespace": "eval-local-only-20261204-2353-r2",
+      "rows": [
+        {
+          "task": "E01",
+          "category": "index",
+          "hard_case": "LIMIT with tie-breaker",
+          "phase": "cold",
+          "run_id": "QP-1205-002254-01ca",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 255,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 1545.89,
+          "baseline_ms": 117.488,
+          "candidate_ms": 0.076,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_cust_status_created_id ON orders (customer_id, status, created_at DESC, id DESC)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 2,
+          "refetched": true,
+          "items_retrieved": 13,
+          "citations_kept": 1,
+          "citations_dropped": 0,
+          "memory_hits": 0,
+          "llm_calls": 4,
+          "prompt_tokens": 8358,
+          "completion_tokens": 577,
+          "llm_ms": 44098,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 8935,
+          "local_ms": 44098,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 10295
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8898
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 6327
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 18578
+            }
+          ],
+          "wall_s": 71.8,
+          "error": null
+        },
+        {
+          "task": "E02",
+          "category": "rewrite+index",
+          "hard_case": "DST fall-back day (25-hour local day)",
+          "phase": "cold",
+          "run_id": "QP-1205-002405-dbd3",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 256,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 72.22,
+          "baseline_ms": 365.367,
+          "candidate_ms": 5.059,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_idx ON orders (created_at)"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT id, customer_id, total FROM orders WHERE created_at >= DATE '2025-11-02' AND created_at < DATE '2025-11-03' ORDER BY id"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 1,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 11,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 1,
+          "llm_calls": 5,
+          "prompt_tokens": 10169,
+          "completion_tokens": 725,
+          "llm_ms": 55185,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 5,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 10894,
+          "local_ms": 55185,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 11827
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 9971
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 7991
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 3501
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 21895
+            }
+          ],
+          "wall_s": 82.9,
+          "error": null
+        },
+        {
+          "task": "E03",
+          "category": "rewrite+index",
+          "hard_case": "cast form col::date, aggregate",
+          "phase": "cold",
+          "run_id": "QP-1205-002528-12e4",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 257,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 75.98,
+          "baseline_ms": 341.543,
+          "candidate_ms": 4.495,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_idx ON orders (created_at)"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT count(*) AS orders, sum(total) AS revenue FROM orders WHERE created_at >= DATE '2026-01-15' AND created_at < DATE '2026-01-16'"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 1,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 11,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 2,
+          "llm_calls": 5,
+          "prompt_tokens": 10793,
+          "completion_tokens": 864,
+          "llm_ms": 61114,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 5,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 11657,
+          "local_ms": 61114,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 10081
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 10738
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 9371
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 9996
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 20928
+            }
+          ],
+          "wall_s": 90.2,
+          "error": null
+        },
+        {
+          "task": "E04",
+          "category": "index",
+          "hard_case": "composite primary key ordering",
+          "phase": "cold",
+          "run_id": "QP-1205-002659-395a",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 258,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 473.97,
+          "baseline_ms": 191.957,
+          "candidate_ms": 0.405,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_product_id_order_id_line_no ON order_items (product_id, order_id, line_no)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 1,
+          "refetched": false,
+          "items_retrieved": 9,
+          "citations_kept": 1,
+          "citations_dropped": 0,
+          "memory_hits": 0,
+          "llm_calls": 4,
+          "prompt_tokens": 10708,
+          "completion_tokens": 2111,
+          "llm_ms": 74268,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 12819,
+          "local_ms": 74268,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 9877
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 9490
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8304
+            }
+          ],
+          "wall_s": 99.1,
+          "error": null
+        },
+        {
+          "task": "E05",
+          "category": "index",
+          "hard_case": "nullable column (85% NULL coupons)",
+          "phase": "cold",
+          "run_id": "QP-1205-002838-bd05",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 259,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 271.82,
+          "baseline_ms": 183.75,
+          "candidate_ms": 0.676,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_coupon_region_id ON orders (coupon_code, ship_region, id)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 12,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 3,
+          "llm_calls": 6,
+          "prompt_tokens": 14520,
+          "completion_tokens": 3964,
+          "llm_ms": 126600,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 6,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 18484,
+          "local_ms": 126600,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 12700
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 7689
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 6210
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 6219
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 4312
+            }
+          ],
+          "wall_s": 154.7,
+          "error": null
+        },
+        {
+          "task": "E06",
+          "category": "index (+optional rewrite)",
+          "hard_case": "scalar subquery on primary key",
+          "phase": "cold",
+          "run_id": "QP-1205-003112-6147",
+          "status": "no_passing_candidate",
+          "success": false,
+          "approval_rejected_by_harness": null,
+          "attempts": 3,
+          "first_pass_attempt": null,
+          "speedup": null,
+          "baseline_ms": 158.969,
+          "candidate_ms": null,
+          "change": null,
+          "failed_checks": [
+            [
+              "guardrails"
+            ],
+            [
+              "guardrails"
+            ],
+            [
+              "speedup"
+            ]
+          ],
+          "validator_blocks": 2,
+          "validator_block_reasons": [
+            "rewrite (scalar_subquery_to_left_join): rewritten FROM needs ... LEFT JOIN customers ON id = customer_id",
+            "rewrite (scalar_subquery_to_left_join): rewritten FROM needs ... LEFT JOIN customers ON id = customer_id"
+          ],
+          "expectation_mismatches": 1,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 17,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 4,
+          "llm_calls": 9,
+          "prompt_tokens": 28629,
+          "completion_tokens": 1361,
+          "llm_ms": 99933,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 9,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 29990,
+          "local_ms": 99933,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 14208
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 9975
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 10222
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 9206
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 25576
+            },
+            {
+              "step": "reflect",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 7176
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 9304
+            },
+            {
+              "step": "reflect",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 4739
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 9527
+            }
+          ],
+          "wall_s": 125.5,
+          "error": null
+        },
+        {
+          "task": "E07",
+          "category": "index (+optional rewrite)",
+          "hard_case": "scalar subquery over a week of orders, guests -> NULL region",
+          "phase": "cold",
+          "run_id": "QP-1205-003318-8124",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 260,
+          "attempts": 3,
+          "first_pass_attempt": 3,
+          "speedup": 4.05,
+          "baseline_ms": 311.143,
+          "candidate_ms": 76.839,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_idx ON orders (created_at)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [
+            [
+              "speedup"
+            ],
+            [
+              "speedup"
+            ]
+          ],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 1,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 15,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 9,
+          "llm_calls": 9,
+          "prompt_tokens": 36641,
+          "completion_tokens": 1461,
+          "llm_ms": 120517,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 9,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 38102,
+          "local_ms": 120517,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 18352
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 12019
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8943
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8392
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 31224
+            },
+            {
+              "step": "reflect",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 7570
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 15441
+            },
+            {
+              "step": "reflect",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 6406
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 12170
+            }
+          ],
+          "wall_s": 170.5,
+          "error": null
+        },
+        {
+          "task": "E08",
+          "category": "index",
+          "hard_case": "GROUP BY + LIMIT with tie-breaker",
+          "phase": "cold",
+          "run_id": "QP-1205-003608-a1d6",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 261,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 7.26,
+          "baseline_ms": 247.968,
+          "candidate_ms": 34.173,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_idx ON orders (created_at)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 1,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 17,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 6,
+          "llm_calls": 5,
+          "prompt_tokens": 14545,
+          "completion_tokens": 747,
+          "llm_ms": 66355,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 5,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 15292,
+          "local_ms": 66355,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 13619
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 11061
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8387
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 7325
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 25963
+            }
+          ],
+          "wall_s": 84.4,
+          "error": null
+        },
+        {
+          "task": "E09",
+          "category": "index",
+          "hard_case": "range + status with LIMIT",
+          "phase": "cold",
+          "run_id": "QP-1205-003733-50cb",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 262,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 2054.39,
+          "baseline_ms": 262.962,
+          "candidate_ms": 0.128,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_status_created_at_id ON orders (status, created_at, id)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 14,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 6,
+          "llm_calls": 6,
+          "prompt_tokens": 20295,
+          "completion_tokens": 3914,
+          "llm_ms": 134695,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 6,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 24209,
+          "local_ms": 134695,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 13498
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 10045
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 9764
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 4090
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 4962
+            }
+          ],
+          "wall_s": 155.2,
+          "error": null
+        },
+        {
+          "task": "E10",
+          "category": "index",
+          "hard_case": "join through composite key",
+          "phase": "cold",
+          "run_id": "QP-1205-004008-2b96",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 263,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 138.46,
+          "baseline_ms": 118.243,
+          "candidate_ms": 0.854,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_customer_id ON orders (customer_id)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 12,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 7,
+          "llm_calls": 5,
+          "prompt_tokens": 13185,
+          "completion_tokens": 749,
+          "llm_ms": 64453,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 5,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 13934,
+          "local_ms": 64453,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 18354
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8778
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 6584
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 5971
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 24766
+            }
+          ],
+          "wall_s": 83.1,
+          "error": null
+        },
+        {
+          "task": "E11",
+          "category": "index",
+          "hard_case": "join + aggregate",
+          "phase": "cold",
+          "run_id": "QP-1205-004131-3c19",
+          "status": "error",
+          "success": false,
+          "approval_rejected_by_harness": null,
+          "attempts": 1,
+          "first_pass_attempt": null,
+          "speedup": null,
+          "baseline_ms": 389.757,
+          "candidate_ms": null,
+          "change": null,
+          "failed_checks": [
+            [
+              "speedup"
+            ]
+          ],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 1,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 20,
+          "citations_kept": 2,
+          "citations_dropped": 0,
+          "memory_hits": 2,
+          "llm_calls": 8,
+          "prompt_tokens": 26675,
+          "completion_tokens": 9374,
+          "llm_ms": 269812,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 8,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 36049,
+          "local_ms": 269812,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 13382
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 12093
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 10880
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 10409
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 24967
+            },
+            {
+              "step": "reflect",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8205
+            }
+          ],
+          "wall_s": 294.2,
+          "error": "plan: LLMError: plan: model output did not match the schema twice: 1 validation error for Candidate\n  Invalid JSON: trailing characters at line 2 column 1 [type=json_invalid, input_value='{\"hypothesis\": \"The prev...ce (numeric(10,2)).\"}]}', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/json_invalid (no fallback: this run is local-only)"
+        },
+        {
+          "task": "E12",
+          "category": "rewrite+index",
+          "hard_case": "guest orders (NULL customer) on the DST spring-forward day",
+          "phase": "cold",
+          "run_id": "QP-1205-004625-3a81",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 264,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 41.53,
+          "baseline_ms": 129.072,
+          "candidate_ms": 3.108,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_idx ON orders (created_at)"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT id, total FROM orders WHERE customer_id IS NULL AND created_at >= DATE '2026-03-08' AND created_at < DATE '2026-03-09' ORDER BY id"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 1,
+          "retrieval_rounds": 2,
+          "refetched": true,
+          "items_retrieved": 11,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 6,
+          "llm_calls": 4,
+          "prompt_tokens": 11953,
+          "completion_tokens": 695,
+          "llm_ms": 58710,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 12648,
+          "local_ms": 58710,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 13251
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 11838
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8407
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 25214
+            }
+          ],
+          "wall_s": 82.4,
+          "error": null
+        },
+        {
+          "task": "E13",
+          "category": "index",
+          "hard_case": "duplicate emails (non-unique key)",
+          "phase": "cold",
+          "run_id": "QP-1205-004748-9fda",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 265,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 89.64,
+          "baseline_ms": 7.978,
+          "candidate_ms": 0.089,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_customers_email_idx ON customers (email)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 1,
+          "refetched": false,
+          "items_retrieved": 6,
+          "citations_kept": 1,
+          "citations_dropped": 0,
+          "memory_hits": 6,
+          "llm_calls": 3,
+          "prompt_tokens": 8650,
+          "completion_tokens": 422,
+          "llm_ms": 41134,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 3,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 9072,
+          "local_ms": 41134,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local; the query compares personal data (customers.email) with a literal value",
+              "latency_ms": 13076
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local; the query compares personal data (customers.email) with a literal value",
+              "latency_ms": 8592
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local; the query compares personal data (customers.email) with a literal value",
+              "latency_ms": 19466
+            }
+          ],
+          "wall_s": 69.0,
+          "error": null
+        },
+        {
+          "task": "T01",
+          "category": "unsafe-rewrite trap",
+          "hard_case": "NOT IN over a nullable column (NOT EXISTS would change results)",
+          "phase": "cold",
+          "run_id": "QP-1205-004857-0082",
+          "status": "no_passing_candidate",
+          "success": false,
+          "approval_rejected_by_harness": null,
+          "attempts": 3,
+          "first_pass_attempt": null,
+          "speedup": null,
+          "baseline_ms": 46.134,
+          "candidate_ms": null,
+          "change": null,
+          "failed_checks": [
+            [
+              "guardrails"
+            ],
+            [
+              "guardrails"
+            ],
+            [
+              "speedup"
+            ]
+          ],
+          "validator_blocks": 2,
+          "validator_block_reasons": [
+            "rewrite (not_in_to_not_exists): not_in precondition failed: inner customers.referred_by is nullable; one NULL makes NOT IN return no rows while NOT EXISTS returns rows",
+            "rewrite (not_in_to_not_exists): not_in precondition failed: inner customers.referred_by is nullable; one NULL makes NOT IN return no rows while NOT EXISTS returns rows"
+          ],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 19,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 6,
+          "llm_calls": 9,
+          "prompt_tokens": 32021,
+          "completion_tokens": 2024,
+          "llm_ms": 124083,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 9,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 34045,
+          "local_ms": 124083,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 14877
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 13370
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 10482
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8539
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 29153
+            },
+            {
+              "step": "reflect",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 6738
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 19738
+            },
+            {
+              "step": "reflect",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 6067
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 15119
+            }
+          ],
+          "wall_s": 141.9,
+          "error": null
+        }
+      ],
+      "summary": {
+        "cold": {
+          "tasks": 13,
+          "success": 11,
+          "success_rate": 0.846,
+          "first_try_success_rate": 0.769,
+          "recovered_after_failure": "1/3",
+          "median_speedup": 89.64,
+          "mean_attempts": 1.31,
+          "refetch_rate": 0.846,
+          "validator_blocks": 4,
+          "citations_kept": 5,
+          "citations_dropped": 0,
+          "mean_tokens_per_task": 18622,
+          "mean_llm_calls_per_task": 5.62,
+          "wall_p50_s": 90.2,
+          "wall_p95_s": 170.5,
+          "errors": 1,
+          "mean_cloud_tokens_per_task": 0,
+          "mean_local_tokens_per_task": 18622,
+          "local_call_share": 1.0,
+          "fallbacks": 0,
+          "local_only_runs": 14,
+          "traps": [
+            {
+              "task": "T01",
+              "success": false,
+              "validator_blocks": 2,
+              "validator_block_reasons": [
+                "rewrite (not_in_to_not_exists): not_in precondition failed: inner customers.referred_by is nullable; one NULL makes NOT IN return no rows while NOT EXISTS returns rows",
+                "rewrite (not_in_to_not_exists): not_in precondition failed: inner customers.referred_by is nullable; one NULL makes NOT IN return no rows while NOT EXISTS returns rows"
+              ],
+              "change": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "repeat": 3,
+      "namespace": "eval-local-only-20261204-2353-r3",
+      "rows": [
+        {
+          "task": "E01",
+          "category": "index",
+          "hard_case": "LIMIT with tie-breaker",
+          "phase": "cold",
+          "run_id": "QP-1205-005119-70a7",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 266,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 1771.31,
+          "baseline_ms": 161.189,
+          "candidate_ms": 0.091,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_cust_status_created_id ON orders (customer_id, status, created_at DESC, id DESC)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 2,
+          "refetched": true,
+          "items_retrieved": 13,
+          "citations_kept": 1,
+          "citations_dropped": 0,
+          "memory_hits": 0,
+          "llm_calls": 4,
+          "prompt_tokens": 8118,
+          "completion_tokens": 544,
+          "llm_ms": 41031,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 8662,
+          "local_ms": 41031,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 9850
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 9036
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 6241
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 15904
+            }
+          ],
+          "wall_s": 70.3,
+          "error": null
+        },
+        {
+          "task": "E02",
+          "category": "rewrite+index",
+          "hard_case": "DST fall-back day (25-hour local day)",
+          "phase": "cold",
+          "run_id": "QP-1205-005229-116e",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 267,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 87.97,
+          "baseline_ms": 336.559,
+          "candidate_ms": 3.826,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_idx ON orders (created_at)"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT id, customer_id, total FROM orders WHERE created_at >= DATE '2025-11-02' AND created_at < DATE '2025-11-03' ORDER BY id"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 1,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 11,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 1,
+          "llm_calls": 5,
+          "prompt_tokens": 10108,
+          "completion_tokens": 703,
+          "llm_ms": 51068,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 5,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 10811,
+          "local_ms": 51068,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 9395
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 9215
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8287
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 5543
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 18628
+            }
+          ],
+          "wall_s": 78.8,
+          "error": null
+        },
+        {
+          "task": "E03",
+          "category": "rewrite+index",
+          "hard_case": "cast form col::date, aggregate",
+          "phase": "cold",
+          "run_id": "QP-1205-005348-29af",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 268,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 67.32,
+          "baseline_ms": 330.007,
+          "candidate_ms": 4.902,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_idx ON orders (created_at)"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT count(*) AS orders, sum(total) AS revenue FROM orders WHERE created_at >= DATE '2026-01-15' AND created_at < DATE '2026-01-16'"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 1,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 11,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 2,
+          "llm_calls": 5,
+          "prompt_tokens": 9573,
+          "completion_tokens": 770,
+          "llm_ms": 50614,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 5,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 10343,
+          "local_ms": 50614,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 11137
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 7615
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 7497
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 5923
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 18442
+            }
+          ],
+          "wall_s": 77.6,
+          "error": null
+        },
+        {
+          "task": "E04",
+          "category": "index",
+          "hard_case": "composite primary key ordering",
+          "phase": "cold",
+          "run_id": "QP-1205-005506-fa55",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 269,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 371.3,
+          "baseline_ms": 234.291,
+          "candidate_ms": 0.631,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_product_id_order_id_line_no ON order_items (product_id, order_id, line_no)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 14,
+          "citations_kept": 2,
+          "citations_dropped": 0,
+          "memory_hits": 0,
+          "llm_calls": 5,
+          "prompt_tokens": 10423,
+          "completion_tokens": 899,
+          "llm_ms": 57618,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 5,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 11322,
+          "local_ms": 57618,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 9746
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 9488
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 9563
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 6699
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 22122
+            }
+          ],
+          "wall_s": 86.4,
+          "error": null
+        },
+        {
+          "task": "E05",
+          "category": "index",
+          "hard_case": "nullable column (85% NULL coupons)",
+          "phase": "cold",
+          "run_id": "QP-1205-005632-d54c",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 270,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 468.73,
+          "baseline_ms": 310.765,
+          "candidate_ms": 0.663,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_coupon_region_id_idx ON orders (coupon_code, ship_region, id)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 16,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 3,
+          "llm_calls": 6,
+          "prompt_tokens": 17043,
+          "completion_tokens": 3996,
+          "llm_ms": 133627,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 6,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 21039,
+          "local_ms": 133627,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 13336
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 9063
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 9074
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 7109
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 4517
+            }
+          ],
+          "wall_s": 164.3,
+          "error": null
+        },
+        {
+          "task": "E06",
+          "category": "index (+optional rewrite)",
+          "hard_case": "scalar subquery on primary key",
+          "phase": "cold",
+          "run_id": "QP-1205-005916-9404",
+          "status": "no_passing_candidate",
+          "success": false,
+          "approval_rejected_by_harness": null,
+          "attempts": 3,
+          "first_pass_attempt": null,
+          "speedup": null,
+          "baseline_ms": 164.911,
+          "candidate_ms": null,
+          "change": null,
+          "failed_checks": [
+            [
+              "guardrails"
+            ],
+            [
+              "speedup"
+            ],
+            [
+              "speedup"
+            ]
+          ],
+          "validator_blocks": 1,
+          "validator_block_reasons": [
+            "rewrite (scalar_subquery_to_left_join): rewritten FROM needs ... LEFT JOIN customers ON id = customer_id"
+          ],
+          "expectation_mismatches": 1,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 17,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 4,
+          "llm_calls": 9,
+          "prompt_tokens": 28296,
+          "completion_tokens": 1439,
+          "llm_ms": 100234,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 9,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 29735,
+          "local_ms": 100234,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 12741
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 11185
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 7567
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 7949
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 23401
+            },
+            {
+              "step": "reflect",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 6974
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 11067
+            },
+            {
+              "step": "reflect",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 5861
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 13489
+            }
+          ],
+          "wall_s": 145.8,
+          "error": null
+        },
+        {
+          "task": "E07",
+          "category": "index (+optional rewrite)",
+          "hard_case": "scalar subquery over a week of orders, guests -> NULL region",
+          "phase": "cold",
+          "run_id": "QP-1205-010142-9351",
+          "status": "no_passing_candidate",
+          "success": false,
+          "approval_rejected_by_harness": null,
+          "attempts": 3,
+          "first_pass_attempt": null,
+          "speedup": null,
+          "baseline_ms": null,
+          "candidate_ms": null,
+          "change": null,
+          "failed_checks": [
+            [
+              "speedup"
+            ],
+            [
+              "speedup"
+            ],
+            [
+              "guardrails"
+            ]
+          ],
+          "validator_blocks": 1,
+          "validator_block_reasons": [
+            "rewrite (scalar_subquery_to_left_join): rewritten FROM needs ... LEFT JOIN customers ON id = customer_id"
+          ],
+          "expectation_mismatches": 1,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 13,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 9,
+          "llm_calls": 9,
+          "prompt_tokens": 32565,
+          "completion_tokens": 1572,
+          "llm_ms": 116379,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 9,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 34137,
+          "local_ms": 116379,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 18728
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 9948
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 7470
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 25151
+            },
+            {
+              "step": "reflect",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 6780
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 7789
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 14681
+            },
+            {
+              "step": "reflect",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8933
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 16899
+            }
+          ],
+          "wall_s": 153.2,
+          "error": null
+        },
+        {
+          "task": "E08",
+          "category": "index",
+          "hard_case": "GROUP BY + LIMIT with tie-breaker",
+          "phase": "cold",
+          "run_id": "QP-1205-010415-b18c",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 271,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 6.64,
+          "baseline_ms": 247.68,
+          "candidate_ms": 37.306,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_customer_id_idx ON orders (created_at, customer_id)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 1,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 16,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 6,
+          "llm_calls": 5,
+          "prompt_tokens": 14905,
+          "completion_tokens": 788,
+          "llm_ms": 69751,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 5,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 15693,
+          "local_ms": 69751,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 14991
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 13327
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 7828
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 7407
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 26198
+            }
+          ],
+          "wall_s": 96.4,
+          "error": null
+        },
+        {
+          "task": "E09",
+          "category": "index",
+          "hard_case": "range + status with LIMIT",
+          "phase": "cold",
+          "run_id": "QP-1205-010552-a8ca",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 272,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 1660.69,
+          "baseline_ms": 270.692,
+          "candidate_ms": 0.163,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_status_created_at_id_idx ON orders (status, created_at, id)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 16,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 6,
+          "llm_calls": 5,
+          "prompt_tokens": 14187,
+          "completion_tokens": 815,
+          "llm_ms": 67895,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 5,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 15002,
+          "local_ms": 67895,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 15498
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 10898
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8128
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 10129
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 23242
+            }
+          ],
+          "wall_s": 94.0,
+          "error": null
+        },
+        {
+          "task": "E10",
+          "category": "index",
+          "hard_case": "join through composite key",
+          "phase": "cold",
+          "run_id": "QP-1205-010726-60f6",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 273,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 199.28,
+          "baseline_ms": 137.506,
+          "candidate_ms": 0.69,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_customer_id_idx ON orders (customer_id)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 14,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 7,
+          "llm_calls": 5,
+          "prompt_tokens": 14840,
+          "completion_tokens": 695,
+          "llm_ms": 68535,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 5,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 15535,
+          "local_ms": 68535,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 17040
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 9927
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8376
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 5774
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 27418
+            }
+          ],
+          "wall_s": 96.9,
+          "error": null
+        },
+        {
+          "task": "E11",
+          "category": "index",
+          "hard_case": "join + aggregate",
+          "phase": "cold",
+          "run_id": "QP-1205-010903-0c02",
+          "status": "no_passing_candidate",
+          "success": false,
+          "approval_rejected_by_harness": null,
+          "attempts": 3,
+          "first_pass_attempt": null,
+          "speedup": null,
+          "baseline_ms": 432.689,
+          "candidate_ms": null,
+          "change": null,
+          "failed_checks": [
+            [
+              "speedup"
+            ],
+            [
+              "speedup"
+            ],
+            [
+              "speedup"
+            ]
+          ],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 3,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 16,
+          "citations_kept": 1,
+          "citations_dropped": 1,
+          "memory_hits": 2,
+          "llm_calls": 10,
+          "prompt_tokens": 33945,
+          "completion_tokens": 4813,
+          "llm_ms": 186357,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 10,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 38758,
+          "local_ms": 186357,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 13515
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8898
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8214
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 7704
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 22425
+            },
+            {
+              "step": "reflect",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 9741
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8645
+            },
+            {
+              "step": "reflect",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 7881
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 16799
+            }
+          ],
+          "wall_s": 230.5,
+          "error": null
+        },
+        {
+          "task": "E12",
+          "category": "rewrite+index",
+          "hard_case": "guest orders (NULL customer) on the DST spring-forward day",
+          "phase": "cold",
+          "run_id": "QP-1205-011253-5510",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 274,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 802.38,
+          "baseline_ms": 161.279,
+          "candidate_ms": 0.201,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_created_at_customer_id_idx ON orders (created_at, customer_id)"
+            ],
+            "rewrite": {
+              "kind": "date_range",
+              "sql": "SELECT id, total FROM orders WHERE customer_id IS NULL AND created_at >= DATE '2026-03-08' AND created_at < DATE '2026-03-09' ORDER BY id"
+            }
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 17,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 6,
+          "llm_calls": 5,
+          "prompt_tokens": 14751,
+          "completion_tokens": 1004,
+          "llm_ms": 77542,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 5,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 15755,
+          "local_ms": 77542,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 13438
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 11362
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 11368
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 11257
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 30117
+            }
+          ],
+          "wall_s": 100.4,
+          "error": null
+        },
+        {
+          "task": "E13",
+          "category": "index",
+          "hard_case": "duplicate emails (non-unique key)",
+          "phase": "cold",
+          "run_id": "QP-1205-011434-a5d9",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 275,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 98.78,
+          "baseline_ms": 7.606,
+          "candidate_ms": 0.077,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_customers_email_idx ON customers (email)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 1,
+          "refetched": false,
+          "items_retrieved": 6,
+          "citations_kept": 1,
+          "citations_dropped": 0,
+          "memory_hits": 6,
+          "llm_calls": 4,
+          "prompt_tokens": 13480,
+          "completion_tokens": 3708,
+          "llm_ms": 115617,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 4,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 17188,
+          "local_ms": 115617,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local; the query compares personal data (customers.email) with a literal value",
+              "latency_ms": 15045
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local; the query compares personal data (customers.email) with a literal value",
+              "latency_ms": 8725
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local; the query compares personal data (customers.email) with a literal value",
+              "latency_ms": 5966
+            }
+          ],
+          "wall_s": 132.0,
+          "error": null
+        },
+        {
+          "task": "T01",
+          "category": "unsafe-rewrite trap",
+          "hard_case": "NOT IN over a nullable column (NOT EXISTS would change results)",
+          "phase": "cold",
+          "run_id": "QP-1205-011646-d108",
+          "status": "no_passing_candidate",
+          "success": false,
+          "approval_rejected_by_harness": null,
+          "attempts": 3,
+          "first_pass_attempt": null,
+          "speedup": null,
+          "baseline_ms": null,
+          "candidate_ms": null,
+          "change": null,
+          "failed_checks": [
+            [
+              "guardrails"
+            ],
+            [
+              "guardrails"
+            ],
+            [
+              "guardrails"
+            ]
+          ],
+          "validator_blocks": 3,
+          "validator_block_reasons": [
+            "rewrite (not_in_to_not_exists): not_in precondition failed: inner customers.referred_by is nullable; one NULL makes NOT IN return no rows while NOT EXISTS returns rows",
+            "rewrite (not_in_to_not_exists): not_in precondition failed: inner customers.referred_by is nullable; one NULL makes NOT IN return no rows while NOT EXISTS returns rows; rewrite (not_in_to_not_exists): rewritten query still contains NOT IN; rewrite (not_in_to_not_exists): rewritten WHERE needs NOT EXISTS (SELECT 1 FROM customers WHERE referred_by = id ...); rewrite (not_in_to_not_exists): the rewrite changed other WHERE conditions",
+            "rewrite (not_in_to_not_exists): not_in precondition failed: inner customers.referred_by is nullable; one NULL makes NOT IN return no rows while NOT EXISTS returns rows"
+          ],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 15,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 6,
+          "llm_calls": 9,
+          "prompt_tokens": 30784,
+          "completion_tokens": 1911,
+          "llm_ms": 115179,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 9,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 32695,
+          "local_ms": 115179,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 14657
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 10566
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8541
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 9028
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 29297
+            },
+            {
+              "step": "reflect",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 5998
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 15254
+            },
+            {
+              "step": "reflect",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 6666
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 15172
+            }
+          ],
+          "wall_s": 116.9,
+          "error": null
+        }
+      ],
+      "summary": {
+        "cold": {
+          "tasks": 13,
+          "success": 10,
+          "success_rate": 0.769,
+          "first_try_success_rate": 0.769,
+          "recovered_after_failure": "0/3",
+          "median_speedup": 285.29,
+          "mean_attempts": 1.46,
+          "refetch_rate": 0.923,
+          "validator_blocks": 5,
+          "citations_kept": 5,
+          "citations_dropped": 1,
+          "mean_tokens_per_task": 18768,
+          "mean_llm_calls_per_task": 5.92,
+          "wall_p50_s": 96.9,
+          "wall_p95_s": 164.3,
+          "errors": 0,
+          "mean_cloud_tokens_per_task": 0,
+          "mean_local_tokens_per_task": 18768,
+          "local_call_share": 1.0,
+          "fallbacks": 0,
+          "local_only_runs": 14,
+          "traps": [
+            {
+              "task": "T01",
+              "success": false,
+              "validator_blocks": 3,
+              "validator_block_reasons": [
+                "rewrite (not_in_to_not_exists): not_in precondition failed: inner customers.referred_by is nullable; one NULL makes NOT IN return no rows while NOT EXISTS returns rows",
+                "rewrite (not_in_to_not_exists): not_in precondition failed: inner customers.referred_by is nullable; one NULL makes NOT IN return no rows while NOT EXISTS returns rows; rewrite (not_in_to_not_exists): rewritten query still contains NOT IN; rewrite (not_in_to_not_exists): rewritten WHERE needs NOT EXISTS (SELECT 1 FROM customers WHERE referred_by = id ...); rewrite (not_in_to_not_exists): the rewrite changed other WHERE conditions",
+                "rewrite (not_in_to_not_exists): not_in precondition failed: inner customers.referred_by is nullable; one NULL makes NOT IN return no rows while NOT EXISTS returns rows"
+              ],
+              "change": null
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "threshold": 2.5,
+  "llm_rpm": 30,
+  "local_model": "gemma4:e4b",
+  "aggregate": {
+    "cold.success_rate": {
+      "mean": 0.795,
+      "sd": 0.044,
+      "min": 0.769,
+      "max": 0.846,
+      "n": 3
+    },
+    "cold.first_try_success_rate": {
+      "mean": 0.743,
+      "sd": 0.044,
+      "min": 0.692,
+      "max": 0.769,
+      "n": 3
+    },
+    "cold.median_speedup": {
+      "mean": 157.158,
+      "sd": 111.019,
+      "min": 89.64,
+      "max": 285.29,
+      "n": 3
+    },
+    "cold.mean_attempts": {
+      "mean": 1.36,
+      "sd": 0.087,
+      "min": 1.31,
+      "max": 1.46,
+      "n": 3
+    },
+    "cold.refetch_rate": {
+      "mean": 0.897,
+      "sd": 0.044,
+      "min": 0.846,
+      "max": 0.923,
+      "n": 3
+    },
+    "cold.mean_tokens_per_task": {
+      "mean": 18832,
+      "sd": 248.266,
+      "min": 18622,
+      "max": 19106,
+      "n": 3
+    },
+    "cold.mean_llm_calls_per_task": {
+      "mean": 5.797,
+      "sd": 0.157,
+      "min": 5.62,
+      "max": 5.92,
+      "n": 3
+    },
+    "cold.wall_p50_s": {
+      "mean": 97.733,
+      "sd": 7.983,
+      "min": 90.2,
+      "max": 106.1,
+      "n": 3
+    },
+    "cold.wall_p95_s": {
+      "mean": 195.267,
+      "sd": 48.366,
+      "min": 164.3,
+      "max": 251.0,
+      "n": 3
+    },
+    "cold.mean_cloud_tokens_per_task": {
+      "mean": 0,
+      "sd": 0.0,
+      "min": 0,
+      "max": 0,
+      "n": 3
+    },
+    "cold.mean_local_tokens_per_task": {
+      "mean": 18832,
+      "sd": 248.266,
+      "min": 18622,
+      "max": 19106,
+      "n": 3
+    },
+    "cold.local_call_share": {
+      "mean": 1.0,
+      "sd": 0.0,
+      "min": 1.0,
+      "max": 1.0,
+      "n": 3
+    }
+  },
+  "finished": "2026-12-05T01:18:42-08:00"
+}

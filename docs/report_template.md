@@ -46,6 +46,9 @@ independent; memory accumulates across tasks inside a repeat). {{REPEATS}} repea
 ### Per task
 {{PER_TASK}}
 
+### Approved end to end: the real database before and after
+{{REAL_UI_RUNS}}
+
 ## 4. Ablations
 ### 4.1 Self-correction: 3 attempts vs 1 attempt
 {{ABLATION_ATTEMPTS}}

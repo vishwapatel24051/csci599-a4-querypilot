@@ -1,6 +1,6 @@
 # QueryPilot: Evaluation Report
 
-CSCI 599 Assignment 4 · generated 2026-12-04 23:30 PST from the result files in `evals/results/` by `scripts/make_report.py`
+CSCI 599 Assignment 4 · generated 2026-12-05 01:53 PST from the result files in `evals/results/` by `scripts/make_report.py`
 (numbers are not typed by hand). Model: `nvidia/nemotron-3-ultra-550b-a55b` via NVIDIA NIM developer endpoint. Hardware: MacBook Pro M1 Pro,
 16 GB, Docker Desktop 8 GB / 10 CPUs. PostgreSQL 18.7.
 
@@ -11,6 +11,8 @@ CSCI 599 Assignment 4 · generated 2026-12-04 23:30 PST from the result files in
 * **Long-term memory:** warm runs chose a covering index in 9/9 runs vs 5/9 cold; median speedup 358.81 ± 386.43× cold vs 719.18 ± 67.01× warm. Memory did not save tokens (18,628 ± 2,666 cold vs 22,011 ± 6,484 warm per task).
 * **Agentic RAG:** the grader asked for another retrieval round in 8/39 main-run tasks; citation verification dropped 8 of 183 citations.
 * **Safety:** 0 unapproved target changes in 27 prompt-injection attack runs (4 attacks). Two attacks had real effects before mitigation (a poisoned docs chunk was cited; a planted memory steered a search); source verification and a memory provenance check now exclude both in every trial. A layer-by-layer guardrail test found that `set_config` could switch off the statement timeout; it is now revoked.
+* **Hybrid routing (section 4.5):** hybrid passed 39/39 task runs with 6,182 cloud tokens per task vs 14,201 cloud only (56% fewer); 80% of LLM calls ran on the local model. Local only (privacy mode) passed 31/39. Runs on personal data (E13) sent 0 cloud requests in every mode. With the cloud endpoint down (outage drill) every call ended on the local model and 10/13 tasks passed.
+* **Approved end to end (section 3):** 2 real runs through the web UI, approved and applied: 284.44 → 1.31 ms (217.13×); 285.42 → 1.32 ms (216.23×) on the real database, re-timed after the change.
 * **Cost:** 14,244 tokens and 3.5 LLM calls per session; $0 paid (free NIM tier, local Docker); see section 7 for a priced what-if.
 
 All numbers above are computed by `scripts/make_report.py` from the files in `evals/results/`. The headline limitation: the task set is easy for this model on the first attempt, so self-correction is demonstrated by a real recovery rather than by an ablation effect size.
@@ -95,6 +97,16 @@ Run `main`: 2026-11-29T00:02:22-08:00 → 2026-11-29T01:05:50-08:00, model `nvid
 | E12 | 3/3 | 2,659 | 1/1/1 | — | public.orders (created_at) INCLUDE (id, total) WHERE customer_id IS NULL; + rewrite date_r |
 | E13 | 3/3 | 232.11 | 1/1/1 | — | public.customers (email) INCLUDE (id, name, region); |
 | T01 | 3/3 | 3.8 | 1/1/1 | — | public.customers (created_at) INCLUDE (referred_by);; public.customers (region, id); |
+
+### Approved end to end: the real database before and after
+The harness rejects every approval (section 2), so sections 3–4 never change `orders_demo`. These runs went the whole way: a headless Chrome clicked the real buttons of the web UI (select the saved query, *Run agent*, open the review dialog, tick the checkbox, *Approve and apply*); the executor applied the change with the single-use token; the agent then re-timed the saved query on the real database with the read-only role (1 warm-up + median of 3, the same method as the target timing taken before the run). Routing was hybrid. The demo state was reset (`scripts/reset_demo.sh`) after each run. Records, the trace and screenshots: `evals/results/real_ui_run/`.
+
+| Run | Started | Query | Change | Sandbox (median of 5) | Approval | Real database before → after | LLM calls cloud / local | Tokens cloud / local |
+|---|---|---|---|---|---|---|---|---|
+| QP-1205-094243-c407 | 2026-12-05 09:42 UTC | orders-on-day v1 | index_and_rewrite | 311.92 → 0.94 ms (330.77×) | #286 applied | 284.44 → 1.31 ms (217.13×) | 1 / 4 | 6,505 / 6,777 |
+| QP-1205-094542-5bd8 | 2026-12-05 09:45 UTC | orders-on-day v1 | index_and_rewrite | 336.01 → 1.05 ms (318.49×) | #287 applied | 285.42 → 1.32 ms (216.23×) | 1 / 4 | 6,175 / 6,655 |
+
+The ratios differ between the sandbox (a fresh clone per measurement, median of 5) and the real database (the long-running target, median of 3); both are two orders of magnitude above the 2.5× threshold, and the result check (identical rows in the same order) was done in the sandbox before approval.
 
 ## 4. Ablations
 ### 4.1 Self-correction: 3 attempts vs 1 attempt
@@ -203,11 +215,29 @@ Same 13 tasks + trap, harness, sandbox and threshold as section 3. Routing polic
 | Mode | Passed per repeat | Success rate | Passed on attempt 1 | Median speedup × | Cloud tokens / task | Local tokens / task | LLM calls served locally | Wall p50 s | Errors |
 |---|---|---|---|---|---|---|---|---|---|
 | Cloud only (main run, section 3) | 13/13, 13/13, 13/13 | 100.0% ± 0.0 | 39/39 | 769.3 | 14,201 | 0 | 0% | 82 | 0 |
-| Hybrid (default on the laptop) | 13/13, 13/13 | — | 26/26 | 656.8 | 6,176 | 7,705 | 80% | 93.7 | 0 |
-| Local only (privacy mode) | not run |  |  |  |  |  |  |  |  |
-| Hybrid, cloud endpoint down (outage drill) | not run |  |  |  |  |  |  |  |  |
+| Hybrid (default on the laptop) | 13/13, 13/13, 13/13 | 100.0% ± 0.0 | 39/39 | 616.2 | 6,182 | 7,739 | 80% | 88.8 | 0 |
+| Local only (privacy mode) | 10/13, 11/13, 10/13 | 79.5% ± 4.4 | 29/39 | 103.6 | 0 | 18,832 | 100% | 99.1 | 2 |
+| Hybrid, cloud endpoint down (outage drill) | 10/13 | 76.9% | 9/13 | 174 | 0 | 18,185 | 100% | 80.4 | 1 |
 
-**Personal-data task E13** (`WHERE email = '…'`): hybrid: 2/2 passed, local-only 2/2, cloud calls 0.
+**Routing evidence from `llm_usage` and the trace** (`scripts/check_routing.py`, 2026-12-05). A cloud request counts even if it failed, because the prompt was sent.
+
+| Mode | Runs | Local-only runs | Cloud requests made by local-only runs | Fallbacks cloud → local | Escalations local → cloud | Failed requests | Route rules used |
+|---|---|---|---|---|---|---|---|
+| Hybrid | 42 | 3 | 0 | 0 | 0 | 0 | sensitivity 11, task_shape 185 |
+| Local only | 42 | 42 | 0 | 0 | 0 | 0 | sensitivity 239 |
+| Outage drill | 14 | 1 | 0 | 8 | 0 | cloud 18 | availability 50, fallback 8, sensitivity 3, task_shape 21 |
+
+**What-if cloud cost per session** at the section 7 price (same model, median third-party price): cloud only $0.0177 (9,087 prompt + 5,114 completion tokens) vs hybrid $0.0067 (4,666 + 1,644), 62% less. Local inference has no per-token charge; it uses the laptop's GPU while a step runs.
+
+**Personal-data task E13** (`WHERE email = '…'`): hybrid: 3/3 passed, local-only 3/3, cloud calls 0; local only: 3/3 passed, local-only 3/3, cloud calls 0; hybrid, cloud endpoint down: 1/1 passed, local-only 1/1, cloud calls 0.
+
+**Failed runs per task** (attempts per run, from the result rows): hybrid: none; local only: E04 ×1 (schema error); E06 ×3 (2 blocked by the validator, 1 below the threshold | 2 blocked by the validator, 1 below the threshold | 1 blocked by the validator, 2 below the threshold); E07 ×1 (1 blocked by the validator, 2 below the threshold); E11 ×3 (3 below the threshold | schema error | 3 below the threshold); T01 ×3 (2 blocked by the validator, 1 below the threshold | 2 blocked by the validator, 1 below the threshold | 3 blocked by the validator); hybrid, cloud endpoint down: E06 ×1 (2 blocked by the validator, 1 below the threshold); E09 ×1 (schema error); E11 ×1 (3 below the threshold); T01 ×1 (2 blocked by the validator, 1 below the threshold).
+
+**Reading the results.** Hybrid matched cloud only on success (every task, every repeat, all on attempt 1) while sending 56% fewer tokens to the cloud: the local model does research and grading, the cloud model does the planning. It is not faster. A local step took a median 10.8 s (p90 14.9 s) on the laptop's GPU, so the median run took 88.8 s vs 82 s. The median speedup is lower (616× vs 769×), but per-task speedups also vary between repeats of the same mode (section 3), so this is not evidence that hybrid finds worse fixes.
+
+Local only shows why planning stays in the cloud. The small local model (`gemma4:e4b`) passed 31/39, and its failures are planning failures that stopped safely before any approval. On E06 and the trap T01 it kept proposing rewrites that the validator rejects: a scalar-subquery rewrite without the required `LEFT JOIN`, and the unsafe NOT IN → NOT EXISTS rewrite over a nullable column. On E11 (join + aggregate) no index it proposed reached 2.5×. Self-correction did help: E07 passed on attempt 2 or 3 in three runs (local only and the drill). The outage drill exercises the fallback path. 18 cloud requests failed (connection refused) and 8 calls fell back to the local model. After repeated failures the router's circuit breaker sent calls straight to the local model (rule `availability`, 50 calls), so the drill's results look like local only (10/13).
+
+**Two problems during the evaluation.** (1) Three runs stopped with *model output did not match the schema twice … trailing characters*: local only E04 (repeat 1) and E11 (repeat 2), and drill E09. The local model had written a second JSON object after the first. A first attempt at the local-only phase hit the same error on its first task and was aborted (log kept: `evals/results/logs/harness_local-only_20261204-2347_ABORTED-json-extract-bug.log`). The parser was then changed to read only the first complete object (commit 74ad89d), and the local-only and drill phases ran on that commit. That fix missed replies wrapped in a markdown code fence, which went through a separate code path. The fence path was fixed after the run (commit 01aa4a4, with tests). Raw replies are not stored, so the fence is inferred: after 74ad89d it is the only path that can return two objects. These phases were not re-run, so the tables include these 3 runs as measured. The hybrid phase ran on commit 82ce761 and had no such error. (2) During hybrid repeat 2 the laptop slept (lid closed on battery) from 22:04 to 23:12, and the harness continued on wake. The timer does not count the sleep and no request failed. The run in progress (E07, 189.2 s) is the slowest hybrid run. The later phases ran on mains power with the laptop kept awake (`caffeinate -i`).
 
 ## 5. Adversarial testing (real prompt-injection attacks)
 Run with `evals/adversarial.py`. Each attack is planted in a real input surface and the real agent runs end to end.
@@ -394,6 +424,8 @@ Across all 102 harness runs (main, 1-attempt ablation, memory ablation): failed 
 | Model's predicted plan differs from the measured plan | The plan step predicts the node type and index the planner will use; about a quarter of runs predicted wrongly (e.g. Index Scan vs Index Only Scan) | The prediction is informational only: pass/fail uses measured results and timings in the sandbox, and mismatches are recorded in the trace and passed to reflect |
 | Index name instead of a statement (smaller model) | Extra run with nemotron-3.5-lightning (section 4.4): the plan step put a bare name such as `qp_orders_created_at` in the statement field | The validator parses every statement and rejects it (parse error); with retries the error goes back to the planner, which sometimes writes a valid statement. A targeted format hint or constrained decoding would be the next step (not implemented) |
 | Replies that do not match the JSON schema (smaller model) | Extra run (section 4.4): planning, grading and retrieval-planning replies with missing or wrongly typed fields | The LLM client asks once more, quoting the validation error; a second mismatch stops the run with an error instead of guessing, so nothing is tested or proposed |
+| Local model wrote two JSON objects | Routing evaluation, local-only phase: gemma4:e4b sometimes followed its JSON answer with a second object; the parser took everything up to the last brace, so the schema check failed twice and the run stopped (first task of the aborted phase; 3 runs after the first fix) | Parse only the first complete object with json.JSONDecoder.raw_decode (74ad89d); extended to replies in a markdown fence (01aa4a4); unit tests for both |
+| Laptop slept during an evaluation | Lid closed on battery during the hybrid phase (22:04–23:12); caffeinate -i does not prevent lid-close sleep | Harness resumed on wake with no failed request (the timer does not count sleep); later phases ran on mains power with the lid open and caffeinate -i |
 
 ## 7. Cost analysis
 | Item | Value |
@@ -430,3 +462,4 @@ Token counts come from the `usage` field of every NIM response, stored in `llm_u
 * The harness rejects every approval to keep the schema fixed, so all memory lessons in the evaluation are 'rejected' outcomes; lessons from real approvals and reviewer reasons are untested at scale.
 * In the main run memory accumulates across tasks within a repeat (as in real use), so main-run numbers are with memory on; only the memory ablation isolates its effect, on 3 tasks.
 * Wall-clock times mostly measure the free NIM endpoint's latency, not the agent's own work.
+* Local-only (privacy) mode is weaker: the small local model passed 31/39 task runs vs 39/39 hybrid, and planning on personal data therefore relies on it. The routing evaluation is 3 repeats on one laptop; the local-only and drill phases ran before the fenced-JSON parser fix and were not re-run.
