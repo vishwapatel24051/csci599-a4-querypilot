@@ -131,3 +131,12 @@ Fixes: JSON mode on by default; max_tokens x2.5 for reasoning models; repair tur
 - E13 (email equality) passes fully local in the harness dev check (5 local calls, 0 cloud).
 - Evaluation started 21:35 on commit 82ce761: hybrid-main (3 repeats), local-only (3), hybrid-cloud-down drill (1),
   results in evals/results/harness_routing/.
+- Live timing in the UI (1109d3a): the sandbox reports warm-up / each timed sample (with running median) / index build
+  through a progress callback (called between timed runs, never inside one; EXPLAIN ANALYZE timing is server-side, so
+  the extra event writes do not touch the measured numbers). After an approved change the agent re-times the query on
+  the real database (agent_ro, same method as the inspect baseline): display only, pass/fail stays sandbox vs sandbox.
+  Fix found while preparing the real UI check: /api/runs/{id} filtered out `target_after`, and the event stream had
+  already closed at the approval pause, so the page re-attaches to the run's events after a decision.
+- Note for the routing eval: the chain starts each phase as a new process from the working tree, so hybrid-main ran on
+  82ce761 and the local-only and cloud-down phases on 1109d3a+ (adds only the display-only progress events above;
+  routing, prompts, validator and sandbox protocol unchanged). Each log's first line records the commit.

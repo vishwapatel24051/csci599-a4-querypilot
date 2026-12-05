@@ -150,12 +150,16 @@ function openRun(runId, live){
   $('comparison').innerHTML = '<div class="empty"><p>Candidates appear after sandbox tests.</p></div>';
   $('recommendation').innerHTML = '<div class="empty"><p>The target stays locked until a candidate passes and you approve it.</p></div>';
   setRunning(true);
-  S.es = new EventSource(`/api/runs/${runId}/events`);
+  follow(runId, 0);
+  refreshDetail();
+  navigate('optimize');
+}
+function follow(runId, after){   // stream a run's events after seq `after` (0 = all; after an approval: only the new ones)
+  if (S.es) S.es.close();
+  S.es = new EventSource(`/api/runs/${runId}/events?after=${after}`);
   S.es.addEventListener('step', ev => { const e = JSON.parse(ev.data); S.events.push(e); renderEvent(e); onEvent(e); });
   S.es.addEventListener('end', () => { S.es.close(); S.live.active = false; setRunning(false); refreshDetail(); });
   S.es.onerror = () => { /* browser reconnects automatically */ };
-  refreshDetail();
-  navigate('optimize');
 }
 function setRunning(on){
   $('progressBar').classList.toggle('hidden', !on);
@@ -344,6 +348,8 @@ async function decide(action){
     $('approvalResult').innerHTML = `<div class="resultbox ${r.status === 'applied' || r.status === 'rejected' ? 'ok' : 'bad'}"><strong>${esc(r.status)}</strong>: ${esc(r.reason)}<br><small>path: ${esc(r.path || '')}</small></div>`;
     toast(`${r.status}: ${r.reason}`);
     await refreshDetail(); await loadQueries();
+    if (currentApproval.run_id === S.runId && S.events.length)   // the run resumed: show the executor's events too
+      follow(S.runId, S.events[S.events.length - 1].seq);
     $('approveButton').innerHTML = icon('refresh') + 'Resend the same approval'; $('approveButton').disabled = false;
   } catch(e){ $('approvalResult').innerHTML = `<div class="resultbox bad">${esc(e.message)}</div>`; }
 }

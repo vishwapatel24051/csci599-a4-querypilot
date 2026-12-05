@@ -138,7 +138,7 @@ def run_detail(run_id: str):
     if not run:
         raise HTTPException(404, "no such run")
     st = runner.state(run_id) or {}
-    keep = ("status", "attempts", "retrieval", "approval_id", "best", "decision", "memory_hits", "error")
+    keep = ("status", "attempts", "retrieval", "approval_id", "best", "decision", "target_after", "memory_hits", "error")
     detail = {k: st.get(k) for k in keep}
     ins = st.get("inspection") or {}
     detail["inspection"] = {k: ins.get(k) for k in ("plan_lines", "target_timing", "stats", "tables",
