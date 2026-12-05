@@ -16,13 +16,14 @@ import json
 import secrets
 from dataclasses import dataclass
 
+import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 from ..config import get_settings
 from ..db import connect
 from ..guardrails.validator import validate_index, validate_query, validate_rewrite
-from ..tools.inspector import load_catalog
+from ..tools.inspector import explain, load_catalog
 
 
 class Refused(Exception):
@@ -80,13 +81,28 @@ def list_queries() -> list[dict]:
     return latest
 
 
+def check_with_planner(conn, sql: str, catalog) -> None:
+    """Let PostgreSQL plan the query WITHOUT running it (plain EXPLAIN, read-only role), so a misspelled column, an
+    ambiguous name or a value of the wrong type is refused when the query is saved instead of failing later in a run.
+    Only errors in the query itself are refused (SQLSTATE classes 42 and 22); anything else (e.g. the database being
+    down) propagates. Errors that appear only when rows are read, such as division by zero, still surface in the run."""
+    try:
+        conn.execute("SET statement_timeout = '5s'")
+        explain(conn, sql, catalog, analyze=False)
+    except (psycopg.errors.ProgrammingError, psycopg.errors.DataError) as e:
+        d = e.diag
+        msg = d.message_primary or str(e).splitlines()[0]
+        raise Refused(f"PostgreSQL: {msg}" + (f" ({d.message_hint})" if d.message_hint else "")) from None
+
+
 def save_user_query(query_key: str, title: str, sql: str, author: str) -> dict:
-    """Pasting a query saves it as a new version (validated first). Not an LLM path."""
+    """Pasting a query saves it as a new version (validated, then planned by PostgreSQL). Not an LLM path."""
     with connect("agent_ro") as conn:
         catalog, _ = load_catalog(conn)
-    v = validate_query(sql, catalog)
-    if not v:
-        raise Refused("; ".join(v.errors))
+        v = validate_query(sql, catalog)
+        if not v:
+            raise Refused("; ".join(v.errors))
+        check_with_planner(conn, sql, catalog)
     with connect("executor", autocommit=False) as conn, conn.cursor(row_factory=dict_row) as cur:
         cur.execute("SELECT coalesce(max(version), 0) + 1 AS v FROM qp.saved_queries WHERE query_key = %s", (query_key,))
         ver = cur.fetchone()["v"]

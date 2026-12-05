@@ -142,8 +142,8 @@ Things to try on the laptop (hybrid routing):
 #### Your own query
 You are not limited to the saved queries. Click **New query version**, enter a new **Query key** (lowercase letters,
 digits and dashes, e.g. `my-query-1`; an existing key saves a new version of that query instead), a title and the
-SQL, then **Save version**. The query is validated first; if it breaks a rule, the form shows why. Then select it and
-click **Run agent**.
+SQL, then **Save version**. The query is checked first (the safety rules, then PostgreSQL plans it without running
+it); if something is wrong, the form shows why and nothing is saved. Then select it and click **Run agent**.
 
 | Allowed | Not allowed |
 |---|---|
@@ -165,6 +165,19 @@ A query that already runs in under 2 ms on the real database is not tuned: the r
 *already_fast*, with no LLM call. Otherwise, if no fix reaches the 2.5× threshold within 2 attempts, the run ends as
 *no_passing_candidate* without asking for approval. A query that compares `customers.email` or `customers.name` with
 a value runs on the local model only.
+
+**If your query is wrong** (each row was tried on the real app on 2026-12-05)
+
+| Mistake | Caught | What you see |
+|---|---|---|
+| SQL typo (`SELEC`, a missing `)`) | when saving (validator) | `parse error: syntax error at or near "SELEC"` |
+| Unknown table (`ordrs`) or a rule broken | when saving (validator) | `unknown or non-application table: ordrs` |
+| Misspelled column (`totl`) | when saving (PostgreSQL plans the query without running it) | `PostgreSQL: column "totl" does not exist (Perhaps you meant to reference the column "orders.total".)` |
+| Wrong value type (`created_at = 'last tuesday'`), an ambiguous column in a JOIN, a wrong function argument | when saving (PostgreSQL) | `PostgreSQL: invalid input syntax for type timestamp with time zone: "last tuesday"` |
+| An error that appears only when rows are read (e.g. division by zero) | in the run's first step, about 3 s, no LLM call | The run ends as *error*; the trace shows PostgreSQL's message |
+| Valid SQL that is not what you meant (`status = 'shiped'`) | not caught: it is valid SQL | The agent tunes it like any other query; the approval dialog shows the SQL, so the reviewer can catch it |
+
+A refused query is not saved, and a wrong query never changes a database.
 
 Speed settings (`.env`): `QP_MAX_ATTEMPTS` (default 2) and `QP_SKIP_BELOW_MS` (default 2; `0` turns the skip off). Most
 of a run's time is the cloud model: on the free NIM tier a planning call usually takes about 30 s but can take two
@@ -189,7 +202,7 @@ rolled back. That is out of scope here.
 ### Testing
 ```bash
 python3.12 -m venv .venv && .venv/bin/pip install -r app/requirements.txt pytest     # once
-cd app && ../.venv/bin/python -m pytest -q && cd ..     # 98 tests, ~20 s; `integration` tests need the Compose DBs
+cd app && ../.venv/bin/python -m pytest -q && cd ..     # 108 tests, ~30 s; `integration` tests need the Compose DBs
 PYTHONPATH=app .venv/bin/python evals/harness.py --label mytest --outdir mine --tasks E01,E13 --repeats 1 --routing hybrid  # ~5 min
 PYTHONPATH=app .venv/bin/python evals/harness.py --label myfull --outdir mine --repeats 3 --routing hybrid   # all tasks, hours
 .venv/bin/python scripts/check_routing.py && .venv/bin/python scripts/make_report.py      # report from result files
@@ -296,7 +309,7 @@ Generated from the source by `scripts/code_map.py` (line ranges are computed, no
 | Guardrail 1 | Parse-tree validation (pglast, PostgreSQL 18 parser) | `app/querypilot/guardrails/validator.py` (L197-251 `validate_query()`, L325-392 `validate_index()`, L397-411 `validate_rewrite()`)<br>`app/tests/test_validator.py` (53 tests) | `validate_query/index/rewrite` | Enforceable code check on every statement (input, sandbox, executor re-check). |
 | Guardrail 2 | Database roles + timeouts (permission scoping) | `db/target/10_init.sh` (L11-27), `db/sandbox/10_init.sh`, `db/memory/10_init.sh` | `agent_ro`, `executor`, `sandbox_runner` | agent_ro: SELECT only on 4 tables; only executor can change the target. |
 | Guardrail 3 | DDL event triggers in the database | `db/seed/03_guards.sql` (L7-45) | `qp_guard_ddl`, `qp_guard_index_am` | executor/sandbox_runner may only CREATE INDEX (B-tree, not CONCURRENTLY). |
-| Guardrail 4 | Bound single-use approval tokens | `app/querypilot/approval/service.py` (L153-161 `_check()`, L178-237 `apply()`)<br>`db/target/qp_schema.sql` (L19-39) | `service.apply` | HMAC token bound to change SHA-256, DB, schema hash, run; consumed in the change's transaction. |
+| Guardrail 4 | Bound single-use approval tokens | `app/querypilot/approval/service.py` (L169-177 `_check()`, L194-253 `apply()`)<br>`db/target/qp_schema.sql` (L19-39) | `service.apply` | HMAC token bound to change SHA-256, DB, schema hash, run; consumed in the change's transaction. |
 | Guardrail 5 | Data minimization + untrusted-content handling | `app/querypilot/guardrails/redact.py` (L38-57 `redact_stats()`)<br>`app/querypilot/tools/inspector.py` (L180-214 `inspect()`) | `redact_stats` | pg_stats values withheld from the LLM; comments/docs clipped and passed as untrusted data. |
 | Guardrail 6 | Rate limits and budgets | `app/querypilot/agent/llm.py` (L53-59 `_throttle()`, L105-146 `LLM._cloud_chat()`)<br>`app/querypilot/api/main.py` (L47-54 `rate_limit()`) | `_throttle`, `rate_limit` | LLM requests/min + calls/run; API runs/decisions/saves per minute; one run at a time. |
 | Guardrail 7 | Sandboxed execution of candidate SQL | `app/querypilot/tools/sandbox.py` (L61-66 `reset_trial_db()`, L177-244 `run_trial()`) | `run_trial` | Every candidate runs on a fresh clone of the template DB on a separate Postgres server. |

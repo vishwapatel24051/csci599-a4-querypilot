@@ -189,3 +189,14 @@ Fixes: JSON mode on by default; max_tokens x2.5 for reasoning models; repair tur
   3.2-3.9 min per mode. Cloud-mode E13 sends personal data to the cloud by design (that is the VM's mode).
 - End state checked: 0 qp_ indexes on target and template, 0 approvals, test queries deleted.
 - Also committed: the user's own UI runs exported earlier (real_ui_run/user_*.json).
+
+## 2026-12-05 evening: wrong queries
+- User asked what happens with a wrong query. Tried 10 through the real API. Validator refused 5 at save time
+  (keyword typo, unknown table, missing parenthesis, comment only, empty box via pydantic). 4 were saved and failed in the
+  run's inspect step in ~3 s with 0 LLM calls (misspelled column, wrong value type, ambiguous column, division by
+  zero). The valid-but-unintended `status = 'shiped'` was tuned normally (127.75 ms, 2907x) and rejected by me.
+- Change (user said yes): save_user_query now also runs a plain EXPLAIN (never executed, agent_ro, 5 s timeout) after the
+  validator, and refuses SQLSTATE class 42/22 errors with PostgreSQL's message + hint. Column, type and ambiguity
+  mistakes are now refused in the save dialog; division by zero still only shows in the run. API prefix is now
+  "query rejected:". New tests/test_save_query_integration.py (7); suite 108 passed. Re-tried via the rebuilt app
+  container: as expected. README "If your query is wrong" table; dialog text updated.

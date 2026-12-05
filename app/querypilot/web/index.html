@@ -128,7 +128,7 @@
 </dialog>
 
 <dialog id="queryDialog" aria-labelledby="queryDialogTitle">
- <div class="dialoghead"><div><div class="eyebrow">Saved queries</div><h2 id="queryDialogTitle">Save a new query version</h2><p>One SELECT on orders, order_items, customers or products. Subqueries, JOINs and WITH are fine. Not allowed: changing data, a second statement, now() or random(). LIMIT needs an ORDER BY on a unique column such as id. The validator checks it before saving.</p></div><button class="close" data-close="queryDialog" aria-label="Close"><i data-icon="x"></i></button></div>
+ <div class="dialoghead"><div><div class="eyebrow">Saved queries</div><h2 id="queryDialogTitle">Save a new query version</h2><p>One SELECT on orders, order_items, customers or products. Subqueries, JOINs and WITH are fine. Not allowed: changing data, a second statement, now() or random(). LIMIT needs an ORDER BY on a unique column such as id. Checked before saving: the safety rules first, then PostgreSQL plans it (without running it) to catch misspelled columns and wrong value types.</p></div><button class="close" data-close="queryDialog" aria-label="Close"><i data-icon="x"></i></button></div>
  <div class="dialogbody">
   <label class="field">Query key<input id="nqKey" class="search" placeholder="new name, e.g. my-query-1 (an existing name adds a version)"></label>
   <label class="field">Title<input id="nqTitle" class="search" placeholder="Short description"></label>

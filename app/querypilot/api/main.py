@@ -104,7 +104,7 @@ def save_query(q: NewQuery):
     try:
         return _json(service.save_user_query(q.query_key, q.title, q.sql, q.author))
     except service.Refused as e:
-        raise HTTPException(400, f"query rejected by the validator: {e}")
+        raise HTTPException(400, f"query rejected: {e}")
 
 
 # ------------------------------------------------------------------ runs
