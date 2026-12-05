@@ -76,6 +76,13 @@ ORDER BY id$q$, '', 'seed', 'seed'),
 $q$SELECT id, name, region
 FROM customers
 WHERE lower(email) LIKE 'shared31%'
+ORDER BY id$q$, '', 'seed', 'seed'),
+-- Personal data (an email address) compared with a literal: hybrid routing keeps every LLM step of this run on the
+-- local model (app/config/routing.json personal_data_columns). A plain B-tree on email serves equality.
+('customer-by-email', 1, 'Customer accounts for one email address (personal data: kept local)',
+$q$SELECT id, name, region
+FROM customers
+WHERE email = 'shared310@example.test'
 ORDER BY id$q$, '', 'seed', 'seed');
 
 UPDATE qp.saved_queries SET sql_sha256 = encode(sha256(convert_to(sql_text, 'UTF8')), 'hex');

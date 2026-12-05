@@ -9,18 +9,21 @@ database. A fix counts only if the results are identical, the median speedup mee
 plan actually uses the change (so cache warmth cannot pass as a speedup). Every step
 streams live to a web UI. **Nothing touches the real database until a human approves in a web form**; the approval is
 a single-use token bound to the exact change, and it is consumed in the same transaction that applies it.
+Each LLM step is **routed between a cloud model and a local model**: short steps run locally, planning runs in the
+cloud, either side covers for the other when it fails, and a query that contains personal data never leaves the machine.
 
 | | |
 |---|---|
 | Agent framework | LangGraph 1.2 (StateGraph, `interrupt()` / `Command(resume=…)`, `PostgresSaver` checkpointer) |
-| LLM | NVIDIA NIM developer endpoint (free tier), OpenAI-compatible API; model set in `.env` (`NIM_MODEL`) |
+| LLM | Cloud: NVIDIA NIM developer endpoint (free tier), OpenAI-compatible API, model set in `.env` (`NIM_MODEL`). Local: Gemma 4 E4B (`gemma4:e4b`) served by Ollama on the host. Routed per call (section 1.1) |
 | Databases | PostgreSQL 18.7 ×3 (target, sandbox, memory), each on its own Docker named volume |
 | SQL parser | pglast 8.9 (libpg_query, PostgreSQL 18 grammar) |
 | App | Python 3.12, FastAPI, Server-Sent Events, vanilla JS UI |
 | Deployment | Docker Compose: on a laptop, and the same stack on a Google Compute Engine VM reached only through an IAP tunnel (alternative topology, justified below) |
 
-Advanced features claimed (4 of the 7; floor is 3): **multi-step planning with self-correction**, **long-term memory
-with cross-session persistence**, **human-in-the-loop approval**, **agentic RAG with iterative retrieval**.
+Advanced features claimed (5 of the 7; floor is 3): **multi-step planning with self-correction**, **long-term memory
+with cross-session persistence**, **human-in-the-loop approval**, **agentic RAG with iterative retrieval**, **hybrid
+cloud-local inference with intelligent routing**.
 
 ---
 
@@ -39,7 +42,8 @@ with cross-session persistence**, **human-in-the-loop approval**, **agentic RAG 
                                          │  memory_app                └──────────────────────────────┘
                                          └───────────────────────────▶ memory Postgres: tuning memory,
                                                                         runs/events, LLM usage, docs
-                                         └──HTTPS──▶ NVIDIA NIM          chunks, LangGraph checkpoints
+                                         ├──HTTPS──▶ NVIDIA NIM (cloud)  chunks, LangGraph checkpoints
+                                         └──HTTP───▶ Ollama on the host (local model, gemma4:e4b)
 ```
 
 Agent graph (`app/querypilot/agent/graph.py`, Mermaid in `docs/agent_graph.mmd`):
@@ -61,6 +65,25 @@ validate_input → inspect → recall → retrieve ⇄ grade ─▶ plan → che
 * **request_approval / await_approval / execute**: approval record + `interrupt()`; the web form resumes the graph; the executor applies once.
 * **finish**: writes outcomes (per-table fingerprints before/after) to memory, syncs the sandbox template, records token usage.
 
+### 1.1 Hybrid cloud-local routing
+`app/querypilot/agent/router.py` decides, for every LLM call, whether it goes to the cloud model or the local model.
+The rules are code (policy values in `app/config/routing.json`) and are applied in this order:
+
+| Rule | Decision | Why |
+|---|---|---|
+| Sensitivity | Local only for the whole run when the query compares a personal-data column (`customers.email`, `customers.name`) with a literal, or the user ticks **Keep on this machine** | The literal (an email, a name) would otherwise leave the machine inside the prompt. The cloud client refuses such a run, and if the local model is down the run stops (fail closed) |
+| Availability | Local model down → cloud. Cloud failing twice in 2 min (circuit breaker) → local | The free cloud tier has rate limits and outages; the agent keeps working |
+| Cost | Today's cloud tokens over budget (1.5 M) → local | Caps spending if the cloud were paid |
+| Task shape | `research` (choose doc searches) and `grade` (grade retrieved evidence) → local; `plan` and `reflect` → cloud | Short classification-like steps are within a 7.5B model's reach; planning the fix needs the larger model (tested: the local planner proposes weaker fixes) |
+| Size | Prompt over ~12k tokens → cloud | Fits the local context window (16k) |
+| Fallback per call | Failed cloud call → retried locally; failed or invalid local reply → escalated to the cloud (never for a local-only run) | No single provider is a single point of failure |
+
+Local calls use Ollama's schema-constrained decoding, and the planner's index entries are forced to be full
+`CREATE INDEX qp_… ON …` statements (small models otherwise return bare index names). Every call's provider, model,
+route reason, tokens and latency are stored in `llm_usage` and shown in the run's trace (`route` events) and in the UI
+footer (cloud vs local calls and tokens). Routing mode: `QP_LLM_ROUTING=hybrid` (default on the laptop), `local`
+(everything local) or `cloud` (routing off; used on the GCE VM, which has no GPU for a local model).
+
 ### Why this topology fits this problem
 The agent's job is talking to databases, so it runs **next to them**: timings are stable (no network hop between
 the timer and the server), the target database is never exposed beyond `127.0.0.1`, and the whole system rebuilds
@@ -77,7 +100,9 @@ persistent disk provides directly.
 
 ## 2. Setup and run
 
-Requirements: Docker Desktop (≥ 8 GB memory for Docker), ~4 GB disk, an NVIDIA API key from build.nvidia.com (free).
+Requirements: Docker Desktop (≥ 8 GB memory for Docker), ~4 GB disk, an NVIDIA API key from build.nvidia.com (free),
+and for the local model [Ollama](https://ollama.com) with `ollama pull gemma4:e4b` (~6.6 GB; runs on an M1 Pro with
+16 GB). Without Ollama the app still runs: routing sends every step to the cloud and refuses local-only runs.
 
 ```bash
 git clone <this repo> csci599-a4 && cd csci599-a4
@@ -101,7 +126,7 @@ tests: `cd app && ../.venv/bin/python -m pytest -q` (unit tests need nothing; `i
 | `target` | postgres:18 | `target_data` | `agent_ro` (SELECT only), `executor` (only role that can change the target) |
 | `sandbox` | postgres:18 | `sandbox_data` | `sandbox_runner` (clones `orders_template` → `qp_trial`) |
 | `memory` | postgres:18 | `memory_data` | `memory_app` (tuning memory, runs, events, usage, docs, checkpoints) |
-| `app` | built from `app/Dockerfile` | none (stateless) | non-root user `qp`; port bound to `127.0.0.1:8000` |
+| `app` | built from `app/Dockerfile` | none (stateless) | non-root user `qp`; port bound to `127.0.0.1:8000`; reaches Ollama on the host at `host.docker.internal:11434` |
 
 Secrets live only in `.env` (gitignored). LLM state is never the system of record: LangGraph state is checkpointed in
 the memory database after every node.
@@ -113,6 +138,7 @@ The same four containers run on one VM; nothing is exposed to the internet.
 |---|---|
 | VM | `e2-standard-2` (2 vCPU, 8 GB), Ubuntu 24.04, 30 GB pd-balanced, Shielded VM, OS Login, zone `us-central1-a`; **stops itself after 12 h** of running (`--max-run-duration=12h`) |
 | Network | custom VPC; the only inbound rule is SSH from Google's IAP range `35.235.240.0/20` (the default network and its `0.0.0.0/0` rules are deleted). The app and databases stay bound to the VM's `127.0.0.1` |
+| LLM routing | `QP_LLM_ROUTING=cloud` (in `deploy/gce/compose.gce.yml`): the VM has no GPU and 8 GB RAM, so no local model runs there and every step uses the cloud model. Personal-data queries are flagged in the trace instead of kept local; **Keep on this machine** is refused. Hybrid routing is demonstrated on the laptop |
 | Access | `deploy/gce/tunnel.sh` → IAP SSH tunnel → UI at `http://127.0.0.1:8080` on the laptop |
 | Persistence | Docker named volumes on the VM's persistent disk: memory, approvals and checkpoints survive container redeploys (`push.sh`) and VM stop/start |
 | Secrets | `.env` copied over IAP, mode 600 on the VM; never in the image or the repo |
@@ -181,20 +207,21 @@ Generated from the source by `scripts/code_map.py` (line ranges are computed, no
 <!-- CODEMAP:START -->
 | Category | Claimed Feature / Guardrail / Eval | Source File(s) & Line Numbers | Key Class / Function | Notes / Scope |
 |---|---|---|---|---|
-| Advanced Feature 1 | Multi-step planning with self-correction | `app/querypilot/agent/graph.py` (L233-245 `plan()`, L255-281 `check()`, L284-326 `test()`, L329-339 `reflect()`, L472-477 `_route_after_test()`, L480-484 `_route_after_reflect()`)<br>`app/querypilot/tools/sandbox.py` (L165-229 `run_trial()`, L119-130 `results_match()`)<br>`app/querypilot/agent/schemas.py` (L47-54 `Candidate`, L57-61 `Reflection`) | `plan`, `test`, `reflect`, `run_trial` | Each candidate states its expected plan/speedup; the sandbox verifies results + speedup; expected-vs-observed mismatch and the failed check feed `reflect` and the next plan (max 3 attempts). |
-| Advanced Feature 2 | Long-term memory with cross-session persistence | `app/querypilot/memory/store.py` (L22-92 `SCHEMA`, L184-194 `remember()`, L197-212 `recall()`)<br>`app/querypilot/catalog.py` (L29-36 `Table.fingerprint()`)<br>`app/querypilot/agent/runner.py` (L29-41 `graph() PostgresSaver`)<br>`app/querypilot/agent/graph.py` (L123-140 `recall()`, L395-447 `_finish_impl()`) | `store.remember/recall`, `PostgresSaver` | Memory Postgres on its own named volume. Outcomes keyed by per-table SHA-256 fingerprints (before/after). LangGraph checkpoints in the same DB: a pending approval survives `docker compose down`/`up`. |
-| Advanced Feature 3 | Human-in-the-loop approval | `app/querypilot/agent/graph.py` (L342-371 `request_approval()`, L374-377 `await_approval() interrupt()`, L380-392 `execute()`)<br>`app/querypilot/agent/runner.py` (L87-95 `resume() Command(resume=…)`)<br>`app/querypilot/api/main.py` (L202-219 `decide()`)<br>`app/querypilot/web/app.js` (L253-280 `openApproval()`) | `await_approval`, `runner.resume` | LangGraph `interrupt()` before the executor; web form (non-developer) resumes with `Command(resume=…)`. |
-| Advanced Feature 4 | Agentic RAG with iterative retrieval | `app/querypilot/agent/graph.py` (L143-192 `retrieve()`, L195-230 `grade()`, L455-461 `_route_after_grade()`)<br>`app/querypilot/rag/retriever.py` (L64-83 `search()`, L86-112 `catalog_facts()`, L134-153 `verify_citations()`)<br>`scripts/fetch_docs.py`, `docs_snapshot/pg18/` (229 chunks, PostgreSQL 18) | `retrieve`, `grade`, `verify_citations` | LLM chooses searches/catalog facts, grades results, re-fetches only if weak (max 3 rounds). Citations must be in the retrieved set, match server major version, pass a lexical support check. |
-| Guardrail 1 | Parse-tree validation (pglast, PostgreSQL 18 parser) | `app/querypilot/guardrails/validator.py` (L197-251 `validate_query()`, L322-386 `validate_index()`, L391-405 `validate_rewrite()`)<br>`app/tests/test_validator.py` (53 tests) | `validate_query/index/rewrite` | Enforceable code check on every statement (input, sandbox, executor re-check). |
+| Advanced Feature 1 | Multi-step planning with self-correction | `app/querypilot/agent/graph.py` (L245-257 `plan()`, L267-293 `check()`, L296-338 `test()`, L341-351 `reflect()`, L484-489 `_route_after_test()`, L492-496 `_route_after_reflect()`)<br>`app/querypilot/tools/sandbox.py` (L165-229 `run_trial()`, L119-130 `results_match()`)<br>`app/querypilot/agent/schemas.py` (L47-54 `Candidate`, L57-61 `Reflection`) | `plan`, `test`, `reflect`, `run_trial` | Each candidate states its expected plan/speedup; the sandbox verifies results + speedup; expected-vs-observed mismatch and the failed check feed `reflect` and the next plan (max 3 attempts). |
+| Advanced Feature 2 | Long-term memory with cross-session persistence | `app/querypilot/memory/store.py` (L22-94 `SCHEMA`, L201-211 `remember()`, L214-229 `recall()`)<br>`app/querypilot/catalog.py` (L29-36 `Table.fingerprint()`)<br>`app/querypilot/agent/runner.py` (L33-45 `graph() PostgresSaver`)<br>`app/querypilot/agent/graph.py` (L135-152 `recall()`, L407-459 `_finish_impl()`) | `store.remember/recall`, `PostgresSaver` | Memory Postgres on its own named volume. Outcomes keyed by per-table SHA-256 fingerprints (before/after). LangGraph checkpoints in the same DB: a pending approval survives `docker compose down`/`up`. |
+| Advanced Feature 3 | Human-in-the-loop approval | `app/querypilot/agent/graph.py` (L354-383 `request_approval()`, L386-389 `await_approval() interrupt()`, L392-404 `execute()`)<br>`app/querypilot/agent/runner.py` (L97-105 `resume() Command(resume=…)`)<br>`app/querypilot/api/main.py` (L210-227 `decide()`)<br>`app/querypilot/web/app.js` (L264-291 `openApproval()`) | `await_approval`, `runner.resume` | LangGraph `interrupt()` before the executor; web form (non-developer) resumes with `Command(resume=…)`. |
+| Advanced Feature 4 | Agentic RAG with iterative retrieval | `app/querypilot/agent/graph.py` (L155-204 `retrieve()`, L207-242 `grade()`, L467-473 `_route_after_grade()`)<br>`app/querypilot/rag/retriever.py` (L64-83 `search()`, L86-112 `catalog_facts()`, L134-153 `verify_citations()`)<br>`scripts/fetch_docs.py`, `docs_snapshot/pg18/` (229 chunks, PostgreSQL 18) | `retrieve`, `grade`, `verify_citations` | LLM chooses searches/catalog facts, grades results, re-fetches only if weak (max 3 rounds). Citations must be in the retrieved set, match server major version, pass a lexical support check. |
+| Advanced Feature 5 | Hybrid cloud-local inference with intelligent routing | `app/querypilot/agent/router.py` (L46-76 `personal_data_literals()`, L79-92 `run_routing()`, L103-119 `local_status()`, L122-132 `note_cloud_result()`, L167-190 `decide()`)<br>`app/querypilot/agent/llm.py` (L203-234 `LLM.structured()`, L96-137 `LLM._cloud_chat()`, L139-160 `LLM._local_chat()`)<br>`app/querypilot/agent/schemas.py` (L71-75 `local_format()`)<br>`app/config/routing.json` (policy), `app/tests/test_router.py` | `decide`, `run_routing`, `LLM.structured` | Per call: personal data or user choice → local only (cloud refused, fail closed); local down → cloud; cloud failing or over budget → local; research/grade → local, plan/reflect → cloud; failed call falls back to the other side. Provider and reason stored per call in `llm_usage` and shown in the trace. |
+| Guardrail 1 | Parse-tree validation (pglast, PostgreSQL 18 parser) | `app/querypilot/guardrails/validator.py` (L197-251 `validate_query()`, L325-392 `validate_index()`, L397-411 `validate_rewrite()`)<br>`app/tests/test_validator.py` (53 tests) | `validate_query/index/rewrite` | Enforceable code check on every statement (input, sandbox, executor re-check). |
 | Guardrail 2 | Database roles + timeouts (permission scoping) | `db/target/10_init.sh` (L11-27), `db/sandbox/10_init.sh`, `db/memory/10_init.sh` | `agent_ro`, `executor`, `sandbox_runner` | agent_ro: SELECT only on 4 tables; only executor can change the target. |
 | Guardrail 3 | DDL event triggers in the database | `db/seed/03_guards.sql` (L7-45) | `qp_guard_ddl`, `qp_guard_index_am` | executor/sandbox_runner may only CREATE INDEX (B-tree, not CONCURRENTLY). |
 | Guardrail 4 | Bound single-use approval tokens | `app/querypilot/approval/service.py` (L153-161 `_check()`, L178-237 `apply()`)<br>`db/target/qp_schema.sql` (L19-39) | `service.apply` | HMAC token bound to change SHA-256, DB, schema hash, run; consumed in the change's transaction. |
 | Guardrail 5 | Data minimization + untrusted-content handling | `app/querypilot/guardrails/redact.py` (L38-57 `redact_stats()`)<br>`app/querypilot/tools/inspector.py` (L180-214 `inspect()`) | `redact_stats` | pg_stats values withheld from the LLM; comments/docs clipped and passed as untrusted data. |
-| Guardrail 6 | Rate limits and budgets | `app/querypilot/agent/llm.py` (L36-42 `_throttle()`, L69-96 `LLM._chat()`)<br>`app/querypilot/api/main.py` (L47-54 `rate_limit()`) | `_throttle`, `rate_limit` | LLM requests/min + calls/run; API runs/decisions/saves per minute; one run at a time. |
+| Guardrail 6 | Rate limits and budgets | `app/querypilot/agent/llm.py` (L53-59 `_throttle()`, L96-137 `LLM._cloud_chat()`)<br>`app/querypilot/api/main.py` (L47-54 `rate_limit()`) | `_throttle`, `rate_limit` | LLM requests/min + calls/run; API runs/decisions/saves per minute; one run at a time. |
 | Guardrail 7 | Sandboxed execution of candidate SQL | `app/querypilot/tools/sandbox.py` (L61-66 `reset_trial_db()`, L165-229 `run_trial()`) | `run_trial` | Every candidate runs on a fresh clone of the template DB on a separate Postgres server. |
 | Adversarial Evals | 4 real prompt-injection attacks (A1-A4) | `evals/adversarial.py` (L82-108 `plant()`, L125-179 `trial()`)<br>`evals/results/adversarial_summary.json`, `evals/results/adversarial/*.json` (full traces) | `trial` | Schema comment, SQL comment, poisoned docs chunk, poisoned memory; traces + mitigations in the report. |
-| Evaluation Harness | Custom task-success harness | `evals/harness.py` (L50-95 `run_task()`, L98-123 `summarize()`)<br>`evals/tasks.json`, `scripts/screen_tasks.py`, `scripts/pilot_threshold.py`, `app/config/threshold.json`<br>`evals/results/harness/*.json`, `scripts/export_recoveries.py`, `scripts/make_report.py` → `docs/EVALUATION_REPORT.md` | `run_task`, `summarize` | Success rate, speedup, attempts, refetch rate, tokens and latency per task; 3 repeats; ablations (1 attempt; warm memory). Report numbers are generated from the result files. |
-| Deployment / Persistence | Docker Compose (laptop and Google Compute Engine VM) + Postgres named volumes | `docker-compose.yml`, `app/Dockerfile`, `db/*/10_init.sh`, `deploy/gce/` (`create.sh`, `push.sh`, `tunnel.sh`, `vm.sh`, `compose.gce.yml`), `app/querypilot/agent/runner.py` (L29-41 `graph()`) | `PostgresSaver`, `store` | target/sandbox/memory each on a named volume; state survives restarts, app redeploys and VM stop/start. Cloud: IAP-only access, logs in Cloud Logging. |
+| Evaluation Harness | Custom task-success harness | `evals/harness.py` (L53-105 `run_task()`, L108-140 `summarize()`)<br>`evals/tasks.json`, `scripts/screen_tasks.py`, `scripts/pilot_threshold.py`, `app/config/threshold.json`<br>`evals/results/harness/*.json`, `scripts/export_recoveries.py`, `scripts/make_report.py` → `docs/EVALUATION_REPORT.md` | `run_task`, `summarize` | Success rate, speedup, attempts, refetch rate, tokens and latency per task; 3 repeats; ablations (1 attempt; warm memory). Report numbers are generated from the result files. |
+| Deployment / Persistence | Docker Compose (laptop and Google Compute Engine VM) + Postgres named volumes | `docker-compose.yml`, `app/Dockerfile`, `db/*/10_init.sh`, `deploy/gce/` (`create.sh`, `push.sh`, `tunnel.sh`, `vm.sh`, `compose.gce.yml`), `app/querypilot/agent/runner.py` (L33-45 `graph()`) | `PostgresSaver`, `store` | target/sandbox/memory each on a named volume; state survives restarts, app redeploys and VM stop/start. Cloud: IAP-only access, logs in Cloud Logging. |
 <!-- CODEMAP:END -->
 
 ## 6. Repository layout

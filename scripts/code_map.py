@@ -90,6 +90,22 @@ def build() -> str:
          "`retrieve`, `grade`, `verify_citations`",
          "LLM chooses searches/catalog facts, grades results, re-fetches only if weak (max 3 rounds). Citations must be "
          "in the retrieved set, match server major version, pass a lexical support check."),
+        ("Advanced Feature 5", "Hybrid cloud-local inference with intelligent routing",
+         "<br>".join([
+             ref(f"{PKG}/agent/router.py", ("personal_data_literals()", py_range(f"{PKG}/agent/router.py", "personal_data_literals")),
+                 ("run_routing()", py_range(f"{PKG}/agent/router.py", "run_routing")),
+                 ("local_status()", py_range(f"{PKG}/agent/router.py", "local_status")),
+                 ("note_cloud_result()", py_range(f"{PKG}/agent/router.py", "note_cloud_result")),
+                 ("decide()", py_range(f"{PKG}/agent/router.py", "decide"))),
+             ref(f"{PKG}/agent/llm.py", ("LLM.structured()", py_range(f"{PKG}/agent/llm.py", "LLM.structured")),
+                 ("LLM._cloud_chat()", py_range(f"{PKG}/agent/llm.py", "LLM._cloud_chat")),
+                 ("LLM._local_chat()", py_range(f"{PKG}/agent/llm.py", "LLM._local_chat"))),
+             ref(f"{PKG}/agent/schemas.py", ("local_format()", py_range(f"{PKG}/agent/schemas.py", "local_format"))),
+             "`app/config/routing.json` (policy), `app/tests/test_router.py`"]),
+         "`decide`, `run_routing`, `LLM.structured`",
+         "Per call: personal data or user choice → local only (cloud refused, fail closed); local down → cloud; cloud "
+         "failing or over budget → local; research/grade → local, plan/reflect → cloud; failed call falls back to the "
+         "other side. Provider and reason stored per call in `llm_usage` and shown in the trace."),
         ("Guardrail 1", "Parse-tree validation (pglast, PostgreSQL 18 parser)",
          ref(f"{PKG}/guardrails/validator.py", ("validate_query()", py_range(f"{PKG}/guardrails/validator.py", "validate_query")),
              ("validate_index()", py_range(f"{PKG}/guardrails/validator.py", "validate_index")),
@@ -114,7 +130,7 @@ def build() -> str:
          "`redact_stats`", "pg_stats values withheld from the LLM; comments/docs clipped and passed as untrusted data."),
         ("Guardrail 6", "Rate limits and budgets",
          ref(f"{PKG}/agent/llm.py", ("_throttle()", py_range(f"{PKG}/agent/llm.py", "_throttle")),
-             ("LLM._chat()", py_range(f"{PKG}/agent/llm.py", "LLM._chat"))) + "<br>" +
+             ("LLM._cloud_chat()", py_range(f"{PKG}/agent/llm.py", "LLM._cloud_chat"))) + "<br>" +
          ref(f"{PKG}/api/main.py", ("rate_limit()", py_range(f"{PKG}/api/main.py", "rate_limit"))),
          "`_throttle`, `rate_limit`", "LLM requests/min + calls/run; API runs/decisions/saves per minute; one run at a time."),
         ("Guardrail 7", "Sandboxed execution of candidate SQL",
