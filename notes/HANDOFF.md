@@ -121,6 +121,15 @@ Done, committed and pushed:
   closed on battery): the routing eval resumed by itself; E07 repeat 2 wall time includes a cloud timeout after wake.
   After the eval: real UI run + approval on orders-on-day (scratchpad cdp_real_run.mjs), reset_demo.sh --yes,
   check_routing.py, routing_note, make_report.py, commit; then fill f-routing and publish.
+* 2026-12-05 ~02:00: routing eval finished (hybrid 39/39 with 56% fewer cloud tokens; local only 31/39; drill 10/13;
+  E13 0 cloud requests everywhere). 3 runs hit a fenced-JSON parser bug → fixed in 01aa4a4 (not re-run; documented in
+  report 4.5). Two real UI runs approved and applied: real DB 284 → 1.31 ms and 285 → 1.32 ms (evals/results/real_ui_run/).
+  Approval-dialog tag fix (app.js v7). Integration test fixed (98 passed). Report + README regenerated (d4c3477).
+  Deck published as version 1796464544-c3f6: new slide f-routing after f-memory, s3 = five features, f-hitl / limits /
+  cost carry the new numbers. Demo state reset, app container rebuilt on 01aa4a4. The E07 r2 note above is superseded:
+  no request failed; the timer does not count sleep.
+  Still to do before recording: `deploy/gce/vm.sh start` + `deploy/gce/push.sh` (VM still runs pre-routing code), then
+  stop the VM. Optional (user's call): re-run local-only + drill on 01aa4a4 (~2 h, free) for numbers without the bug.
 
 Open (needs the user):
 1. Video: `docs/DEMO_SCRIPT.md` records on the cloud VM; self-correction take uses `customers-email-ci-prefix`
