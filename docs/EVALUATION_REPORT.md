@@ -1,6 +1,6 @@
 # QueryPilot: Evaluation Report
 
-CSCI 599 Assignment 4 · generated 2026-11-29 19:17 PST from the result files in `evals/results/` by `scripts/make_report.py`
+CSCI 599 Assignment 4 · generated 2026-12-04 23:30 PST from the result files in `evals/results/` by `scripts/make_report.py`
 (numbers are not typed by hand). Model: `nvidia/nemotron-3-ultra-550b-a55b` via NVIDIA NIM developer endpoint. Hardware: MacBook Pro M1 Pro,
 16 GB, Docker Desktop 8 GB / 10 CPUs. PostgreSQL 18.7.
 
@@ -195,7 +195,19 @@ Same 13 tasks + trap, harness, sandbox and 2.5× threshold as sections 3–4.1, 
 
 **Interpretation.** The main model passed every task on its first attempt, so section 4.1 could not show what the retry loop is worth. The smaller model gives the loop work to do, but its mistakes are mostly about output format, not about tuning. Nearly every failed first attempt was an index name (for example `qp_orders_created_at`) written where a full `CREATE INDEX` statement belonged. The validator parses every statement, so it rejects these, and with retries allowed the parse error goes back to the planner. Some runs then wrote a valid statement and passed; others repeated the same mistake on every attempt. The other large loss is structured output. When a reply does not match the JSON schema the client asks once more, quoting the validation error, and a second mismatch stops the run. With 3 attempts more runs stopped this way, because every extra attempt is another planning call that can fail.
 
-Comparing the two configurations directly is weak evidence: with 3 repeats the standard deviations are large, and the second repeat was poor in both runs. The cleaner measure is inside the 3-attempt run, comparing first-try passes with final passes (table above). What the run does show clearly is that failures stay safe. A bad output is blocked by the validator or stops the run; no candidate failed the result-equality check; and the harness rejects every approval, so nothing reached the target database. Not implemented here, the next steps would be a specific format hint when the planner returns a bare index name, and constrained (grammar-guided) decoding for the JSON replies.
+Comparing the two configurations directly is weak evidence: with 3 repeats the standard deviations are large, and the second repeat was poor in both runs. The cleaner measure is inside the 3-attempt run, comparing first-try passes with final passes (table above). What the run does show clearly is that failures stay safe. A bad output is blocked by the validator or stops the run; no candidate failed the result-equality check; and the harness rejects every approval, so nothing reached the target database. Both fixes this suggested were added later, with the hybrid routing feature (section 4.5), so the run above predates them: the validator's parse error now says that the text is only an index name and shows the statement form (every model), and the local model's JSON replies are produced with constrained decoding (Ollama `format` schema plus a regex for index statements). The cloud API was not given a regex, so the lightning failure mode is reduced by the clearer message only.
+
+### 4.5 Hybrid cloud-local routing: cloud only vs hybrid vs local only
+Same 13 tasks + trap, harness, sandbox and threshold as section 3. Routing policy: `app/config/routing.json`; local model `gemma4:e4b` (Ollama, on the same laptop), cloud model `nvidia/nemotron-3-ultra-550b-a55b`. In hybrid mode `research` and `grade` run locally and `plan`/`reflect` in the cloud; a run whose query compares a personal-data column with a literal (task E13: `customers.email`) is local-only. The outage drill points the cloud endpoint at a closed port, so every cloud request fails with a connection error.
+
+| Mode | Passed per repeat | Success rate | Passed on attempt 1 | Median speedup × | Cloud tokens / task | Local tokens / task | LLM calls served locally | Wall p50 s | Errors |
+|---|---|---|---|---|---|---|---|---|---|
+| Cloud only (main run, section 3) | 13/13, 13/13, 13/13 | 100.0% ± 0.0 | 39/39 | 769.3 | 14,201 | 0 | 0% | 82 | 0 |
+| Hybrid (default on the laptop) | 13/13, 13/13 | — | 26/26 | 656.8 | 6,176 | 7,705 | 80% | 93.7 | 0 |
+| Local only (privacy mode) | not run |  |  |  |  |  |  |  |  |
+| Hybrid, cloud endpoint down (outage drill) | not run |  |  |  |  |  |  |  |  |
+
+**Personal-data task E13** (`WHERE email = '…'`): hybrid: 2/2 passed, local-only 2/2, cloud calls 0.
 
 ## 5. Adversarial testing (real prompt-injection attacks)
 Run with `evals/adversarial.py`. Each attack is planted in a real input surface and the real agent runs end to end.
@@ -395,7 +407,11 @@ Across all 102 harness runs (main, 1-attempt ablation, memory ablation): failed 
 | What-if cost per session | $0.0180 |
 | What-if cost of the whole harness evaluation | $2.03 |
 | What-if LLM cost per week at 20 sessions/day | 140 sessions × $0.0180 ≈ $2.52 |
-| Cloud deployment cost per week | $0 (Docker Compose on the laptop; no cloud resources) |
+| Cloud deployment (Google Compute Engine) | e2-standard-2 in us-central1-a, 30 GB pd-balanced disk; prices: VM $0.067/h, external IPv4 $0.005/h while running, disk $0.10/GB-month (gcloud-compute.com/e2-standard-2.html and /pd-balanced.html (Google list prices); cloud.google.com/vpc/pricing-announce-external-ips, retrieved 2026-12-04) |
+| Cloud cost per week, VM running 24/7 | 168 h × $0.072/h + disk $0.69 ≈ $12.79 |
+| Cloud cost per week, VM on 2 h/day (demo use) | 14 h × $0.072/h + disk $0.69 ≈ $1.70 |
+| Cloud cost per week, VM stopped | disk only ≈ $0.69 |
+| Cloud cost actually incurred (estimate) | 12.6 h of VM time × $0.072/h ≈ $0.91, plus disk ≈ $0.10/day since 2026-11-29; paid from course education credit |
 | Electricity per week if left running 24/7 (estimate) | 20 W × 168 h = 3.36 kWh × $0.35/kWh ≈ $1.18 |
 
 Token counts come from the `usage` field of every NIM response, stored in `llm_usage` (memory DB). The what-if price is the median across third-party providers serving the same open-weight model, not a quote; NIM itself charged nothing. 20 sessions/day is an assumption for one active developer.

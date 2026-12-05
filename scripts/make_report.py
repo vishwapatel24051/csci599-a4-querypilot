@@ -494,8 +494,25 @@ def cost(main: dict | None, narr: dict) -> str:
                 ["What-if cost per session", f"${ps:.4f}"],
                 ["What-if cost of the whole harness evaluation", f"${ev:.2f}"],
                 [f"What-if LLM cost per week at {n} sessions/day", f"{n * 7} sessions × ${ps:.4f} ≈ ${n * 7 * ps:.2f}"]]
-    out += [["Cloud deployment cost per week", "$0 (Docker Compose on the laptop; no cloud resources)"],
-            ["Electricity per week if left running 24/7 (estimate)",
+    g = narr.get("gce")
+    if g:
+        run_h = g["vm_per_h"] + g["ip_per_h"]                 # an ephemeral external IP is billed only while running
+        disk_w = g["disk_gb"] * g["disk_per_gb_month"] * 12 / 52
+        out += [["Cloud deployment (Google Compute Engine)",
+                 f"{g['machine']} in {g['zone']}, {g['disk_gb']} GB pd-balanced disk; prices: VM ${g['vm_per_h']}/h, external "
+                 f"IPv4 ${g['ip_per_h']}/h while running, disk ${g['disk_per_gb_month']:.2f}/GB-month ({g['sources']}, "
+                 f"retrieved {g['retrieved']})"],
+                ["Cloud cost per week, VM running 24/7", f"168 h × ${run_h:.3f}/h + disk ${disk_w:.2f} ≈ ${168 * run_h + disk_w:.2f}"],
+                [f"Cloud cost per week, VM on {g['demo_hours_per_day']} h/day (demo use)",
+                 f"{7 * g['demo_hours_per_day']} h × ${run_h:.3f}/h + disk ${disk_w:.2f} ≈ "
+                 f"${7 * g['demo_hours_per_day'] * run_h + disk_w:.2f}"],
+                ["Cloud cost per week, VM stopped", f"disk only ≈ ${disk_w:.2f}"],
+                ["Cloud cost actually incurred (estimate)",
+                 f"{g['hours_run']} h of VM time × ${run_h:.3f}/h ≈ ${g['hours_run'] * run_h:.2f}, plus disk ≈ "
+                 f"${disk_w / 7:.2f}/day since {g['created']}; paid from course education credit"]]
+    else:
+        out += [["Cloud deployment cost per week", "$0 (Docker Compose on the laptop; no cloud resources)"]]
+    out += [["Electricity per week if left running 24/7 (estimate)",
              f"{e['watts']} W × 168 h = {kwh:.2f} kWh × ${e['price_per_kwh']}/kWh ≈ ${kwh * e['price_per_kwh']:.2f}"]]
     note = "\n\nToken counts come from the `usage` field of every NIM response, stored in `llm_usage` (memory DB)."
     if narr.get("cost_note"):
