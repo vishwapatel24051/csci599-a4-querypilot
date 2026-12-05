@@ -101,6 +101,13 @@ services:
       target: { condition: service_healthy }
       sandbox: { condition: service_healthy }
       memory: { condition: service_healthy }
+    environment:
+      # Hybrid cloud-local routing (app/querypilot/agent/router.py): the local model is Ollama on the host machine.
+      QP_LLM_ROUTING: ${QP_LLM_ROUTING:-hybrid}
+      QP_OLLAMA_URL: ${QP_OLLAMA_URL:-http://host.docker.internal:11434}
+      QP_LOCAL_MODEL: ${QP_LOCAL_MODEL:-gemma4:e4b}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"     # Docker Desktop defines it already; Linux needs this line
     ports:
       - "127.0.0.1:8000:8000"
     volumes:

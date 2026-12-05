@@ -17,3 +17,7 @@ services:
     logging: *gcp-logging
   app:
     logging: *gcp-logging
+    environment:
+      # The e2-standard-2 VM has no GPU and 8 GB RAM: no local model runs here, so routing is switched off and every
+      # LLM step uses the cloud model. "Keep on this machine" is refused on this deployment (see README).
+      QP_LLM_ROUTING: cloud

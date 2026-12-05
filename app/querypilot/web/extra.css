@@ -30,3 +30,8 @@
 .sourceitem .meta{font:9.5px var(--mono);color:#93a089;margin-bottom:6px}
 .roundrow{font-size:11px;color:#5e7454;padding:8px 18px;border-bottom:1px solid #edf1e7}
 .clickable{cursor:pointer}.clickable:hover td{background:#f7faf4}
+
+.event.route .eventicon{background:#e8f3ef;color:#3f7a66}
+.runctl{display:flex;align-items:center;gap:10px}
+.keeplocal{font-size:10px;color:#b8cdb2;display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap}
+.keeplocal input{accent-color:#c5e6aa}

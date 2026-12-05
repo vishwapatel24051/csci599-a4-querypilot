@@ -17,7 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sse_starlette.sse import EventSourceResponse
 
-from ..agent import runner
+from ..agent import router, runner
 from ..approval import service
 from ..config import get_settings, speedup_threshold
 from ..db import connect
@@ -75,7 +75,12 @@ def index():
 def health():
     with connect("agent_ro") as conn:
         cat, _ = load_catalog(conn)
-    return {"ok": True, "model": get_settings().nim_model, "server_version_num": cat.server_version_num,
+    s = get_settings()
+    local_ok, local_detail = router.local_status() if s.llm_routing != "cloud" else (False, "routing mode is cloud")
+    return {"ok": True, "model": s.nim_model, "server_version_num": cat.server_version_num,
+            "routing": {"mode": s.llm_routing, "local_model": s.local_model, "local_ok": local_ok,
+                        "local_detail": local_detail, "policy": {k: v for k, v in router.policy().items()
+                                                                 if not k.startswith("_")}},
             "database": cat.database, "timezone": cat.db_timezone, "threshold": speedup_threshold(),
             "schema_hash": cat.schema_hash()[:12]}
 
@@ -106,15 +111,18 @@ def save_query(q: NewQuery):
 class StartRun(BaseModel):
     query_key: str
     version: int | None = None
+    local_only: bool = False          # "keep this run on this machine": every LLM step on the local model
 
 
 @app.post("/api/runs", status_code=202)
 def start(r: StartRun):
     rate_limit("run")
     try:
-        return {"run_id": runner.start_run(r.query_key, r.version, background=True)}
+        return {"run_id": runner.start_run(r.query_key, r.version, background=True, local_only=r.local_only)}
     except runner.Busy as e:
         raise HTTPException(409, str(e))
+    except runner.LocalUnavailable as e:
+        raise HTTPException(400, str(e))
     except KeyError as e:
         raise HTTPException(404, str(e))
 

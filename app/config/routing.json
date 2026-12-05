@@ -1,0 +1,11 @@
+{
+  "_doc": "Hybrid cloud-local routing policy (app/querypilot/agent/router.py). Applied in code to every LLM call.",
+  "personal_data_columns": ["customers.email", "customers.name"],
+  "local_steps": ["research", "grade"],
+  "cloud_steps": ["plan", "reflect"],
+  "max_local_prompt_tokens": 12000,
+  "cloud_failures_to_open_circuit": 2,
+  "circuit_open_seconds": 120,
+  "cloud_tokens_per_day": 1500000,
+  "local_health_cache_seconds": 30
+}

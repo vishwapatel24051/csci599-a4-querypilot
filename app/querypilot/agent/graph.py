@@ -26,7 +26,7 @@ from ..guardrails.validator import find_comments, validate_index, validate_query
 from ..memory import store
 from ..rag import retriever
 from ..tools import inspector, sandbox
-from . import prompts
+from . import prompts, router
 from .llm import LLM
 from .schemas import Candidate, Grade, Reflection, ResearchPlan
 
@@ -50,6 +50,8 @@ class RunState(TypedDict, total=False):
     approval_id: int
     decision_request: dict
     decision: dict
+    local_only: bool          # user asked to keep this run on this machine
+    routing: dict             # router.run_routing(): local-only flag and reasons (hybrid cloud-local inference)
 
 
 def _catalog():
@@ -60,7 +62,8 @@ def _catalog():
 
 def _llm(state: RunState) -> LLM:
     s = get_settings()
-    return LLM(state["run_id"], budget=max(s.llm_calls_per_run - state.get("llm_calls", 0), 0))
+    return LLM(state["run_id"], budget=max(s.llm_calls_per_run - state.get("llm_calls", 0), 0),
+               routing=state.get("routing"))
 
 
 def node(name: str):
@@ -98,8 +101,17 @@ def validate_input(state: RunState):
         return {"status": "rejected_input", "error": "input rejected: " + "; ".join(v.errors)}
     store.emit(state["run_id"], "validate_input", "step", "Validated: one read-only SELECT",
                {"tables": v.info["tables"], "parser": "pglast 8 (PostgreSQL 18 grammar)"})
-    return {"status": "running", "llm_calls": 0, "attempts": [], "retrieval": {"rounds": 0, "items": {}, "graded": {},
-                                                                              "log": [], "pending_queries": []}}
+    rt = router.run_routing(state["sql"], bool(state.get("local_only")))
+    if rt["local_only"]:
+        store.emit(state["run_id"], "validate_input", "route", "Routing: local only, no LLM call leaves this machine",
+                   rt | {"local_model": get_settings().local_model})
+    elif rt["mode"] == router.CLOUD and rt["personal_data"]:
+        store.emit(state["run_id"], "validate_input", "warn",
+                   "Personal data in the query goes to the cloud model: routing is off on this deployment", rt)
+    elif rt["mode"] == router.HYBRID:
+        store.emit(state["run_id"], "validate_input", "route", "Routing: hybrid (each LLM step goes cloud or local)", rt)
+    return {"status": "running", "llm_calls": 0, "attempts": [], "routing": rt,
+            "retrieval": {"rounds": 0, "items": {}, "graded": {}, "log": [], "pending_queries": []}}
 
 
 @node("inspect")

@@ -26,6 +26,10 @@ class Busy(RuntimeError):
     pass
 
 
+class LocalUnavailable(RuntimeError):
+    pass
+
+
 def graph():
     global _graph, _pool
     with _lock:
@@ -55,10 +59,14 @@ def _invoke(payload, run_id: str) -> None:
         _active.discard(run_id)
 
 
-def start_run(query_key: str, version: int | None = None, background: bool = True, config: dict | None = None) -> str:
+def start_run(query_key: str, version: int | None = None, background: bool = True, config: dict | None = None,
+              local_only: bool = False) -> str:
     q = service.get_query(query_key, version) if version else service.latest_query(query_key)
     if q is None:
         raise KeyError(f"no saved query {query_key!r} v{version}")
+    if local_only and get_settings().llm_routing == "cloud":
+        raise LocalUnavailable("this deployment runs with routing mode 'cloud' (no local model), so a run cannot be "
+                               "kept on this machine")
     if _active:
         raise Busy("another run is in progress (one run at a time: the sandbox has a single trial database)")
     run_id = "QP-" + dt.datetime.now().strftime("%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:4]
@@ -66,11 +74,13 @@ def start_run(query_key: str, version: int | None = None, background: bool = Tru
     store.create_run(run_id, q["query_key"], q["version"], q["sql_text"], s.nim_model,
                      {"max_attempts": s.max_attempts, "max_retrieval_rounds": s.max_retrieval_rounds,
                       "llm_calls_per_run": s.llm_calls_per_run, "namespace": s.memory_namespace,
-                      "threshold": speedup_threshold(),
+                      "threshold": speedup_threshold(), "llm_routing": s.llm_routing, "local_model": s.local_model,
+                      "local_only_requested": local_only,
                       **(config or {})})
     store.emit(run_id, "start", "step", f"Run started: {q['query_key']} v{q['version']}",
                {"title": q["title"], "sql": q["sql_text"], "model": s.nim_model})
-    payload = {"run_id": run_id, "query_key": q["query_key"], "query_version": q["version"], "sql": q["sql_text"]}
+    payload = {"run_id": run_id, "query_key": q["query_key"], "query_version": q["version"], "sql": q["sql_text"],
+               "local_only": local_only}
     _active.add(run_id)
     if background:
         threading.Thread(target=_invoke, args=(payload, run_id), daemon=True, name=run_id).start()

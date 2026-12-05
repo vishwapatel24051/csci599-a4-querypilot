@@ -319,10 +319,16 @@ def pinned_search_values(nodes, table) -> list[str]:
     return found
 
 
+_BARE_NAME = re.compile(r'\s*"?[A-Za-z_][\w.$]*"?\s*;?\s*')
+
+
 def validate_index(sql: str, catalog: Catalog) -> Verdict:
     try:
         stmt = parse_one(sql)
     except ValueError as e:
+        if _BARE_NAME.fullmatch(sql or ""):     # a model returned only the index name: say exactly what is missing
+            return Verdict.fail(f"{e}: this is only an index name, not a statement; write the full statement, "
+                                "for example CREATE INDEX qp_name ON table (column)")
         return Verdict.fail(str(e))
     if not isinstance(stmt, ast.IndexStmt):
         return Verdict.fail(f"only CREATE INDEX is allowed as a schema change (got {type(stmt).__name__})")

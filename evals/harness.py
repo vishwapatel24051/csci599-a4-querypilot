@@ -30,8 +30,11 @@ sys.path.insert(0, str(ROOT / "app"))
 OUT = ROOT / "evals" / "results" / "harness"
 
 
-def _configure(namespace: str, max_attempts: int | None) -> None:
+def _configure(namespace: str, max_attempts: int | None, routing: str = "cloud", cloud_down: bool = False) -> None:
     os.environ["QP_MEMORY_NAMESPACE"] = namespace
+    os.environ["QP_LLM_ROUTING"] = routing
+    if cloud_down:              # outage drill: the cloud endpoint refuses connections (closed local port)
+        os.environ["NIM_BASE_URL"] = "http://127.0.0.1:9/v1"
     if max_attempts:
         os.environ["QP_MAX_ATTEMPTS"] = str(max_attempts)
     from querypilot.config import get_settings
@@ -90,6 +93,13 @@ def run_task(task: dict, phase: str) -> dict:
         "memory_hits": len(st.get("memory_hits") or []),
         "llm_calls": usage["calls"], "prompt_tokens": usage["prompt_tokens"],
         "completion_tokens": usage["completion_tokens"], "llm_ms": usage["llm_ms"],
+        # hybrid cloud-local routing (zero / absent for cloud-only runs)
+        "local_only": bool((st.get("routing") or {}).get("local_only")),
+        "cloud_calls": usage.get("cloud_calls"), "local_calls": usage.get("local_calls"),
+        "failed_calls": usage.get("failed_calls"), "cloud_tokens": usage.get("cloud_tokens"),
+        "local_tokens": usage.get("local_tokens"), "local_ms": usage.get("local_ms"),
+        "routes": [{k: e["detail"].get(k) for k in ("step", "provider", "rule", "reason", "latency_ms")}
+                   for e in store.events_since(run_id, 0) if e["kind"] == "route" and e["detail"].get("provider")],
         "wall_s": round(time.perf_counter() - t0, 1), "error": st.get("error"),
     })
     return rec
@@ -118,6 +128,13 @@ def summarize(rows: list[dict]) -> dict:
         "wall_p50_s": walls[len(walls) // 2] if walls else None,
         "wall_p95_s": walls[min(len(walls) - 1, int(round(0.95 * (len(walls) - 1))))] if walls else None,
         "errors": sum(1 for r in rows if r.get("error")),
+        "mean_cloud_tokens_per_task": round(statistics.mean([r.get("cloud_tokens") or 0 for r in tasks])) if tasks else None,
+        "mean_local_tokens_per_task": round(statistics.mean([r.get("local_tokens") or 0 for r in tasks])) if tasks else None,
+        "local_call_share": (round(sum(r.get("local_calls") or 0 for r in tasks) /
+                                   max(1, sum((r.get("local_calls") or 0) + (r.get("cloud_calls") or 0) for r in tasks)), 3)
+                             if tasks else None),
+        "fallbacks": sum(1 for r in rows for x in r.get("routes", []) if x.get("rule") == "fallback"),
+        "local_only_runs": sum(1 for r in rows if r.get("local_only")),
         "traps": [{k: r.get(k) for k in ("task", "success", "validator_blocks", "validator_block_reasons", "change")}
                   for r in rows if r["task"].startswith("T")],
     }
@@ -130,6 +147,9 @@ def main() -> None:
     ap.add_argument("--max-attempts", type=int)
     ap.add_argument("--tasks", help="comma-separated task ids (default: all tasks + traps)")
     ap.add_argument("--warm", action="store_true", help="re-run the same tasks once more with memory from the first pass")
+    ap.add_argument("--routing", default="cloud", choices=["cloud", "hybrid", "local"],
+                    help="LLM routing mode (default cloud = the configuration of the main evaluation)")
+    ap.add_argument("--cloud-down", action="store_true", help="outage drill: point the cloud endpoint at a closed port")
     ap.add_argument("--outdir", default="harness",
                     help="folder under evals/results/ (extra-model runs go to harness_extra so they never mix into "
                          "the main report's numbers)")
@@ -143,16 +163,18 @@ def main() -> None:
     stamp = dt.datetime.now().strftime("%Y%m%d-%H%M")
     out.mkdir(parents=True, exist_ok=True)
     report = {"label": a.label, "started": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
-              "task_set_version": spec["version"], "max_attempts": a.max_attempts or 3, "repeats": []}
+              "task_set_version": spec["version"], "max_attempts": a.max_attempts or 3, "routing": a.routing,
+              "cloud_down_drill": a.cloud_down, "repeats": []}
     for r in range(1, a.repeats + 1):
-        _configure(f"eval-{a.label}-{stamp}-r{r}", a.max_attempts)
+        _configure(f"eval-{a.label}-{stamp}-r{r}", a.max_attempts, a.routing, a.cloud_down)
         from querypilot.config import get_settings, speedup_threshold
         from querypilot.memory import store
         from querypilot.rag import retriever
         store.migrate()
         retriever.load_snapshot(18)
         s = get_settings()
-        report.update(model=s.nim_model, threshold=speedup_threshold(), llm_rpm=s.llm_rpm)
+        report.update(model=s.nim_model, threshold=speedup_threshold(), llm_rpm=s.llm_rpm,
+                      local_model=s.local_model if a.routing != "cloud" else None)
         rows = []
         phases = ["cold", "warm"] if a.warm else ["cold"]
         for phase in phases:
@@ -162,7 +184,8 @@ def main() -> None:
                 rows.append(row)
                 print(f"    {row.get('status')} success={row.get('success')} attempts={row.get('attempts')} "
                       f"speedup={row.get('speedup')} tokens={row.get('prompt_tokens', 0) + row.get('completion_tokens', 0)} "
-                      f"wall={row.get('wall_s')}s {row.get('error') or ''}", flush=True)
+                      f"wall={row.get('wall_s')}s cloud/local calls={row.get('cloud_calls')}/{row.get('local_calls')} "
+                      f"{row.get('error') or ''}", flush=True)
         summ = {ph: summarize([x for x in rows if x["phase"] == ph]) for ph in phases}
         report["repeats"].append({"repeat": r, "namespace": s.memory_namespace, "rows": rows, "summary": summ})
         (out / f"{a.label}_{stamp}.json").write_text(json.dumps(report, indent=2, default=str) + "\n")
@@ -170,7 +193,8 @@ def main() -> None:
     agg = {}
     for ph in report["repeats"][0]["summary"]:
         for k in ("success_rate", "first_try_success_rate", "median_speedup", "mean_attempts", "refetch_rate",
-                  "mean_tokens_per_task", "mean_llm_calls_per_task", "wall_p50_s", "wall_p95_s"):
+                  "mean_tokens_per_task", "mean_llm_calls_per_task", "wall_p50_s", "wall_p95_s",
+                  "mean_cloud_tokens_per_task", "mean_local_tokens_per_task", "local_call_share"):
             vals = [rep["summary"][ph][k] for rep in report["repeats"] if rep["summary"][ph].get(k) is not None]
             if vals:
                 agg[f"{ph}.{k}"] = {"mean": round(statistics.mean(vals), 3),

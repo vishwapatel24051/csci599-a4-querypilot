@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>QueryPilot: Optimization workspace</title>
-<link rel="stylesheet" href="/static/style.css?v=3">
-<link rel="stylesheet" href="/static/extra.css?v=3">
+<link rel="stylesheet" href="/static/style.css?v=4">
+<link rel="stylesheet" href="/static/extra.css?v=4">
 </head>
 <body>
 <div class="shell">
@@ -53,7 +53,7 @@
        <div class="editor">
         <div class="editorbar"><span class="file"><i data-icon="file"></i><span id="queryFile">query.sql</span></span><span id="queryVersionTag"></span></div>
         <div class="codearea"><div class="lines" id="lineNumbers" aria-hidden="true"></div><div class="editorbody"><pre id="sqlView"></pre></div></div>
-        <div class="editorbottom"><small>Read-only analysis · agent_ro role · PostgreSQL <span id="pgVersion">18</span></small><button class="btn primary" id="runButton"><i data-icon="play"></i>Run agent</button></div>
+        <div class="editorbottom"><small>Read-only analysis · agent_ro role · PostgreSQL <span id="pgVersion">18</span></small><span class="runctl"><label class="keeplocal hidden" id="keepLocalWrap" title="Every LLM step runs on the local model; nothing is sent to the cloud. Queries that compare personal data with a value are kept local automatically."><input type="checkbox" id="keepLocal"> Keep on this machine</label><button class="btn primary" id="runButton"><i data-icon="play"></i>Run agent</button></span></div>
        </div>
        <div class="editorhint" id="queryHint">Pasting a query saves it as a new version. Approved rewrites become the next version.</div>
       </section>
@@ -138,6 +138,6 @@
  <div class="dialogactions"><button class="btn" data-close="queryDialog">Cancel</button><button class="btn primary" id="nqSave">Save version</button></div>
 </dialog>
 
-<script src="/static/app.js?v=3"></script>
+<script src="/static/app.js?v=4"></script>
 </body>
 </html>

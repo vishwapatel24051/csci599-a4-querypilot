@@ -21,10 +21,11 @@ const paths = {
  x:'<path d="m6 6 12 12M6 18 18 6"/>',
  refresh:'<path d="M20 7a9 9 0 1 0 1 9M20 2v6h-6"/>',
  warning:'<path d="m12 3 10 18H2L12 3ZM12 9v5m0 3v1"/>',
- pause:'<path d="M8 5v14M16 5v14"/>'
+ pause:'<path d="M8 5v14M16 5v14"/>',
+ route:'<path d="M3 12h6l4-6h8M13 18l-4-6M18 3l3 3-3 3M18 15l3 3-3 3"/><path d="M13 18h8"/>'
 };
 const KIND_ICON = {step:'check', pass:'checkcircle', fail:'x', blocked:'shield', warn:'warning', error:'warning',
-  approval:'pause', memory:'memory', retrieval:'book', done:'check'};
+  approval:'pause', memory:'memory', retrieval:'book', done:'check', route:'route'};
 const icon = n => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[n]||paths.check)+'</svg>';
 const paint = (root=document) => root.querySelectorAll('[data-icon]').forEach(el=>{el.innerHTML=icon(el.dataset.icon);el.removeAttribute('data-icon')});
 const $ = id => document.getElementById(id);
@@ -65,7 +66,13 @@ async function loadHealth(){
     S.threshold = h.threshold;
     $('healthText').textContent = 'Connected to ' + h.database;
     $('healthSub').textContent = `PostgreSQL ${Math.floor(h.server_version_num/10000)} · ${h.timezone} · schema ${h.schema_hash}`;
-    $('modelBadge').textContent = 'model: ' + (h.model || 'not set');
+    const r = h.routing || {};
+    $('modelBadge').textContent = r.mode && r.mode !== 'cloud'
+      ? `routing: ${r.mode} · cloud ${h.model || 'not set'} · local ${r.local_model}${r.local_ok ? '' : ' (unavailable)'}`
+      : 'model: ' + (h.model || 'not set') + ' · routing off';
+    $('modelBadge').title = r.local_detail || '';
+    S.routing = r;
+    $('keepLocalWrap').classList.toggle('hidden', !r.mode || r.mode === 'cloud');
     $('dbBadge').textContent = h.database;
     $('pgVersion').textContent = Math.floor(h.server_version_num/10000);
     $('mThreshold').textContent = `Frozen threshold ${h.threshold}x`;
@@ -131,7 +138,8 @@ $('nqSave').onclick = async () => {
 $('runButton').onclick = async () => {
   if (!S.selected) return;
   try {
-    const r = await api('/api/runs', {method:'POST', body: JSON.stringify({query_key: S.selected.query_key, version: S.selected.version})});
+    const r = await api('/api/runs', {method:'POST', body: JSON.stringify({query_key: S.selected.query_key, version: S.selected.version,
+                                                                         local_only: $('keepLocal').checked})});
     openRun(r.run_id, true);
   } catch(e){ toast(e.message); }
 };
@@ -171,6 +179,8 @@ function renderEvent(e){
   if (d.comments) extra += `<details open><summary>untrusted text</summary><pre>${esc(JSON.stringify(d.comments, null, 1))}</pre></details>`;
   if (d.lesson) extra += `<p>Lesson: ${esc(d.lesson)}</p>`;
   if (d.error) extra += `<pre>${esc(d.error)}</pre>`;
+  if (e.kind === 'route' && d.provider) extra += `<p><span class="tag ${d.provider === 'local' ? 'green' : 'gray'}">${esc(d.provider)}</span> ${esc(d.model)} · ${(d.prompt_tokens || 0).toLocaleString()} in / ${(d.completion_tokens || 0).toLocaleString()} out${d.fallback_from ? ' · after ' + esc(d.fallback_from.provider) + ' failed' : ''}</p>`;
+  if (e.kind === 'route' && d.reasons) extra += d.reasons.length ? `<p>${d.reasons.map(x => esc(x)).join('<br>')}</p>` : `<p>Short steps run on the local model, planning on the cloud model; either side falls back to the other.</p>`;
   if (d.dropped) extra += `<details><summary>dropped citations</summary><pre>${esc(d.dropped.map(c => `${c.id}: ${c.reason}`).join('\n'))}</pre></details>`;
   const div = document.createElement('div');
   div.className = 'event ' + e.kind;
@@ -191,7 +201,8 @@ async function refreshDetail(){
   if (!S.runId) return;
   try { S.detail = await api(`/api/runs/${S.runId}`); } catch { return; }
   const st = S.detail.state || {}, run = S.detail.run, u = S.detail.usage || {};
-  $('usageLabel').textContent = `${u.calls || 0} LLM calls · ${((u.prompt_tokens||0) + (u.completion_tokens||0)).toLocaleString()} tokens`;
+  $('usageLabel').textContent = `${u.calls || 0} LLM calls` + (u.local_calls ? ` (${u.cloud_calls || 0} cloud · ${u.local_calls} local)` : '')
+    + ` · ${((u.prompt_tokens||0) + (u.completion_tokens||0)).toLocaleString()} tokens` + (u.local_calls ? ` (${(+u.cloud_tokens || 0).toLocaleString()} cloud)` : '');
   if (!$('progressBar').classList.contains('hidden') && run.status !== 'running') setRunning(false);
   $('runStatus').textContent = run.status;
   if (st.memory_hits) renderMemoryHint(st.memory_hits);

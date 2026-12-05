@@ -10,6 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]          # repo root (host) or /app/.. (container)
 APP_DIR = Path(__file__).resolve().parents[1]
 THRESHOLD_FILE = APP_DIR / "config" / "threshold.json"
+ROUTING_FILE = APP_DIR / "config" / "routing.json"
 
 
 def _load_dotenv() -> None:
@@ -49,6 +50,11 @@ class Settings:
     memory_namespace: str
     llm_json_mode: bool
     llm_token_multiplier: float
+    llm_routing: str            # cloud | hybrid | local (agent/router.py)
+    ollama_url: str
+    local_model: str
+    local_num_ctx: int
+    local_timeout_s: int
 
     def dsn(self, which: str, dbname: str | None = None) -> str:
         if which == "agent_ro":
@@ -97,6 +103,11 @@ def get_settings() -> Settings:
         memory_namespace=e("QP_MEMORY_NAMESPACE", "app"),
         llm_json_mode=e("QP_LLM_JSON_MODE", "1") == "1",
         llm_token_multiplier=float(e("QP_LLM_TOKEN_MULTIPLIER", "2.5")),
+        llm_routing=e("QP_LLM_ROUTING", "hybrid"),
+        ollama_url=e("QP_OLLAMA_URL", "http://host.docker.internal:11434" if in_docker else "http://127.0.0.1:11434"),
+        local_model=e("QP_LOCAL_MODEL", "gemma4:e4b"),
+        local_num_ctx=int(e("QP_LOCAL_NUM_CTX", "16384")),
+        local_timeout_s=int(e("QP_LOCAL_TIMEOUT_S", "240")),
     )
 
 

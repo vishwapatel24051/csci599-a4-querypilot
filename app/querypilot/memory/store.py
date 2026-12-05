@@ -75,6 +75,8 @@ CREATE TABLE IF NOT EXISTS tuning_outcomes (
     lesson             text NOT NULL
 );
 ALTER TABLE tuning_outcomes ADD COLUMN IF NOT EXISTS namespace text NOT NULL DEFAULT 'app';
+ALTER TABLE llm_usage ADD COLUMN IF NOT EXISTS provider text NOT NULL DEFAULT 'cloud';
+ALTER TABLE llm_usage ADD COLUMN IF NOT EXISTS route_reason text;
 CREATE INDEX IF NOT EXISTS tuning_outcomes_table_idx ON tuning_outcomes (namespace, table_name, created_at DESC);
 CREATE TABLE IF NOT EXISTS docs_chunks (
     chunk_id text PRIMARY KEY,
@@ -165,19 +167,34 @@ def list_runs(limit: int = 100) -> list[dict]:
 
 # ------------------------------------------------------------------ LLM usage
 def record_usage(run_id: str | None, node: str, model: str, prompt_tokens: int | None,
-                 completion_tokens: int | None, latency_ms: int, ok: bool, error: str | None = None) -> None:
+                 completion_tokens: int | None, latency_ms: int, ok: bool, error: str | None = None,
+                 provider: str = "cloud", route_reason: str | None = None) -> None:
     with connect("memory") as conn:
         conn.execute("INSERT INTO llm_usage (run_id, node, model, prompt_tokens, completion_tokens, latency_ms, ok, "
-                     "error) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
-                     (run_id, node, model, prompt_tokens, completion_tokens, latency_ms, ok, (error or "")[:500] or None))
+                     "error, provider, route_reason) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                     (run_id, node, model, prompt_tokens, completion_tokens, latency_ms, ok, (error or "")[:500] or None,
+                      provider, (route_reason or "")[:300] or None))
 
 
 def run_usage(run_id: str) -> dict:
+    """Totals plus the cloud/local split (calls counted when they returned; failed attempts are in llm_usage too)."""
     with connect("memory") as conn, conn.cursor(row_factory=dict_row) as cur:
         cur.execute("SELECT count(*) AS calls, coalesce(sum(prompt_tokens), 0) AS prompt_tokens, "
-                    "coalesce(sum(completion_tokens), 0) AS completion_tokens, coalesce(sum(latency_ms), 0) AS llm_ms "
+                    "coalesce(sum(completion_tokens), 0) AS completion_tokens, coalesce(sum(latency_ms), 0) AS llm_ms, "
+                    "count(*) FILTER (WHERE provider = 'cloud' AND ok) AS cloud_calls, "
+                    "count(*) FILTER (WHERE provider = 'local' AND ok) AS local_calls, "
+                    "count(*) FILTER (WHERE NOT ok) AS failed_calls, "
+                    "coalesce(sum(prompt_tokens + completion_tokens) FILTER (WHERE provider = 'cloud'), 0) AS cloud_tokens, "
+                    "coalesce(sum(prompt_tokens + completion_tokens) FILTER (WHERE provider = 'local'), 0) AS local_tokens, "
+                    "coalesce(sum(latency_ms) FILTER (WHERE provider = 'local'), 0) AS local_ms "
                     "FROM llm_usage WHERE run_id = %s", (run_id,))
         return cur.fetchone()
+
+
+def cloud_tokens_since_midnight() -> int:
+    with connect("memory") as conn:
+        return conn.execute("SELECT coalesce(sum(prompt_tokens + completion_tokens), 0) FROM llm_usage "
+                            "WHERE provider = 'cloud' AND ts >= date_trunc('day', now())").fetchone()[0]
 
 
 # ------------------------------------------------------------------ tuning memory

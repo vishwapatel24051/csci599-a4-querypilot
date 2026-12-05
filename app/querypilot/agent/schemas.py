@@ -59,3 +59,17 @@ class Reflection(BaseModel):
     lesson: str = Field(description="One-sentence lesson to remember for this table")
     search_queries: list[str] = Field(default_factory=list, max_length=2,
                                       description="Docs searches that would help the next attempt (may be empty)")
+
+
+# Constrained decoding for the local model (Ollama `format`): the same shapes, but each index entry must be a full
+# CREATE INDEX statement. Small models otherwise return a bare index name (seen with nemotron-3.5-lightning and gemma4:e4b);
+# the validator would block it, but the grammar prevents it. The cloud model gets the plain schema.
+INDEX_STATEMENT_PATTERN = (r"^CREATE INDEX qp_[a-z0-9_]{1,55} ON (public\.)?[a-z_]+( USING btree)? ?\([^;]+\)"
+                           r"( WHERE [^;]+)?$")
+
+
+def local_format(schema: type[BaseModel]) -> dict:
+    shape = schema.model_json_schema()
+    if schema is Candidate:
+        shape["properties"]["indexes"]["items"] = {"type": "string", "pattern": INDEX_STATEMENT_PATTERN}
+    return shape
