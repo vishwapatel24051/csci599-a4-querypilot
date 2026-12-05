@@ -422,7 +422,7 @@ Token counts come from the `usage` field of every NIM response, stored in `llm_u
 * Timings are from one laptop with parallel query off; absolute times are not production numbers, ratios are what the threshold uses.
 * Attacks were run 3 times each (12 trials before and 12 after mitigation); model behaviour is stochastic and other models may comply more often.
 * The citation support check is lexical (shared terms); it can pass weak claims. Source verification guarantees provenance, not that the cited text proves the claim.
-* Single-user local deployment: the UI is bound to 127.0.0.1 with no login; the reviewer name is self-reported.
+* Single-user deployment: on the laptop and on the Compute Engine VM the UI is bound to 127.0.0.1 with no login (the VM is reached only through an IAP SSH tunnel, and nothing listens publicly); the reviewer name is self-reported. The VM runs routing=cloud, since it has no GPU for the local model.
 * Plain CREATE INDEX blocks writes on the table while it builds (chosen so token use and DDL commit in one transaction); acceptable for the demo, not for a busy production table.
 * NVIDIA NIM developer access is free for prototyping but not a commercial production licence; latency varies with load.
 * 13 tasks on one schema: the success rate is specific to this workload.
