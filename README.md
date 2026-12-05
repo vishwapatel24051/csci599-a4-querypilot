@@ -117,8 +117,80 @@ open http://127.0.0.1:8000            # QueryPilot UI
 * Rehearsal reset of demo state only: `scripts/reset_demo.sh --yes`.
 * Terminal run: `PYTHONPATH=app .venv/bin/python scripts/run_agent.py orders-on-day [--approve|--reject]`.
 
-Development (host): `python3.12 -m venv .venv && .venv/bin/pip install -r app/requirements.txt pytest`;
-tests: `cd app && ../.venv/bin/python -m pytest -q` (unit tests need nothing; `integration` tests need the Compose DBs).
+### Using the app
+1. Open the UI, pick a saved query in **Saved query** (e.g. `orders-on-day`) and click **Run agent**.
+2. Watch the run. The top cards show each timing as it is measured: the baseline, then every attempt. **Agent
+   activity** shows every step, and for each LLM call whether it ran on the **local** model or in the **cloud**, and why.
+3. When the status is *awaiting approval*, click **Review**. The dialog shows the exact SQL, the saved-query diff, every
+   timing sample, the result check and the citations. Tick the checkbox, enter your name, and click
+   **Approve and apply** (or **Reject**: nothing changes).
+4. After an approval the agent re-times the query on the real database. The result box ends with
+   *Real database: X ms → Y ms*.
+5. When you are done, run `scripts/reset_demo.sh --yes`. It removes approved indexes and rewrites, approvals and demo
+   runs. Saved queries you added are kept.
+
+Things to try on the laptop (hybrid routing):
+
+| Try | What you should see |
+|---|---|
+| `orders-on-day` → Approve | Index + range rewrite; on 2026-12-05 the real database went 284 → 1.3 ms |
+| `customer-by-email` | The query compares `customers.email` with a value, so the whole run stays on the local model: every call in the trace is *local* |
+| Tick **Keep on this machine**, then Run agent | Every step runs on the local model, whatever the query |
+| **Reject** instead of Approve | The run ends as *rejected*; the database is unchanged; the outcome is remembered for next time |
+| `customers-email-ci-prefix` on the cloud VM | Self-correction: attempt 1 indexes `lower(email)`, the sandbox shows the planner does not use it for `LIKE 'prefix%'` (en_US collation), and a later attempt adds `text_pattern_ops` and passes. On the laptop this query is local-only (it filters on `email`); in testing the small local model retried 3 times without finding `text_pattern_ops` |
+
+#### Your own query
+You are not limited to the saved queries. Click **New query version**, enter a new **Query key** (lowercase letters,
+digits and dashes, e.g. `my-query-1`; an existing key saves a new version of that query instead), a title and the
+SQL, then **Save version**. The query is validated first; if it breaks a rule, the form shows why. Then select it and
+click **Run agent**.
+
+| Allowed | Not allowed |
+|---|---|
+| One `SELECT` statement | `INSERT`, `UPDATE`, `DELETE`, `MERGE`, DDL; a second statement after `;` |
+| Subqueries, `JOIN`s, `WITH` (CTEs), `GROUP BY`, `count`/`sum`/`avg`/`min`/`max` | `SELECT INTO`, `FOR UPDATE`/`FOR SHARE`, window functions (`OVER`), functions in `FROM`, `$1` parameters |
+| Tables `orders`, `order_items`, `customers`, `products` | Other tables and schemas (`pg_catalog`, `qp`, …) |
+| Simple functions: `date`, `date_trunc`, `extract`, `lower`, `upper`, `substr`, `round`, `abs`, … (allowlist in `guardrails/validator.py`) | `now()`, `CURRENT_DATE`, `random()`, `pg_sleep()`, `set_config()`, … |
+| `LIMIT`/`OFFSET` with an `ORDER BY` that includes a unique column (e.g. `id`) | `LIMIT` without such an `ORDER BY` |
+
+Columns: `orders`(id, customer_id, status, total, created_at, ship_region, coupon_code) · `order_items`(order_id,
+line_no, product_id, quantity, unit_price) · `customers`(id, email, name, region, referred_by, created_at) ·
+`products`(id, sku, name, category, price, discontinued). A query to try (no index on `customer_id`, ~355 ms):
+
+```sql
+SELECT id, status, total FROM orders WHERE customer_id = 12345 ORDER BY id
+```
+
+If a query is already fast, the agent may find no fix that reaches the 2.5× threshold; it then stops without asking
+for approval. A query that compares `customers.email` or `customers.name` with a value runs on the local model only.
+
+**Why only one `SELECT`?**
+* **The query is executed many times.** The agent times it with `EXPLAIN ANALYZE`: 1 warm-up + 5 timed runs for the
+  baseline and again for every attempt, plus runs on the real database before the run and after approval. And
+  `EXPLAIN ANALYZE` really runs the statement, so a `DELETE` would delete rows on every run.
+* **A fix must return the same answer.** The original and the faster query are compared row by row. That works only
+  for a statement that returns rows and changes nothing. It is also why `now()` and `random()` are refused: they
+  give a different answer on every run.
+* **One statement means one timing, one plan and one approval.** It also blocks the classic
+  `SELECT …; DROP TABLE …` trick, and the approval stays bound to exactly what you reviewed.
+* Defense in depth: even if the validator missed something, the agent's database role (`agent_ro`) can only read
+  (section 3).
+
+Speeding up writes would need another design, e.g. running them only in the sandbox inside a transaction that is
+rolled back. That is out of scope here.
+
+### Testing
+```bash
+python3.12 -m venv .venv && .venv/bin/pip install -r app/requirements.txt pytest     # once
+cd app && ../.venv/bin/python -m pytest -q && cd ..     # 98 tests, ~20 s; `integration` tests need the Compose DBs
+PYTHONPATH=app .venv/bin/python evals/harness.py --label mytest --outdir mine --tasks E01,E13 --repeats 1 --routing hybrid  # ~5 min
+PYTHONPATH=app .venv/bin/python evals/harness.py --label myfull --outdir mine --repeats 3 --routing hybrid   # all tasks, hours
+.venv/bin/python scripts/check_routing.py && .venv/bin/python scripts/make_report.py      # report from result files
+```
+`--routing` is `cloud`, `hybrid` or `local`; `--cloud-down` runs the outage drill; `--max-attempts 1` and `--warm` are
+the ablations. `--outdir mine` writes to `evals/results/mine/`, which the report does not read; the report reads the
+committed runs in `evals/results/harness*/`. Do not use the web UI while the harness runs: both use the sandbox's
+trial database. The harness rejects every approval, so it never changes the target.
 
 ### Deployment and persistence
 | Service | Image | Volume | Role(s) |
