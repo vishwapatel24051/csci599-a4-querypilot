@@ -140,9 +140,12 @@ $('runButton').onclick = async () => {
   try {
     const r = await api('/api/runs', {method:'POST', body: JSON.stringify({query_key: S.selected.query_key, version: S.selected.version,
                                                                          local_only: $('keepLocal').checked})});
-    openRun(r.run_id, true);
+    openRun(r.run_id, true); refreshHistoryCount();
   } catch(e){ toast(e.message); }
 };
+async function refreshHistoryCount(){   // the sidebar badge: updated when a run starts or ends, not only on page load
+  try { $('historyCount').textContent = (await api('/api/runs')).length; } catch {}
+}
 function openRun(runId, live){
   if (S.es) S.es.close();
   S.runId = runId; S.events = []; S.detail = null; S.live = {active: false, base: [], att: {}, n: 5, cur: null};
@@ -158,7 +161,7 @@ function follow(runId, after){   // stream a run's events after seq `after` (0 =
   if (S.es) S.es.close();
   S.es = new EventSource(`/api/runs/${runId}/events?after=${after}`);
   S.es.addEventListener('step', ev => { const e = JSON.parse(ev.data); S.events.push(e); renderEvent(e); onEvent(e); });
-  S.es.addEventListener('end', () => { S.es.close(); S.live.active = false; setRunning(false); refreshDetail(); });
+  S.es.addEventListener('end', () => { S.es.close(); S.live.active = false; setRunning(false); refreshDetail(); refreshHistoryCount(); });
   S.es.onerror = () => { /* browser reconnects automatically */ };
 }
 function setRunning(on){
