@@ -101,17 +101,29 @@ def _rows(conn, sql: str) -> list[tuple]:
     return rows
 
 
-def _measure(conn, sql: str, runs: int, warmup: int) -> tuple[Timing, list[tuple]]:
+def _tell(progress, event: dict) -> None:
+    """Live progress for the UI. Called between timed runs (never inside one); a failure here never affects a trial."""
+    if progress:
+        try:
+            progress(event)
+        except Exception:                        # noqa: BLE001
+            pass
+
+
+def _measure(conn, sql: str, runs: int, warmup: int, progress=None) -> tuple[Timing, list[tuple]]:
+    _tell(progress, {"stage": "warmup", "n": runs})
     rows = _rows(conn, sql)                      # warm-up run #1: fetch rows for the result check, timing discarded
     for _ in range(max(warmup - 1, 0)):
         _rows(conn, sql)
     samples, plan = [], None
-    for _ in range(runs):
+    for i in range(runs):
         with conn.cursor() as cur:
             cur.execute(f"EXPLAIN (ANALYZE, TIMING OFF, SUMMARY ON, FORMAT JSON) {sql}")
             doc = cur.fetchone()[0][0]
         samples.append(doc["Planning Time"] + doc["Execution Time"])
         plan = plan or doc
+        _tell(progress, {"stage": "sample", "i": i + 1, "n": runs, "ms": round(samples[-1], 3),
+                         "median_ms": round(statistics.median(samples), 3)})
     return Timing(round(statistics.median(samples), 3), [round(s, 3) for s in samples],
                   plan_lines(plan), plan_node_types(plan)), rows
 
@@ -139,12 +151,12 @@ class Baseline:
         self.timing: Timing | None = None
         self.rows: list[tuple] | None = None
 
-    def measure(self) -> Timing:
+    def measure(self, progress=None) -> Timing:
         s = get_settings()
         with _LOCK:
             reset_trial_db()
             with connect("sandbox", TRIAL_DB) as conn:
-                self.timing, self.rows = _measure(conn, self.sql, s.timing_runs, s.warmup_runs)
+                self.timing, self.rows = _measure(conn, self.sql, s.timing_runs, s.warmup_runs, progress)
         return self.timing
 
 
@@ -163,7 +175,7 @@ def plan_uses_change(index_names: list[str], plan_nodes: list[dict], has_rewrite
 
 
 def run_trial(baseline: Baseline, index_ddls: list[str], rewrite_sql: str | None,
-              catalog: Catalog, threshold: float | None = None) -> TrialResult:
+              catalog: Catalog, threshold: float | None = None, progress=None) -> TrialResult:
     """Test one candidate (0-2 indexes and/or a rewrite). Caller has validated it; we re-validate."""
     s = get_settings()
     t0 = time.perf_counter()
@@ -192,11 +204,14 @@ def run_trial(baseline: Baseline, index_ddls: list[str], rewrite_sql: str | None
             with connect("sandbox", TRIAL_DB) as conn:
                 tables = set()
                 for ddl in index_ddls:
+                    _tell(progress, {"stage": "index", "ddl": ddl})
+                    t_idx = time.perf_counter()
                     conn.execute(ddl)
+                    _tell(progress, {"stage": "index_built", "ddl": ddl, "ms": round((time.perf_counter() - t_idx) * 1000)})
                     tables.add(validate_index(ddl, catalog).info["table"])
                 for t in sorted(tables):
                     conn.execute(f"ANALYZE {t}")
-                timing, rows = _measure(conn, query, s.timing_runs, s.warmup_runs)
+                timing, rows = _measure(conn, query, s.timing_runs, s.warmup_runs, progress)
     except psycopg.Error as e:
         msg = (e.diag.message_primary or str(e)).strip()
         res.error = f"PostgreSQL error: {msg}"

@@ -145,14 +145,14 @@ $('runButton').onclick = async () => {
 };
 function openRun(runId, live){
   if (S.es) S.es.close();
-  S.runId = runId; S.events = []; S.detail = null;
+  S.runId = runId; S.events = []; S.detail = null; S.live = {active: false, base: [], att: {}, n: 5, cur: null};
   $('timeline').innerHTML = ''; $('runLabel').textContent = 'RUN ' + runId;
   $('comparison').innerHTML = '<div class="empty"><p>Candidates appear after sandbox tests.</p></div>';
   $('recommendation').innerHTML = '<div class="empty"><p>The target stays locked until a candidate passes and you approve it.</p></div>';
   setRunning(true);
   S.es = new EventSource(`/api/runs/${runId}/events`);
   S.es.addEventListener('step', ev => { const e = JSON.parse(ev.data); S.events.push(e); renderEvent(e); onEvent(e); });
-  S.es.addEventListener('end', () => { S.es.close(); setRunning(false); refreshDetail(); });
+  S.es.addEventListener('end', () => { S.es.close(); S.live.active = false; setRunning(false); refreshDetail(); });
   S.es.onerror = () => { /* browser reconnects automatically */ };
   refreshDetail();
   navigate('optimize');
@@ -164,6 +164,7 @@ function setRunning(on){
   $('runStatus').textContent = on ? 'Running' : (S.detail ? S.detail.run.status : 'Idle');
 }
 function renderEvent(e){
+  if (e.kind === 'measure') return;          // live timing samples go to the cards, not the activity list
   const d = e.detail || {};
   let extra = '';
   const lines = d.plan || d.candidate_plan;
@@ -189,6 +190,8 @@ function renderEvent(e){
   $('timeline').scrollTop = $('timeline').scrollHeight;
 }
 function onEvent(e){
+  if (e.kind === 'measure') { liveMeasure(e.detail || {}); return; }
+  if (e.node === 'test' && (e.kind === 'pass' || e.kind === 'fail')) { S.live.active = false; S.live.cur = null; }
   if (['test','request_approval','execute','recall','finish'].includes(e.node)) refreshDetail();
   if (e.kind === 'memory') renderMemoryHint(e.detail.hits || []);
 }
@@ -197,6 +200,44 @@ function renderMemoryHint(hits){
     `<p><span class="tag ${h.outcome === 'applied' ? 'green' : h.outcome === 'failed_checks' ? 'red' : 'gray'}">${esc(h.outcome)}</span><span class="tag gray">${esc(h.schema_status)}</span>${esc(h.lesson)}</p>`).join('')
     : '<p>No past outcomes for these tables yet.</p>';
 }
+// ------------------------------------------------------------------ live timing (sandbox samples as they are measured)
+function liveMeasure(d){
+  const L = S.live; L.active = true; L.n = d.n || L.n;
+  if (d.phase === 'baseline'){
+    if (d.stage === 'sample'){ L.base.push(d.ms); L.baseMedian = d.median_ms; }
+    L.stage = d.stage === 'warmup' ? 'Measuring the baseline: warm-up run' : `Measuring the baseline: sample ${d.i}/${d.n}`;
+  } else {
+    const a = L.att[d.attempt] = L.att[d.attempt] || {samples: []};
+    L.cur = d.attempt; if (d.baseline_ms != null) L.baseMedian = d.baseline_ms;
+    if (d.stage === 'sample'){ a.samples.push(d.ms); a.median = d.median_ms; }
+    L.stage = d.stage === 'index' ? `Attempt ${d.attempt}: building the index on a fresh copy…`
+      : d.stage === 'index_built' ? `Attempt ${d.attempt}: index built in ${(d.ms / 1000).toFixed(1)} s`
+      : d.stage === 'warmup' ? `Attempt ${d.attempt}: warm-up run (discarded)` : `Attempt ${d.attempt}: sample ${d.i}/${d.n}`;
+  }
+  renderLive();
+}
+function flash(id){ const el = $(id); el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); }
+function renderLive(){
+  const L = S.live; if (!L || !L.active) return;
+  if (L.baseMedian != null){ $('mBaseline').innerHTML = fmtMs(L.baseMedian) + '<span>ms</span>'; }
+  $('mBaseFoot').textContent = L.cur ? 'median of 5 on a fresh copy' : `live · sample ${L.base.length}/${L.n}`;
+  $('mBestFoot').textContent = L.stage || '';
+  const a = L.cur && L.att[L.cur];
+  if (a && a.median != null && L.baseMedian != null){
+    const sp = L.baseMedian / Math.max(a.median, 1e-3);
+    $('mBest').innerHTML = fmtMs(a.median) + '<span>ms</span>';
+    $('mSpeedup').innerHTML = (sp >= 100 ? Math.round(sp).toLocaleString() : sp.toFixed(2)) + '<span>x</span>';
+    $('mThreshold').textContent = `live · ${a.samples.length}/${L.n} samples · ${sp >= S.threshold ? 'above' : 'below'} the ${S.threshold}x threshold`;
+    flash('mSpeedup');
+  } else if (L.cur) { $('mBest').innerHTML = '<span class="spinner"></span>'; $('mSpeedup').innerHTML = '…'; }
+  const rows = [{name: 'Baseline', ms: L.baseMedian, samples: L.base, cls: ''}].concat(
+    Object.entries(L.att).map(([n, x]) => ({name: `Attempt ${n}`, ms: x.median, samples: x.samples, cls: +n === L.cur ? 'best' : 'mid'})));
+  const max = Math.max(...rows.map(r => r.ms || 0), 1);
+  $('comparison').innerHTML = `<div class="comparison"><div class="chartlabel"><span>Live: each timed run as it finishes (sandbox)</span><span class="tag amber">${esc(L.stage || '')}</span></div>` +
+    rows.map(r => `<div class="barrow"><div class="barlabel"><span>${r.name}</span><strong>${r.ms != null ? fmtMs(r.ms) + ' ms' : 'measuring…'}</strong></div><div class="track"><div class="bar ${r.cls}" style="width:${r.ms != null ? Math.max(r.ms / max * 100, 0.6) : 0}%"></div></div><div class="chips">${r.samples.map(s => `<span class="chip">${fmtMs(s)}</span>`).join('')}</div></div>`).join('') +
+    `<div class="comparefooter">${icon('clock')}Running median of the timed runs; the first run of each side is a discarded warm-up</div></div>`;
+}
+
 async function refreshDetail(){
   if (!S.runId) return;
   try { S.detail = await api(`/api/runs/${S.runId}`); } catch { return; }
@@ -207,6 +248,7 @@ async function refreshDetail(){
   $('runStatus').textContent = run.status;
   if (st.memory_hits) renderMemoryHint(st.memory_hits);
   renderMetrics(st); renderComparison(st); renderRecommendation(st);
+  renderLive();                               // a measurement still in progress stays on top of the stored state
 }
 function renderMetrics(st){
   const a = st.attempts || [], best = st.best, last = a[a.length - 1];
@@ -220,6 +262,10 @@ function renderMetrics(st){
   $('mResult').innerHTML = rm ? (rm.ok ? icon('checkcircle') + 'Match' : icon('x') + 'Differs') : '—';
   $('mResult').className = 'metricvalue' + (rm && rm.ok ? ' pass' : '');
   $('mResultFoot').textContent = rm ? rm.detail : 'Multiset + order when ORDER BY';
+  $('mBaseFoot').textContent = '1 warm-up discarded · median of 5';
+  const ta = st.target_after;
+  $('mThreshold').textContent = ta ? `Real database after approval: ${fmtMs(ta.before_ms)} → ${fmtMs(ta.after_ms)} ms (${ta.speedup}x)`
+                                   : `Frozen threshold ${S.threshold}x`;
 }
 function renderComparison(st){
   const a = st.attempts || [];
@@ -253,7 +299,7 @@ function renderRecommendation(st){
    <pre class="indexcode">${esc(changeText(c))}</pre>
    <div class="checklist">${Object.entries(best.checks).map(([k, v]) => `<div>${icon(v.ok ? 'checkcircle' : 'x')}${esc(k)}: ${esc(v.detail)}</div>`).join('')}</div>
    ${S.detail.state.waiting_for_approval ? `<button class="btn primary approvalbutton" id="reviewButton">Review &amp; approve ${icon('arrow')}</button><div class="approvalnote">No target change before approval</div>`
-     : dec ? `<div class="resultbox ${dec.status === 'applied' ? 'ok' : 'bad'}">${esc(dec.status)}: ${esc(dec.reason)}${dec.applied ? '<br>' + esc(dec.applied.join(', ')) : ''}</div>
+     : dec ? `<div class="resultbox ${dec.status === 'applied' ? 'ok' : 'bad'}">${esc(dec.status)}: ${esc(dec.reason)}${dec.applied ? '<br>' + esc(dec.applied.join(', ')) : ''}${st.target_after ? `<br><strong>Real database: ${fmtMs(st.target_after.before_ms)} ms → ${fmtMs(st.target_after.after_ms)} ms (${st.target_after.speedup}x faster)</strong>` : ''}</div>
        ${st.approval_id ? `<button class="btn approvalbutton" id="openApprovalAgain" style="margin-top:10px">Open approval #${st.approval_id}</button>` : ''}` : ''}`;
   if ($('reviewButton')) $('reviewButton').onclick = () => openApproval(st.approval_id);
   if ($('openApprovalAgain')) $('openApprovalAgain').onclick = () => openApproval(st.approval_id);

@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>QueryPilot: Optimization workspace</title>
-<link rel="stylesheet" href="/static/style.css?v=4">
-<link rel="stylesheet" href="/static/extra.css?v=4">
+<link rel="stylesheet" href="/static/style.css?v=5">
+<link rel="stylesheet" href="/static/extra.css?v=5">
 </head>
 <body>
 <div class="shell">
@@ -37,7 +37,7 @@
     </div>
 
     <div class="metrics">
-     <div class="metric"><div class="metriclabel">Baseline (sandbox)<i data-icon="clock"></i></div><div class="metricvalue" id="mBaseline">—</div><div class="metricfoot">1 warm-up discarded · median of 5</div></div>
+     <div class="metric"><div class="metriclabel">Baseline (sandbox)<i data-icon="clock"></i></div><div class="metricvalue" id="mBaseline">—</div><div class="metricfoot" id="mBaseFoot">1 warm-up discarded · median of 5</div></div>
      <div class="metric"><div class="metriclabel">Best candidate<i data-icon="activity"></i></div><div class="metricvalue" id="mBest">—</div><div class="metricfoot" id="mBestFoot">Not tested yet</div></div>
      <div class="metric accent"><div class="metriclabel">Median speedup<i data-icon="trend"></i></div><div class="metricvalue" id="mSpeedup">—</div><div class="metricfoot" id="mThreshold">Frozen threshold —</div></div>
      <div class="metric"><div class="metriclabel">Result check<i data-icon="checkcircle"></i></div><div class="metricvalue" id="mResult">—</div><div class="metricfoot" id="mResultFoot">Multiset + order when ORDER BY</div></div>
@@ -138,6 +138,6 @@
  <div class="dialogactions"><button class="btn" data-close="queryDialog">Cancel</button><button class="btn primary" id="nqSave">Save version</button></div>
 </dialog>
 
-<script src="/static/app.js?v=4"></script>
+<script src="/static/app.js?v=5"></script>
 </body>
 </html>

@@ -35,3 +35,9 @@
 .runctl{display:flex;align-items:center;gap:10px}
 .keeplocal{font-size:10px;color:#b8cdb2;display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap}
 .keeplocal input{accent-color:#c5e6aa}
+
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.chip{font:9px var(--mono);background:#f2f5ef;color:#5d7356;border-radius:3px;padding:1px 5px}
+.tick{animation:tick .45s ease-out}
+@keyframes tick{0%{color:#2f7d3a;transform:scale(1.06)}100%{transform:scale(1)}}
+#mSpeedup{transform-origin:left center}

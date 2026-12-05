@@ -50,6 +50,7 @@ class RunState(TypedDict, total=False):
     approval_id: int
     decision_request: dict
     decision: dict
+    target_after: dict        # real-database timing right after an approved change (display)
     local_only: bool          # user asked to keep this run on this machine
     routing: dict             # router.run_routing(): local-only flag and reasons (hybrid cloud-local inference)
 
@@ -293,6 +294,21 @@ def check(state: RunState):
     return {"candidate": dict(cand, blocked=False)}
 
 
+def _live(state: RunState, phase: str, attempt: int | None = None, baseline_ms: float | None = None):
+    """Progress callback for the sandbox: one `measure` event per stage/sample, streamed to the UI's live cards."""
+    run_id = state["run_id"]
+    who = "Baseline" if phase == "baseline" else f"Attempt {attempt}"
+
+    def tell(ev: dict) -> None:
+        st = ev["stage"]
+        title = (f"{who}: warm-up run (discarded)" if st == "warmup" else
+                 f"{who}: sample {ev['i']}/{ev['n']} = {ev['ms']:.2f} ms" if st == "sample" else
+                 f"{who}: building index on a fresh copy" if st == "index" else
+                 f"{who}: index built in {ev['ms'] / 1000:.1f} s")
+        store.emit(run_id, "test", "measure", title, {"phase": phase, "attempt": attempt, "baseline_ms": baseline_ms, **ev})
+    return tell
+
+
 @node("test")
 def test(state: RunState):
     cat = _catalog()
@@ -300,13 +316,15 @@ def test(state: RunState):
     base = _BASELINES.get(state["run_id"])
     if base is None or base.sql != state["sql"]:
         base = sandbox.Baseline(state["sql"], cat)
-        base.measure()
+        base.measure(progress=_live(state, "baseline"))
         _BASELINES[state["run_id"]] = base
         store.emit(state["run_id"], "test", "step", f"Sandbox baseline: {base.timing.median_ms} ms "
                                                     "(fresh clone, 1 warm-up discarded, median of 5)",
                    {"samples_ms": base.timing.samples_ms, "plan": base.timing.plan_lines})
     rewrite_sql = c["rewrite"]["sql"] if c["rewrite"] else None
-    res = sandbox.run_trial(base, c["indexes"], rewrite_sql, cat)
+    n_attempt = len(state.get("attempts", [])) + 1
+    res = sandbox.run_trial(base, c["indexes"], rewrite_sql, cat,
+                            progress=_live(state, "candidate", n_attempt, base.timing.median_ms))
     exp = c["expected"]
     nodes = (res.candidate or {}).get("plan_nodes", [])
     exp_check = {}
@@ -400,8 +418,33 @@ def execute(state: RunState):
     store.emit(state["run_id"], "execute", kind, f"Executor: {res.status} ({res.reason})",
                {"approval_id": res.approval_id, "applied": res.applied, "new_version": res.new_version,
                 "reviewer": d.get("reviewer")})
-    return {"decision": {"status": res.status, "reason": res.reason, "applied": res.applied,
-                         "new_version": res.new_version, "reviewer": d.get("reviewer")}, "status": res.status}
+    out = {"decision": {"status": res.status, "reason": res.reason, "applied": res.applied,
+                        "new_version": res.new_version, "reviewer": d.get("reviewer")}, "status": res.status}
+    if res.status == "applied":
+        out["target_after"] = _measure_target_after(state, res.new_version)
+    return out
+
+
+def _measure_target_after(state: RunState, new_version: int | None) -> dict | None:
+    """Re-time the saved query on the real database right after the change (read-only role, same method as the
+    'Baseline on target' measurement in inspect): before vs after on the target, not only in the sandbox."""
+    try:
+        sql = state["sql"]
+        if new_version:                                     # an approved rewrite became the next saved version
+            sql = (service.get_query(state["query_key"], new_version) or {}).get("sql_text") or sql
+        with connect("agent_ro") as conn:
+            cat, _ = inspector.load_catalog(conn)
+            t = inspector.time_on_target(conn, sql, cat, runs=3)
+        before = state["inspection"]["target_timing"]["median_ms"]
+        after = {"before_ms": before, "after_ms": t["median_ms"], "samples_ms": t["samples_ms"],
+                 "speedup": round(before / max(t["median_ms"], 1e-3), 2), "query_version": new_version or state["query_version"]}
+        store.emit(state["run_id"], "execute", "pass",
+                   f"Real database after the change: {before} ms → {t['median_ms']} ms ({after['speedup']}x faster)",
+                   {"phase": "target_after", **after})
+        return after
+    except Exception as e:                                  # noqa: BLE001  (display only; the change is already applied)
+        store.emit(state["run_id"], "execute", "warn", "Could not re-measure on the real database", {"error": str(e)})
+        return None
 
 
 def _finish_impl(state: RunState) -> dict:
