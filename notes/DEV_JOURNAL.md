@@ -175,3 +175,17 @@ Fixes: JSON mode on by default; max_tokens x2.5 for reasoning models; repair tur
   already_fast / no_passing_candidate in the recommendation box. Tests: 101 passed (new unit + integration test).
 - Fixed: the Run history badge only refreshed on page load.
 - Possible improvement (not done): reject a candidate index identical to an existing one before the sandbox trial.
+
+## 2026-12-05 14:25-14:41: session test matrix (793804d)
+- Script + raw data + summary: evals/results/session_tests_20261205/ (summary.md has the tables).
+- Validator through the save-query API: 11/11 unsafe queries refused with a reason (DELETE, UPDATE in a CTE, two
+  statements, SELECT INTO, FOR UPDATE, now(), pg_sleep(), pg_catalog, qp schema, LIMIT without a unique ORDER BY,
+  window function); none saved.
+- New saved queries through the app (hybrid, app defaults): already-fast sku lookup ends in 3.1 s with 0 LLM calls;
+  orders-by-customer approved, sandbox 103.31 → 0.038 ms (2718.74x), real DB 83.83 → 0.02 ms; the same query re-run
+  after approval → already_fast in 3.1 s; weekly aggregate 42.16x (1 memory hit); name query (personal data) routed
+  local only automatically, 0 cloud calls; "Keep on this machine" run 0 cloud calls, 2 memory hits.
+- E01/E09/E13 once each in local, hybrid and cloud mode (harness protocol): 9/9 passed on attempt 1, 0 failed calls,
+  3.2-3.9 min per mode. Cloud-mode E13 sends personal data to the cloud by design (that is the VM's mode).
+- End state checked: 0 qp_ indexes on target and template, 0 approvals, test queries deleted.
+- Also committed: the user's own UI runs exported earlier (real_ui_run/user_*.json).

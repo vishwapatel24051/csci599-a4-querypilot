@@ -1,0 +1,362 @@
+{
+  "label": "session-local",
+  "started": "2026-12-05T14:31:00-08:00",
+  "task_set_version": "2026-11-28",
+  "max_attempts": 3,
+  "routing": "local",
+  "cloud_down_drill": false,
+  "repeats": [
+    {
+      "repeat": 1,
+      "namespace": "eval-session-local-20261205-1431-r1",
+      "rows": [
+        {
+          "task": "E01",
+          "category": "index",
+          "hard_case": "LIMIT with tie-breaker",
+          "phase": "cold",
+          "run_id": "QP-1205-143101-2437",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 311,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 1364.76,
+          "baseline_ms": 106.451,
+          "candidate_ms": 0.078,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_customer_status_created_id ON orders (customer_id, status, created_at DESC, id DESC)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 17,
+          "citations_kept": 1,
+          "citations_dropped": 0,
+          "memory_hits": 0,
+          "llm_calls": 5,
+          "prompt_tokens": 10625,
+          "completion_tokens": 824,
+          "llm_ms": 52014,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 5,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 11449,
+          "local_ms": 52014,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8352
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8529
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8530
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 7236
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 19367
+            }
+          ],
+          "wall_s": 61.3,
+          "error": null
+        },
+        {
+          "task": "E09",
+          "category": "index",
+          "hard_case": "range + status with LIMIT",
+          "phase": "cold",
+          "run_id": "QP-1205-143202-7b56",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 312,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 1594.35,
+          "baseline_ms": 234.37,
+          "candidate_ms": 0.147,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_status_created_at_id ON orders (status, created_at, id)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 3,
+          "refetched": true,
+          "items_retrieved": 16,
+          "citations_kept": 2,
+          "citations_dropped": 0,
+          "memory_hits": 1,
+          "llm_calls": 5,
+          "prompt_tokens": 11810,
+          "completion_tokens": 710,
+          "llm_ms": 53200,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 5,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 12520,
+          "local_ms": 53200,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 8584
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 7798
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 7914
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 7163
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local",
+              "latency_ms": 21741
+            }
+          ],
+          "wall_s": 63.4,
+          "error": null
+        },
+        {
+          "task": "E13",
+          "category": "index",
+          "hard_case": "duplicate emails (non-unique key)",
+          "phase": "cold",
+          "run_id": "QP-1205-143306-a587",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 313,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 118.29,
+          "baseline_ms": 7.807,
+          "candidate_ms": 0.066,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_customers_email_idx ON customers (email)"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 1,
+          "refetched": false,
+          "items_retrieved": 6,
+          "citations_kept": 0,
+          "citations_dropped": 0,
+          "memory_hits": 0,
+          "llm_calls": 3,
+          "prompt_tokens": 5733,
+          "completion_tokens": 3509,
+          "llm_ms": 102073,
+          "local_only": true,
+          "cloud_calls": 0,
+          "local_calls": 3,
+          "failed_calls": 0,
+          "cloud_tokens": 0,
+          "local_tokens": 9242,
+          "local_ms": 102073,
+          "routes": [
+            {
+              "step": "research",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local; the query compares personal data (customers.email) with a literal value",
+              "latency_ms": 7261
+            },
+            {
+              "step": "grade",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local; the query compares personal data (customers.email) with a literal value",
+              "latency_ms": 7813
+            },
+            {
+              "step": "plan",
+              "provider": "local",
+              "rule": "sensitivity",
+              "reason": "local only: routing mode is local; the query compares personal data (customers.email) with a literal value",
+              "latency_ms": 86999
+            }
+          ],
+          "wall_s": 107.9,
+          "error": null
+        }
+      ],
+      "summary": {
+        "cold": {
+          "tasks": 3,
+          "success": 3,
+          "success_rate": 1.0,
+          "first_try_success_rate": 1.0,
+          "recovered_after_failure": "0/0",
+          "median_speedup": 1364.76,
+          "mean_attempts": 1,
+          "refetch_rate": 0.667,
+          "validator_blocks": 0,
+          "citations_kept": 3,
+          "citations_dropped": 0,
+          "mean_tokens_per_task": 11070,
+          "mean_llm_calls_per_task": 4.33,
+          "wall_p50_s": 63.4,
+          "wall_p95_s": 107.9,
+          "errors": 0,
+          "mean_cloud_tokens_per_task": 0,
+          "mean_local_tokens_per_task": 11070,
+          "local_call_share": 1.0,
+          "fallbacks": 0,
+          "local_only_runs": 3,
+          "traps": []
+        }
+      }
+    }
+  ],
+  "model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "threshold": 2.5,
+  "llm_rpm": 30,
+  "local_model": "gemma4:e4b",
+  "aggregate": {
+    "cold.success_rate": {
+      "mean": 1.0,
+      "sd": 0.0,
+      "min": 1.0,
+      "max": 1.0,
+      "n": 1
+    },
+    "cold.first_try_success_rate": {
+      "mean": 1.0,
+      "sd": 0.0,
+      "min": 1.0,
+      "max": 1.0,
+      "n": 1
+    },
+    "cold.median_speedup": {
+      "mean": 1364.76,
+      "sd": 0.0,
+      "min": 1364.76,
+      "max": 1364.76,
+      "n": 1
+    },
+    "cold.mean_attempts": {
+      "mean": 1,
+      "sd": 0.0,
+      "min": 1,
+      "max": 1,
+      "n": 1
+    },
+    "cold.refetch_rate": {
+      "mean": 0.667,
+      "sd": 0.0,
+      "min": 0.667,
+      "max": 0.667,
+      "n": 1
+    },
+    "cold.mean_tokens_per_task": {
+      "mean": 11070,
+      "sd": 0.0,
+      "min": 11070,
+      "max": 11070,
+      "n": 1
+    },
+    "cold.mean_llm_calls_per_task": {
+      "mean": 4.33,
+      "sd": 0.0,
+      "min": 4.33,
+      "max": 4.33,
+      "n": 1
+    },
+    "cold.wall_p50_s": {
+      "mean": 63.4,
+      "sd": 0.0,
+      "min": 63.4,
+      "max": 63.4,
+      "n": 1
+    },
+    "cold.wall_p95_s": {
+      "mean": 107.9,
+      "sd": 0.0,
+      "min": 107.9,
+      "max": 107.9,
+      "n": 1
+    },
+    "cold.mean_cloud_tokens_per_task": {
+      "mean": 0,
+      "sd": 0.0,
+      "min": 0,
+      "max": 0,
+      "n": 1
+    },
+    "cold.mean_local_tokens_per_task": {
+      "mean": 11070,
+      "sd": 0.0,
+      "min": 11070,
+      "max": 11070,
+      "n": 1
+    },
+    "cold.local_call_share": {
+      "mean": 1.0,
+      "sd": 0.0,
+      "min": 1.0,
+      "max": 1.0,
+      "n": 1
+    }
+  },
+  "finished": "2026-12-05T14:34:54-08:00"
+}

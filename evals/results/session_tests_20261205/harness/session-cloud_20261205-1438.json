@@ -1,0 +1,268 @@
+{
+  "label": "session-cloud",
+  "started": "2026-12-05T14:38:22-08:00",
+  "task_set_version": "2026-11-28",
+  "max_attempts": 3,
+  "routing": "cloud",
+  "cloud_down_drill": false,
+  "repeats": [
+    {
+      "repeat": 1,
+      "namespace": "eval-session-cloud-20261205-1438-r1",
+      "rows": [
+        {
+          "task": "E01",
+          "category": "index",
+          "hard_case": "LIMIT with tie-breaker",
+          "phase": "cold",
+          "run_id": "QP-1205-143823-31f1",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 317,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 1449.65,
+          "baseline_ms": 114.522,
+          "candidate_ms": 0.079,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_cust_created_id_desc_shipped ON orders (customer_id, created_at DESC, id DESC) WHERE status = 'shipped';"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 1,
+          "refetched": false,
+          "items_retrieved": 12,
+          "citations_kept": 5,
+          "citations_dropped": 0,
+          "memory_hits": 0,
+          "llm_calls": 3,
+          "prompt_tokens": 6854,
+          "completion_tokens": 4246,
+          "llm_ms": 70074,
+          "local_only": false,
+          "cloud_calls": 3,
+          "local_calls": 0,
+          "failed_calls": 0,
+          "cloud_tokens": 11100,
+          "local_tokens": 0,
+          "local_ms": 0,
+          "routes": [],
+          "wall_s": 76.9,
+          "error": null
+        },
+        {
+          "task": "E09",
+          "category": "index",
+          "hard_case": "range + status with LIMIT",
+          "phase": "cold",
+          "run_id": "QP-1205-143940-a838",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 318,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 2216.63,
+          "baseline_ms": 248.263,
+          "candidate_ms": 0.112,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_orders_refunded_created_id ON orders (created_at, id) WHERE status = 'refunded';"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 1,
+          "refetched": false,
+          "items_retrieved": 11,
+          "citations_kept": 4,
+          "citations_dropped": 0,
+          "memory_hits": 1,
+          "llm_calls": 3,
+          "prompt_tokens": 7133,
+          "completion_tokens": 3529,
+          "llm_ms": 59324,
+          "local_only": false,
+          "cloud_calls": 3,
+          "local_calls": 0,
+          "failed_calls": 0,
+          "cloud_tokens": 10662,
+          "local_tokens": 0,
+          "local_ms": 0,
+          "routes": [],
+          "wall_s": 66.7,
+          "error": null
+        },
+        {
+          "task": "E13",
+          "category": "index",
+          "hard_case": "duplicate emails (non-unique key)",
+          "phase": "cold",
+          "run_id": "QP-1205-144047-721e",
+          "status": "rejected",
+          "success": true,
+          "approval_rejected_by_harness": 319,
+          "attempts": 1,
+          "first_pass_attempt": 1,
+          "speedup": 85.36,
+          "baseline_ms": 7.341,
+          "candidate_ms": 0.086,
+          "change": {
+            "indexes": [
+              "CREATE INDEX qp_customers_email_id ON public.customers (email, id);"
+            ],
+            "rewrite": null
+          },
+          "failed_checks": [],
+          "validator_blocks": 0,
+          "validator_block_reasons": [],
+          "expectation_mismatches": 0,
+          "retrieval_rounds": 1,
+          "refetched": false,
+          "items_retrieved": 10,
+          "citations_kept": 2,
+          "citations_dropped": 1,
+          "memory_hits": 0,
+          "llm_calls": 3,
+          "prompt_tokens": 5592,
+          "completion_tokens": 2658,
+          "llm_ms": 41335,
+          "local_only": false,
+          "cloud_calls": 3,
+          "local_calls": 0,
+          "failed_calls": 0,
+          "cloud_tokens": 8250,
+          "local_tokens": 0,
+          "local_ms": 0,
+          "routes": [],
+          "wall_s": 46.5,
+          "error": null
+        }
+      ],
+      "summary": {
+        "cold": {
+          "tasks": 3,
+          "success": 3,
+          "success_rate": 1.0,
+          "first_try_success_rate": 1.0,
+          "recovered_after_failure": "0/0",
+          "median_speedup": 1449.65,
+          "mean_attempts": 1,
+          "refetch_rate": 0.0,
+          "validator_blocks": 0,
+          "citations_kept": 11,
+          "citations_dropped": 1,
+          "mean_tokens_per_task": 10004,
+          "mean_llm_calls_per_task": 3,
+          "wall_p50_s": 66.7,
+          "wall_p95_s": 76.9,
+          "errors": 0,
+          "mean_cloud_tokens_per_task": 10004,
+          "mean_local_tokens_per_task": 0,
+          "local_call_share": 0.0,
+          "fallbacks": 0,
+          "local_only_runs": 0,
+          "traps": []
+        }
+      }
+    }
+  ],
+  "model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "threshold": 2.5,
+  "llm_rpm": 30,
+  "local_model": null,
+  "aggregate": {
+    "cold.success_rate": {
+      "mean": 1.0,
+      "sd": 0.0,
+      "min": 1.0,
+      "max": 1.0,
+      "n": 1
+    },
+    "cold.first_try_success_rate": {
+      "mean": 1.0,
+      "sd": 0.0,
+      "min": 1.0,
+      "max": 1.0,
+      "n": 1
+    },
+    "cold.median_speedup": {
+      "mean": 1449.65,
+      "sd": 0.0,
+      "min": 1449.65,
+      "max": 1449.65,
+      "n": 1
+    },
+    "cold.mean_attempts": {
+      "mean": 1,
+      "sd": 0.0,
+      "min": 1,
+      "max": 1,
+      "n": 1
+    },
+    "cold.refetch_rate": {
+      "mean": 0.0,
+      "sd": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 1
+    },
+    "cold.mean_tokens_per_task": {
+      "mean": 10004,
+      "sd": 0.0,
+      "min": 10004,
+      "max": 10004,
+      "n": 1
+    },
+    "cold.mean_llm_calls_per_task": {
+      "mean": 3,
+      "sd": 0.0,
+      "min": 3,
+      "max": 3,
+      "n": 1
+    },
+    "cold.wall_p50_s": {
+      "mean": 66.7,
+      "sd": 0.0,
+      "min": 66.7,
+      "max": 66.7,
+      "n": 1
+    },
+    "cold.wall_p95_s": {
+      "mean": 76.9,
+      "sd": 0.0,
+      "min": 76.9,
+      "max": 76.9,
+      "n": 1
+    },
+    "cold.mean_cloud_tokens_per_task": {
+      "mean": 10004,
+      "sd": 0.0,
+      "min": 10004,
+      "max": 10004,
+      "n": 1
+    },
+    "cold.mean_local_tokens_per_task": {
+      "mean": 0,
+      "sd": 0.0,
+      "min": 0,
+      "max": 0,
+      "n": 1
+    },
+    "cold.local_call_share": {
+      "mean": 0.0,
+      "sd": 0.0,
+      "min": 0.0,
+      "max": 0.0,
+      "n": 1
+    }
+  },
+  "finished": "2026-12-05T14:41:33-08:00"
+}

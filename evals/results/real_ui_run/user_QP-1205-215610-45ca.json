@@ -1,0 +1,218 @@
+{
+ "note": "User's own run through the web UI on 2026-12-05 (exported before the session tests reset the demo state).",
+ "run": {
+  "run": {
+   "run_id": "QP-1205-215610-45ca",
+   "query_key": "eval-e10",
+   "query_version": 1,
+   "sql_text": "SELECT o.id, i.line_no, i.product_id, i.quantity\nFROM orders o\nJOIN order_items i ON i.order_id = o.id\nWHERE o.customer_id = 999\nORDER BY o.id, i.line_no",
+   "status": "already_fast",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b",
+   "config": {
+    "namespace": "app",
+    "threshold": 2.5,
+    "llm_routing": "hybrid",
+    "local_model": "gemma4:e4b",
+    "max_attempts": 2,
+    "llm_calls_per_run": 16,
+    "local_only_requested": false,
+    "max_retrieval_rounds": 3
+   },
+   "summary": {
+    "error": null,
+    "usage": {
+     "calls": 0,
+     "llm_ms": 0,
+     "local_ms": 0,
+     "cloud_calls": 0,
+     "local_calls": 0,
+     "cloud_tokens": 0,
+     "failed_calls": 0,
+     "local_tokens": 0,
+     "prompt_tokens": 0,
+     "completion_tokens": 0
+    },
+    "status": "already_fast",
+    "attempts": 0,
+    "decision": null,
+    "best_speedup": null,
+    "retrieval_rounds": 0
+   },
+   "approval_id": null,
+   "created_at": "2026-12-05 21:56:10.483138+00:00",
+   "finished_at": "2026-12-05 21:56:10.638105+00:00"
+  },
+  "state": {
+   "status": "already_fast",
+   "attempts": [],
+   "retrieval": {
+    "rounds": 0,
+    "items": {},
+    "graded": {},
+    "log": [],
+    "pending_queries": []
+   },
+   "approval_id": null,
+   "best": null,
+   "decision": null,
+   "target_after": null,
+   "memory_hits": null,
+   "error": null,
+   "inspection": {
+    "plan_lines": [
+     "Incremental Sort (est rows=54, actual rows=226.0, time=21.1 ms) Sort Key: o.id, i.line_no",
+     "  Nested Loop (est rows=54, actual rows=226.0, time=21.0 ms)",
+     "    Index Only Scan using qp_orders_customer_id_id on orders (est rows=27, actual rows=121.0, time=0.5 ms) Index Cond: (customer_id = 999)",
+     "    Index Scan using order_items_pkey on order_items (est rows=3, actual rows=1.87, time=0.2 ms) Index Cond: (order_id = o.id)",
+     "Planning 0.89 ms, execution 21.10 ms"
+    ],
+    "target_timing": {
+     "median_ms": 0.55,
+     "samples_ms": [
+      0.4,
+      0.55,
+      0.78
+     ]
+    },
+    "stats": [
+     {
+      "table": "order_items",
+      "column": "line_no",
+      "null_frac": 0.0,
+      "n_distinct": 3.0,
+      "correlation": 0.386,
+      "avg_width": 4,
+      "mcv_count": 3,
+      "top_mcv_freq": 0.4976,
+      "mcv_for_query_literals": {},
+      "histogram": "none"
+     },
+     {
+      "table": "order_items",
+      "column": "order_id",
+      "null_frac": 0.0,
+      "n_distinct": -0.32689807,
+      "correlation": 1.0,
+      "avg_width": 8,
+      "mcv_count": 0,
+      "top_mcv_freq": null,
+      "mcv_for_query_literals": {},
+      "histogram": "present (values withheld)"
+     },
+     {
+      "table": "order_items",
+      "column": "product_id",
+      "null_frac": 0.0,
+      "n_distinct": 9990.0,
+      "correlation": 0.008,
+      "avg_width": 8,
+      "mcv_count": 9,
+      "top_mcv_freq": 0.0004,
+      "mcv_for_query_literals": {},
+      "histogram": "present (values withheld)"
+     },
+     {
+      "table": "order_items",
+      "column": "quantity",
+      "null_frac": 0.0,
+      "n_distinct": 5.0,
+      "correlation": 0.196,
+      "avg_width": 4,
+      "mcv_count": 5,
+      "top_mcv_freq": 0.2026,
+      "mcv_for_query_literals": {},
+      "histogram": "none"
+     },
+     {
+      "table": "orders",
+      "column": "customer_id",
+      "null_frac": 0.0209,
+      "n_distinct": 106716.0,
+      "correlation": 0.007,
+      "avg_width": 8,
+      "mcv_count": 57,
+      "top_mcv_freq": 0.0023,
+      "mcv_for_query_literals": {},
+      "histogram": "present (values withheld)"
+     },
+     {
+      "table": "orders",
+      "column": "id",
+      "null_frac": 0.0,
+      "n_distinct": -1.0,
+      "correlation": 1.0,
+      "avg_width": 8,
+      "mcv_count": 0,
+      "top_mcv_freq": null,
+      "mcv_for_query_literals": {},
+      "histogram": "present (values withheld)"
+     }
+    ],
+    "tables": [
+     "order_items",
+     "orders"
+    ],
+    "server_version_num": 180007,
+    "timezone": "America/Los_Angeles",
+    "schema": {
+     "order_items": {
+      "rows": 6000840,
+      "columns": {
+       "order_id": "bigint NOT NULL",
+       "line_no": "integer NOT NULL",
+       "product_id": "bigint NOT NULL",
+       "quantity": "integer NOT NULL",
+       "unit_price": "numeric(10,2) NOT NULL"
+      },
+      "indexes": {
+       "order_items_pkey": "CREATE UNIQUE INDEX order_items_pkey ON public.order_items USING btree (order_id, line_no)"
+      },
+      "unique_keys": [
+       [
+        "order_id",
+        "line_no"
+       ]
+      ],
+      "fingerprint": "ee11c30ebceb8e1b45179f6bb1f0554b590a5d1dfd744c0368f4b0372b8ecd83"
+     },
+     "orders": {
+      "rows": 3000365,
+      "columns": {
+       "id": "bigint NOT NULL",
+       "customer_id": "bigint",
+       "status": "text NOT NULL",
+       "total": "numeric(12,2) NOT NULL",
+       "created_at": "timestamp with time zone NOT NULL",
+       "ship_region": "text NOT NULL",
+       "coupon_code": "text"
+      },
+      "indexes": {
+       "orders_pkey": "CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id)",
+       "qp_orders_customer_id_id": "CREATE INDEX qp_orders_customer_id_id ON public.orders USING btree (customer_id, id)"
+      },
+      "unique_keys": [
+       [
+        "id"
+       ]
+      ],
+      "fingerprint": "450728663eaea6efe6e9a8063853dbacd741d3eb657665d9027933d4f41eaf72"
+     }
+    }
+   },
+   "waiting_for_approval": false
+  },
+  "usage": {
+   "calls": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "llm_ms": 0,
+   "cloud_calls": 0,
+   "local_calls": 0,
+   "failed_calls": 0,
+   "cloud_tokens": 0,
+   "local_tokens": 0,
+   "local_ms": 0
+  }
+ },
+ "approval": null
+}

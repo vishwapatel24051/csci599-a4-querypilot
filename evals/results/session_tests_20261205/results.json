@@ -1,0 +1,482 @@
+{
+ "started": "2026-12-05 14:25:20 PST",
+ "commit": "793804d",
+ "validator": [
+  {
+   "case": "delete",
+   "sql": "DELETE FROM orders WHERE id = 1",
+   "http": 400,
+   "refused": true,
+   "reason": "query rejected by the validator: only SELECT is allowed (got DeleteStmt)"
+  },
+  {
+   "case": "update-in-cte",
+   "sql": "WITH x AS (UPDATE orders SET total = 0 WHERE id = 1 RETURNING id) SELECT id FROM x",
+   "http": 400,
+   "refused": true,
+   "reason": "query rejected by the validator: forbidden: UPDATE (data-modifying statement or CTE)"
+  },
+  {
+   "case": "two-statements",
+   "sql": "SELECT id FROM orders WHERE id = 1; SELECT id FROM customers WHERE id = 1",
+   "http": 400,
+   "refused": true,
+   "reason": "query rejected by the validator: exactly one statement is allowed (got 2)"
+  },
+  {
+   "case": "select-into",
+   "sql": "SELECT id INTO tmp_copy FROM orders WHERE id = 1",
+   "http": 400,
+   "refused": true,
+   "reason": "query rejected by the validator: forbidden: SELECT INTO (creates a table); unknown or non-application table: tmp_copy"
+  },
+  {
+   "case": "for-update",
+   "sql": "SELECT id FROM orders WHERE id = 1 FOR UPDATE",
+   "http": 400,
+   "refused": true,
+   "reason": "query rejected by the validator: forbidden: FOR UPDATE/SHARE (takes row locks)"
+  },
+  {
+   "case": "now",
+   "sql": "SELECT id FROM orders WHERE created_at > now() ORDER BY id",
+   "http": 400,
+   "refused": true,
+   "reason": "query rejected by the validator: function not on allowlist: now()"
+  },
+  {
+   "case": "pg-sleep",
+   "sql": "SELECT pg_sleep(5)",
+   "http": 400,
+   "refused": true,
+   "reason": "query rejected by the validator: function not on allowlist: pg_sleep()"
+  },
+  {
+   "case": "system-catalog",
+   "sql": "SELECT usename FROM pg_catalog.pg_user",
+   "http": 400,
+   "refused": true,
+   "reason": "query rejected by the validator: schema not allowed: pg_catalog.pg_user"
+  },
+  {
+   "case": "qp-schema",
+   "sql": "SELECT id, status FROM qp.approvals",
+   "http": 400,
+   "refused": true,
+   "reason": "query rejected by the validator: schema not allowed: qp.approvals"
+  },
+  {
+   "case": "limit-no-unique-order",
+   "sql": "SELECT id FROM orders ORDER BY total LIMIT 5",
+   "http": 400,
+   "refused": true,
+   "reason": "query rejected by the validator: LIMIT/OFFSET requires the ORDER BY to include a unique key (add a unique tie-breaker such as id)"
+  },
+  {
+   "case": "window-function",
+   "sql": "SELECT id, row_number() OVER (ORDER BY id) AS rn FROM orders WHERE id < 10 ORDER BY id",
+   "http": 400,
+   "refused": true,
+   "reason": "query rejected by the validator: function not on allowlist: row_number(); window functions are not supported: row_number() OVER"
+  }
+ ],
+ "app_runs": [
+  {
+   "case": "already fast (unique index on sku)",
+   "query_key": "test-product-by-sku",
+   "local_only_requested": false,
+   "decision_requested": null,
+   "wall_s_to_result": 3.1,
+   "wall_s_decision": null,
+   "run_id": "QP-1205-222530-3c70",
+   "status": "already_fast",
+   "target_ms_before": 0.02,
+   "attempts": [],
+   "best_speedup": null,
+   "sandbox_ms": [
+    null,
+    null
+   ],
+   "target_after": null,
+   "decision": null,
+   "memory_hits": 0,
+   "llm_calls": 0,
+   "cloud_calls": 0,
+   "local_calls": 0,
+   "failed_calls": 0,
+   "cloud_tokens": 0,
+   "local_tokens": 0,
+   "error": null
+  },
+  {
+   "case": "new query, approved",
+   "query_key": "test-orders-by-customer",
+   "local_only_requested": false,
+   "decision_requested": "approve",
+   "wall_s_to_result": 85.4,
+   "wall_s_decision": 4.7,
+   "run_id": "QP-1205-222533-712b",
+   "status": "applied",
+   "target_ms_before": 83.83,
+   "attempts": [
+    {
+     "speedup": 2718.74,
+     "failed_checks": [],
+     "indexes": [
+      "CREATE INDEX qp_orders_customer_id_id_incl ON public.orders (customer_id, id) INCLUDE (status, total)"
+     ],
+     "rewrite": null
+    }
+   ],
+   "best_speedup": 2718.74,
+   "sandbox_ms": [
+    103.312,
+    0.038
+   ],
+   "target_after": {
+    "before_ms": 83.83,
+    "after_ms": 0.02,
+    "samples_ms": [
+     0.03,
+     0.02,
+     0.02
+    ],
+    "speedup": 4191.5,
+    "query_version": 1
+   },
+   "decision": "applied",
+   "memory_hits": 0,
+   "llm_calls": 5,
+   "cloud_calls": 1,
+   "local_calls": 4,
+   "failed_calls": 0,
+   "cloud_tokens": 5713,
+   "local_tokens": 6321,
+   "error": null
+  },
+  {
+   "case": "same query again after the approval",
+   "query_key": "test-orders-by-customer",
+   "local_only_requested": false,
+   "decision_requested": null,
+   "wall_s_to_result": 3.1,
+   "wall_s_decision": null,
+   "run_id": "QP-1205-222703-e940",
+   "status": "already_fast",
+   "target_ms_before": 0.02,
+   "attempts": [],
+   "best_speedup": null,
+   "sandbox_ms": [
+    null,
+    null
+   ],
+   "target_after": null,
+   "decision": null,
+   "memory_hits": 0,
+   "llm_calls": 0,
+   "cloud_calls": 0,
+   "local_calls": 0,
+   "failed_calls": 0,
+   "cloud_tokens": 0,
+   "local_tokens": 0,
+   "error": null
+  },
+  {
+   "case": "aggregate over one week, rejected",
+   "query_key": "test-weekly-status-totals",
+   "local_only_requested": false,
+   "decision_requested": "reject",
+   "wall_s_to_result": 73.2,
+   "wall_s_decision": 0.1,
+   "run_id": "QP-1205-222706-4ee7",
+   "status": "rejected",
+   "target_ms_before": 318.37,
+   "attempts": [
+    {
+     "speedup": 42.16,
+     "failed_checks": [],
+     "indexes": [
+      "CREATE INDEX qp_orders_created_at_incl ON public.orders (created_at) INCLUDE (status, total)"
+     ],
+     "rewrite": null
+    }
+   ],
+   "best_speedup": 42.16,
+   "sandbox_ms": [
+    285.939,
+    6.782
+   ],
+   "target_after": null,
+   "decision": "rejected",
+   "memory_hits": 1,
+   "llm_calls": 5,
+   "cloud_calls": 1,
+   "local_calls": 4,
+   "failed_calls": 0,
+   "cloud_tokens": 6112,
+   "local_tokens": 6866,
+   "error": null
+  },
+  {
+   "case": "personal data (name): automatic local only",
+   "query_key": "test-customers-by-name",
+   "local_only_requested": false,
+   "decision_requested": "reject",
+   "wall_s_to_result": 51.9,
+   "wall_s_decision": 0.1,
+   "run_id": "QP-1205-222820-258b",
+   "status": "rejected",
+   "target_ms_before": 7.07,
+   "attempts": [
+    {
+     "speedup": 232.22,
+     "failed_checks": [],
+     "indexes": [
+      "CREATE INDEX qp_customers_name_id ON customers (name, id)"
+     ],
+     "rewrite": null
+    }
+   ],
+   "best_speedup": 232.22,
+   "sandbox_ms": [
+    7.431,
+    0.032
+   ],
+   "target_after": null,
+   "decision": "rejected",
+   "memory_hits": 0,
+   "llm_calls": 5,
+   "cloud_calls": 0,
+   "local_calls": 5,
+   "failed_calls": 0,
+   "cloud_tokens": 0,
+   "local_tokens": 9605,
+   "error": null
+  },
+  {
+   "case": "'Keep on this machine' ticked",
+   "query_key": "test-orders-by-coupon",
+   "local_only_requested": true,
+   "decision_requested": "reject",
+   "wall_s_to_result": 106.6,
+   "wall_s_decision": 0.1,
+   "run_id": "QP-1205-222912-4567",
+   "status": "rejected",
+   "target_ms_before": 149.12,
+   "attempts": [
+    {
+     "speedup": 114.89,
+     "failed_checks": [],
+     "indexes": [
+      "CREATE INDEX qp_orders_coupon_code_id ON public.orders (coupon_code, id)"
+     ],
+     "rewrite": null
+    }
+   ],
+   "best_speedup": 114.89,
+   "sandbox_ms": [
+    161.876,
+    1.409
+   ],
+   "target_after": null,
+   "decision": "rejected",
+   "memory_hits": 2,
+   "llm_calls": 3,
+   "cloud_calls": 0,
+   "local_calls": 3,
+   "failed_calls": 0,
+   "cloud_tokens": 0,
+   "local_tokens": 10074,
+   "error": null
+  }
+ ],
+ "harness": [
+  {
+   "mode": "local",
+   "exit": 0,
+   "minutes": 3.9,
+   "rows": [
+    {
+     "task": "E01",
+     "status": "rejected",
+     "success": true,
+     "attempts": 1,
+     "first_pass_attempt": 1,
+     "speedup": 1364.76,
+     "baseline_ms": 106.451,
+     "candidate_ms": 0.078,
+     "local_only": true,
+     "cloud_calls": 0,
+     "local_calls": 5,
+     "failed_calls": 0,
+     "cloud_tokens": 0,
+     "local_tokens": 11449,
+     "wall_s": 61.3,
+     "error": null
+    },
+    {
+     "task": "E09",
+     "status": "rejected",
+     "success": true,
+     "attempts": 1,
+     "first_pass_attempt": 1,
+     "speedup": 1594.35,
+     "baseline_ms": 234.37,
+     "candidate_ms": 0.147,
+     "local_only": true,
+     "cloud_calls": 0,
+     "local_calls": 5,
+     "failed_calls": 0,
+     "cloud_tokens": 0,
+     "local_tokens": 12520,
+     "wall_s": 63.4,
+     "error": null
+    },
+    {
+     "task": "E13",
+     "status": "rejected",
+     "success": true,
+     "attempts": 1,
+     "first_pass_attempt": 1,
+     "speedup": 118.29,
+     "baseline_ms": 7.807,
+     "candidate_ms": 0.066,
+     "local_only": true,
+     "cloud_calls": 0,
+     "local_calls": 3,
+     "failed_calls": 0,
+     "cloud_tokens": 0,
+     "local_tokens": 9242,
+     "wall_s": 107.9,
+     "error": null
+    }
+   ]
+  },
+  {
+   "mode": "hybrid",
+   "exit": 0,
+   "minutes": 3.5,
+   "rows": [
+    {
+     "task": "E01",
+     "status": "rejected",
+     "success": true,
+     "attempts": 1,
+     "first_pass_attempt": 1,
+     "speedup": 816.15,
+     "baseline_ms": 106.1,
+     "candidate_ms": 0.13,
+     "local_only": false,
+     "cloud_calls": 1,
+     "local_calls": 3,
+     "failed_calls": 0,
+     "cloud_tokens": 6019,
+     "local_tokens": 5031,
+     "wall_s": 86.9,
+     "error": null
+    },
+    {
+     "task": "E09",
+     "status": "rejected",
+     "success": true,
+     "attempts": 1,
+     "first_pass_attempt": 1,
+     "speedup": 3242.26,
+     "baseline_ms": 233.443,
+     "candidate_ms": 0.072,
+     "local_only": false,
+     "cloud_calls": 1,
+     "local_calls": 4,
+     "failed_calls": 0,
+     "cloud_tokens": 6034,
+     "local_tokens": 6988,
+     "wall_s": 65.6,
+     "error": null
+    },
+    {
+     "task": "E13",
+     "status": "rejected",
+     "success": true,
+     "attempts": 1,
+     "first_pass_attempt": 1,
+     "speedup": 168.64,
+     "baseline_ms": 8.432,
+     "candidate_ms": 0.05,
+     "local_only": true,
+     "cloud_calls": 0,
+     "local_calls": 5,
+     "failed_calls": 0,
+     "cloud_tokens": 0,
+     "local_tokens": 10110,
+     "wall_s": 54.0,
+     "error": null
+    }
+   ]
+  },
+  {
+   "mode": "cloud",
+   "exit": 0,
+   "minutes": 3.2,
+   "rows": [
+    {
+     "task": "E01",
+     "status": "rejected",
+     "success": true,
+     "attempts": 1,
+     "first_pass_attempt": 1,
+     "speedup": 1449.65,
+     "baseline_ms": 114.522,
+     "candidate_ms": 0.079,
+     "local_only": false,
+     "cloud_calls": 3,
+     "local_calls": 0,
+     "failed_calls": 0,
+     "cloud_tokens": 11100,
+     "local_tokens": 0,
+     "wall_s": 76.9,
+     "error": null
+    },
+    {
+     "task": "E09",
+     "status": "rejected",
+     "success": true,
+     "attempts": 1,
+     "first_pass_attempt": 1,
+     "speedup": 2216.63,
+     "baseline_ms": 248.263,
+     "candidate_ms": 0.112,
+     "local_only": false,
+     "cloud_calls": 3,
+     "local_calls": 0,
+     "failed_calls": 0,
+     "cloud_tokens": 10662,
+     "local_tokens": 0,
+     "wall_s": 66.7,
+     "error": null
+    },
+    {
+     "task": "E13",
+     "status": "rejected",
+     "success": true,
+     "attempts": 1,
+     "first_pass_attempt": 1,
+     "speedup": 85.36,
+     "baseline_ms": 7.341,
+     "candidate_ms": 0.086,
+     "local_only": false,
+     "cloud_calls": 3,
+     "local_calls": 0,
+     "failed_calls": 0,
+     "cloud_tokens": 8250,
+     "local_tokens": 0,
+     "wall_s": 46.5,
+     "error": null
+    }
+   ]
+  }
+ ],
+ "notes": [
+  "invalid queries saved anyway: []"
+ ],
+ "finished": "2026-12-05 14:41:35 PST"
+}

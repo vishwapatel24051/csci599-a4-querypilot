@@ -1,0 +1,574 @@
+{
+ "run": {
+  "run_id": "QP-1205-222820-258b",
+  "query_key": "test-customers-by-name",
+  "query_version": 1,
+  "sql_text": "SELECT id, region FROM customers WHERE name = 'Customer 4242' ORDER BY id",
+  "status": "rejected",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "config": {
+   "namespace": "app",
+   "threshold": 2.5,
+   "llm_routing": "hybrid",
+   "local_model": "gemma4:e4b",
+   "max_attempts": 2,
+   "llm_calls_per_run": 16,
+   "local_only_requested": false,
+   "max_retrieval_rounds": 3
+  },
+  "summary": {
+   "error": null,
+   "usage": {
+    "calls": 5,
+    "llm_ms": 43153,
+    "local_ms": 43153,
+    "cloud_calls": 0,
+    "local_calls": 5,
+    "cloud_tokens": 0,
+    "failed_calls": 0,
+    "local_tokens": 9605,
+    "prompt_tokens": 8944,
+    "completion_tokens": 661
+   },
+   "status": "rejected",
+   "attempts": 1,
+   "decision": {
+    "reason": "rejected; target unchanged",
+    "status": "rejected",
+    "applied": null,
+    "reviewer": "session test",
+    "new_version": null
+   },
+   "best_speedup": 232.22,
+   "retrieval_rounds": 3
+  },
+  "approval_id": 309,
+  "created_at": "2026-12-05 22:28:20.009027+00:00",
+  "finished_at": "2026-12-05 22:29:12.033683+00:00"
+ },
+ "state": {
+  "status": "rejected",
+  "attempts": [
+   {
+    "n": 1,
+    "candidate": {
+     "diagnosis_of_previous_failure": "",
+     "hypothesis": "The query filters on `name` and then sorts by `id`. Since `name` is used in the WHERE clause, an index on `name` could help with filtering. Since `id` is used in ORDER BY, an index on `id` (which already exists as the primary key) or a composite index could help. A composite index on `(name, id)` would allow PostgreSQL to filter by `name` and then retrieve the results already sorted by `id`, potentially avoiding the expensive Sort operation seen in the execution plan. The existing primary key on `id` helps with the sort, but the Seq Scan on `name` is the bottleneck.",
+     "indexes": [
+      "CREATE INDEX qp_customers_name_id ON customers (name, id)"
+     ],
+     "rewrite": null,
+     "expected": {
+      "uses_index": null,
+      "plan_node": "Index Scan",
+      "min_speedup": 10.0
+     },
+     "citations": [
+      {
+       "id": "catalog:customers.name:stats",
+       "claim": "pg_stats for customers.name"
+      },
+      {
+       "id": "catalog:customers.id:stats",
+       "claim": "pg_stats for customers.id"
+      }
+     ],
+     "citations_verified": [
+      {
+       "id": "catalog:customers.name:stats",
+       "claim": "pg_stats for customers.name",
+       "title": "pg_stats for customers.name",
+       "url": null,
+       "kind": "catalog",
+       "support_terms": [
+        "customers",
+        "name",
+        "pg_stats"
+       ]
+      },
+      {
+       "id": "catalog:customers.id:stats",
+       "claim": "pg_stats for customers.id",
+       "title": "pg_stats for customers.id",
+       "url": null,
+       "kind": "catalog",
+       "support_terms": [
+        "customers",
+        "pg_stats"
+       ]
+      }
+     ],
+     "citations_dropped": [],
+     "blocked": false
+    },
+    "checks": {
+     "guardrails": {
+      "ok": true,
+      "detail": "all statements validated"
+     },
+     "executes": {
+      "ok": true,
+      "detail": "candidate ran without errors"
+     },
+     "results_match": {
+      "ok": true,
+      "detail": "1 rows identical in the same order"
+     },
+     "speedup": {
+      "ok": true,
+      "detail": "median 7.43 ms -> 0.03 ms = 232.22x (threshold 2.5x)"
+     },
+     "plan_uses_change": {
+      "ok": true,
+      "detail": "plan uses qp_customers_name_id"
+     }
+    },
+    "failed_checks": [],
+    "passed": true,
+    "speedup": 232.22,
+    "threshold": 2.5,
+    "error": null,
+    "baseline_ms": 7.431,
+    "candidate_ms": 0.032,
+    "candidate_samples_ms": [
+     0.024,
+     0.037,
+     0.032,
+     0.028,
+     0.034
+    ],
+    "baseline_samples_ms": [
+     7.686,
+     7.431,
+     7.445,
+     7.353,
+     7.417
+    ],
+    "candidate_plan": [
+     "Index Scan using qp_customers_name_id on customers (est rows=1, actual rows=1.0) Index Cond: (name = 'Customer 4242'::text)",
+     "Planning 0.01 ms, execution 0.01 ms"
+    ],
+    "baseline_plan": [
+     "Sort (est rows=1, actual rows=1.0) Sort Key: id",
+     "  Seq Scan on customers (est rows=1, actual rows=1.0) Filter: (name = 'Customer 4242'::text) rows removed by filter=199999",
+     "Planning 0.06 ms, execution 7.63 ms"
+    ],
+    "rows": 1,
+    "expectation_check": {
+     "plan_node_seen": true,
+     "speedup_vs_expected": "232.22x observed vs 10.0x expected"
+    },
+    "elapsed_s": 2.55
+   }
+  ],
+  "retrieval": {
+   "rounds": 3,
+   "items": {
+    "catalog:customers.name:stats": {
+     "chunk_id": "catalog:customers.name:stats",
+     "kind": "catalog",
+     "version": 18,
+     "title": "pg_stats for customers.name",
+     "body": "pg_stats customers.name: null_frac 0.0, n_distinct -1.0, correlation -0.393, most-common-values count 0, top MCV frequency None.",
+     "url": null,
+     "page": null,
+     "rank": null
+    },
+    "pg18:sql-select#sql-for-update-share:5": {
+     "chunk_id": "pg18:sql-select#sql-for-update-share:5",
+     "kind": "doc",
+     "version": 18,
+     "title": "Caution",
+     "body": "According to the SQL standard, a sub-SELECT in the FROM list must have an alias. In PostgreSQL, this alias may be omitted.   ONLY and Inheritance \nThe SQL standard requires parentheses around the table name when writing ONLY, for example SELECT * FROM ONLY (tab1), ONLY (tab2) WHERE .... PostgreSQL considers these parentheses to be optional. \nPostgreSQL allows a trailing * to be written to explicitly specify the non-ONLY behavior of including child tables. The standard does not allow this. \n(These points apply equally to all SQL commands supporting the ONLY option.)   TABLESAMPLE Clause Restrictions \nThe TABLESAMPLE clause is currently accepted only on regular tables and materialized views. According to the SQL standard it should be possible to apply it to any FROM item.   Function Calls in FROM \nPostgreSQL allows a function call to be written directly as a member of the FROM list. In the SQL standard it would be necessary to wrap such a function call in a sub-SELECT; that is, the syntax FROM func(...) alias is approximately equivalent to FROM LATERAL (SELECT func(...)) alias. Note that LATERAL is considered to be implicit; this is because the standard requires LATERAL semantics for an UNNEST() item in FROM. PostgreSQL treats UNNEST() the same as other set-returning functions.   Namespace Available to GROUP BY and ORDER BY \nIn the SQL-92 standard, an ORDER BY clause can only use output column names or numbers, while a GROUP BY clause can only use expressions based on input column names. PostgreSQL extends each of these clauses to allow the other choice as well (but it uses the standard's interpretation if there is ambiguity). PostgreSQL also allows both clauses to specify arbitrary expressions. Note that names appearing in an expression will always be taken as input-column names, not as output-column names. ",
+     "url": "https://www.postgresql.org/docs/18/sql-select.html#SQL-FOR-UPDATE-SHARE",
+     "page": "sql-select",
+     "rank": 0.8
+    },
+    "pg18:functions-subquery#functions-subquery-in:1": {
+     "chunk_id": "pg18:functions-subquery#functions-subquery-in:1",
+     "kind": "doc",
+     "version": 18,
+     "title": "9.24.2. IN",
+     "body": "expression IN (subquery)\nThe right-hand side is a parenthesized subquery, which must return exactly one column. The left-hand expression is evaluated and compared to each row of the subquery result. The result of IN is \u201ctrue\u201d if any equal subquery row is found. The result is \u201cfalse\u201d if no equal row is found (including the case where the subquery returns no rows). \nNote that if the left-hand expression yields null, or if there are no equal right-hand values and at least one right-hand row yields null, the result of the IN construct will be null, not false. This is in accordance with SQL's normal rules for Boolean combinations of null values. \nAs with EXISTS, it's unwise to assume that the subquery will be evaluated completely. \nrow_constructor IN (subquery)\nThe left-hand side of this form of IN is a row constructor, as described in Section 4.2.13. The right-hand side is a parenthesized subquery, which must return exactly as many columns as there are expressions in the left-hand row. The left-hand expressions are evaluated and compared row-wise to each row of the subquery result. The result of IN is \u201ctrue\u201d if any equal subquery row is found. The result is \u201cfalse\u201d if no equal row is found (including the case where the subquery returns no rows). \nAs usual, null values in the rows are combined per the normal rules of SQL Boolean expressions. Two rows are considered equal if all their corresponding members are non-null and equal; the rows are unequal if any corresponding members are non-null and unequal; otherwise the result of that row comparison is unknown (null). If all the per-row results are either unequal or null, with at least one null, then the result of IN is null.",
+     "url": "https://www.postgresql.org/docs/18/functions-subquery.html#FUNCTIONS-SUBQUERY-IN",
+     "page": "functions-subquery",
+     "rank": 0.7
+    },
+    "catalog:customers:columns": {
+     "chunk_id": "catalog:customers:columns",
+     "kind": "catalog",
+     "version": 18,
+     "title": "Columns of customers",
+     "body": "Table customers (~200000 rows) columns: id bigint NOT NULL, email text NOT NULL, name text NOT NULL, region text NOT NULL, referred_by bigint, created_at timestamp with time zone NOT NULL. Unique keys: [['id']].",
+     "url": null,
+     "page": null,
+     "rank": 1
+    },
+    "pg18:using-explain#using-explain-basics:1": {
+     "chunk_id": "pg18:using-explain#using-explain-basics:1",
+     "kind": "doc",
+     "version": 18,
+     "title": "14.1.1. EXPLAIN Basics",
+     "body": "The structure of a query plan is a tree of plan nodes. Nodes at the bottom level of the tree are scan nodes: they return raw rows from a table. There are different types of scan nodes for different table access methods: sequential scans, index scans, and bitmap index scans. There are also non-table row sources, such as VALUES clauses and set-returning functions in FROM, which have their own scan node types. If the query requires joining, aggregation, sorting, or other operations on the raw rows, then there will be additional nodes above the scan nodes to perform these operations. Again, there is usually more than one possible way to do these operations, so different node types can appear here too. The output of EXPLAIN has one line for each node in the plan tree, showing the basic node type plus the cost estimates that the planner made for the execution of that plan node. Additional lines might appear, indented from the node's summary line, to show additional properties of the node. The very first line (the summary line for the topmost node) has the estimated total execution cost for the plan; it is this number that the planner seeks to minimize. \nHere is a trivial example, just to show what the output looks like: \nEXPLAIN SELECT * FROM tenk1;\n                         QUERY PLAN\n-------------------------------------------------------------\n Seq Scan on tenk1  (cost=0.00..445.00 rows=10000 width=244)\nSince this query has no WHERE clause, it must scan all the rows of the table, so the planner has chosen to use a simple sequential scan plan. The numbers that are quoted in parentheses are (left to right):   \nEstimated start-up cost. This is the time expended before the output phase can begin, e.g., time to do the sorting in a sort node.  ",
+     "url": "https://www.postgresql.org/docs/18/using-explain.html#USING-EXPLAIN-BASICS",
+     "page": "using-explain",
+     "rank": 1.2
+    },
+    "pg18:using-explain#using-explain-basics:10": {
+     "chunk_id": "pg18:using-explain#using-explain-basics:10",
+     "kind": "doc",
+     "version": 18,
+     "title": "14.1.1. EXPLAIN Basics",
+     "body": "   ->  Index Scan using onek_unique2 on onek t2  (cost=0.28..166.28 rows=1000 width=244)\nMerge join requires its input data to be sorted on the join keys. In this example each input is sorted by using an index scan to visit the rows in the correct order; but a sequential scan and sort could also be used. (Sequential-scan-and-sort frequently beats an index scan for sorting many rows, because of the nonsequential disk access required by the index scan.) \nOne way to look at variant plans is to force the planner to disregard whatever strategy it thought was the cheapest, using the enable/disable flags described in Section 19.7.1. (This is a crude tool, but useful. See also Section 14.3.) For example, if we're unconvinced that merge join is the best join type for the previous example, we could try \nSET enable_mergejoin = off;\nEXPLAIN SELECT *\nFROM tenk1 t1, onek t2\nWHERE t1.unique1 < 100 AND t1.unique2 = t2.unique2;\n                                        QUERY PLAN\n-------------------------------------------------------------------\u200b-----------------------\n Hash Join  (cost=226.23..344.08 rows=10 width=488)\n   Hash Cond: (t2.unique2 = t1.unique2)\n   ->  Seq Scan on onek t2  (cost=0.00..114.00 rows=1000 width=244)\n   ->  Hash  (cost=224.98..224.98 rows=100 width=244)\n         ->  Bitmap Heap Scan on tenk1 t1  (cost=5.06..224.98 rows=100 width=244)\n               Recheck Cond: (unique1 < 100)\n               ->  Bitmap Index Scan on tenk1_unique1  (cost=0.00..5.04 rows=100 width=0)\n                     Index Cond: (unique1 < 100)\nwhich shows that the planner thinks that hash join would be nearly 50% more expensive than merge join for this case. Of course, the next question is whether it's right about that. We can investigate that using EXPLAIN ANALYZE, as discussed below. ",
+     "url": "https://www.postgresql.org/docs/18/using-explain.html#USING-EXPLAIN-BASICS",
+     "page": "using-explain",
+     "rank": 1.1
+    },
+    "pg18:sql-select#sql-for-update-share:3": {
+     "chunk_id": "pg18:sql-select#sql-for-update-share:3",
+     "kind": "doc",
+     "version": 18,
+     "title": "Caution",
+     "body": " Woody Allen\nThis example shows how to use a function in the FROM clause, both with and without a column definition list: \nCREATE FUNCTION distributors(int) RETURNS SETOF distributors AS $$\n    SELECT * FROM distributors WHERE did = $1;\n$$ LANGUAGE SQL;\nSELECT * FROM distributors(111);\n did |    name\n-----+-------------\n 111 | Walt Disney\nCREATE FUNCTION distributors_2(int) RETURNS SETOF record AS $$\n    SELECT * FROM distributors WHERE did = $1;\n$$ LANGUAGE SQL;\nSELECT * FROM distributors_2(111) AS (f1 int, f2 text);\n f1  |     f2\n-----+-------------\n 111 | Walt Disney\nHere is an example of a function with an ordinality column added: \nSELECT * FROM unnest(ARRAY['a','b','c','d','e','f']) WITH ORDINALITY;\n unnest | ordinality\n--------+----------\n a      |        1\n b      |        2\n c      |        3\n d      |        4\n e      |        5\n f      |        6\n(6 rows)\nThis example shows how to use a simple WITH clause: \nWITH t AS (\n    SELECT random() as x FROM generate_series(1, 3)\n  )\nSELECT * FROM t\nUNION ALL\nSELECT * FROM t;\n         x\n--------------------\n  0.534150459803641\n  0.520092216785997\n 0.0735620250925422\n  0.534150459803641\n  0.520092216785997\n 0.0735620250925422\nNotice that the WITH query was evaluated only once, so that we got two sets of the same three random values. \nThis example uses WITH RECURSIVE to find all subordinates (direct or indirect) of the employee Mary, and their level of indirectness, from a table that shows only direct subordinates: \nWITH RECURSIVE employee_recursive(distance, employee_name, manager_name) AS (\n    SELECT 1, employee_name, manager_name\n    FROM employee\n    WHERE manager_name = 'Mary'\n  UNION ALL\n    SELECT er.distance + 1, e.employee_name, e.manager_name\n    FROM employee_recursive er, employee e\n    WHERE er.employee_name = e.manager_name\n  )\nSELECT distance, employee_name FROM employee_recursive;\nNotice the typical form of recursive queries: an initial condition, followed by UNION, followed by the recursive part of the query. Be sure that the recursive part of the query will eventually return no tuples, or else the query will loop indefinitely. (See Section 7.8 for more examples.) ",
+     "url": "https://www.postgresql.org/docs/18/sql-select.html#SQL-FOR-UPDATE-SHARE",
+     "page": "sql-select",
+     "rank": 1.1
+    },
+    "pg18:indexes-index-only-scans#indexes-index-only-scans:1": {
+     "chunk_id": "pg18:indexes-index-only-scans#indexes-index-only-scans:1",
+     "kind": "doc",
+     "version": 18,
+     "title": "11.9. Index-Only Scans and Covering Indexes",
+     "body": "All indexes in PostgreSQL are secondary indexes, meaning that each index is stored separately from the table's main data area (which is called the table's heap in PostgreSQL terminology). This means that in an ordinary index scan, each row retrieval requires fetching data from both the index and the heap. Furthermore, while the index entries that match a given indexable WHERE condition are usually close together in the index, the table rows they reference might be anywhere in the heap. The heap-access portion of an index scan thus involves a lot of random access into the heap, which can be slow, particularly on traditional rotating media. (As described in Section 11.5, bitmap scans try to alleviate this cost by doing the heap accesses in sorted order, but that only goes so far.) \nTo solve this performance problem, PostgreSQL supports index-only scans, which can answer queries from an index alone without any heap access. The basic idea is to return values directly out of each index entry instead of consulting the associated heap entry. There are two fundamental restrictions on when this method can be used:   \nThe index type must support index-only scans. B-tree indexes always do. GiST and SP-GiST indexes support index-only scans for some operator classes but not others. Other index types have no support. The underlying requirement is that the index must physically store, or else be able to reconstruct, the original data value for each index entry. As a counterexample, GIN indexes cannot support index-only scans because each index entry typically holds only part of the original data value.  \nThe query must reference only columns stored in the index. For example, given an index on columns x and y of a table that also has a column z, these queries could use index-only scans: \nSELECT x, y FROM tab WHERE x = 'key';\nSELECT x FROM tab WHERE x = 'key' AND y < 42;",
+     "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html#INDEXES-INDEX-ONLY-SCANS",
+     "page": "indexes-index-only-scans",
+     "rank": 1.0
+    },
+    "catalog:customers.id:stats": {
+     "chunk_id": "catalog:customers.id:stats",
+     "kind": "catalog",
+     "version": 18,
+     "title": "pg_stats for customers.id",
+     "body": "pg_stats customers.id: null_frac 0.0, n_distinct -1.0, correlation 1.0, most-common-values count 0, top MCV frequency None.",
+     "url": null,
+     "page": null,
+     "rank": 1
+    },
+    "pg18:sql-select#sql-for-update-share:4": {
+     "chunk_id": "pg18:sql-select#sql-for-update-share:4",
+     "kind": "doc",
+     "version": 18,
+     "title": "Caution",
+     "body": "This example uses LATERAL to apply a set-returning function get_product_names() for each row of the manufacturers table: \nSELECT m.name AS mname, pname\nFROM manufacturers m, LATERAL get_product_names(m.id) pname;\nManufacturers not currently having any products would not appear in the result, since it is an inner join. If we wished to include the names of such manufacturers in the result, we could do: \nSELECT m.name AS mname, pname\nFROM manufacturers m LEFT JOIN LATERAL get_product_names(m.id) pname ON true;\n   Compatibility \nOf course, the SELECT statement is compatible with the SQL standard. But there are some extensions and some missing features.  Omitted FROM Clauses \nPostgreSQL allows one to omit the FROM clause. It has a straightforward use to compute the results of simple expressions: \nSELECT 2+2;\n ?column?\n----------\n        4\nSome other SQL databases cannot do this except by introducing a dummy one-row table from which to do the SELECT.   Empty SELECT Lists \nThe list of output expressions after SELECT can be empty, producing a zero-column result table. This is not valid syntax according to the SQL standard. PostgreSQL allows it to be consistent with allowing zero-column tables. However, an empty list is not allowed when DISTINCT is used.   Omitting the AS Key Word \nIn the SQL standard, the optional key word AS can be omitted before an output column name whenever the new column name is a valid column name (that is, not the same as any reserved keyword). PostgreSQL is slightly more restrictive: AS is required if the new column name matches any keyword at all, reserved or not. Recommended practice is to use AS or double-quote output column names, to prevent any possible conflict against future keyword additions. \nIn FROM items, both the standard and PostgreSQL allow AS to be omitted before an alias that is an unreserved keyword. But this is impractical for output column names, because of syntactic ambiguities.   Omitting Sub-SELECT Aliases in FROM ",
+     "url": "https://www.postgresql.org/docs/18/sql-select.html#SQL-FOR-UPDATE-SHARE",
+     "page": "sql-select",
+     "rank": 1.0
+    },
+    "pg18:using-explain#using-explain-basics:7": {
+     "chunk_id": "pg18:using-explain#using-explain-basics:7",
+     "kind": "doc",
+     "version": 18,
+     "title": "14.1.1. EXPLAIN Basics",
+     "body": "   ->  Bitmap Heap Scan on tenk1 t1  (cost=4.36..39.38 rows=10 width=244)\n         Recheck Cond: (unique1 < 10)\n         ->  Bitmap Index Scan on tenk1_unique1  (cost=0.00..4.36 rows=10 width=0)\n               Index Cond: (unique1 < 10)\n   ->  Index Scan using tenk2_unique2 on tenk2 t2  (cost=0.29..7.90 rows=1 width=244)\n         Index Cond: (unique2 = t1.unique2)\nIn this plan, we have a nested-loop join node with two table scans as inputs, or children. The indentation of the node summary lines reflects the plan tree structure. The join's first, or \u201couter\u201d, child is a bitmap scan similar to those we saw before. Its cost and row count are the same as we'd get from SELECT ... WHERE unique1 < 10 because we are applying the WHERE clause unique1 < 10 at that node. The t1.unique2 = t2.unique2 clause is not relevant yet, so it doesn't affect the row count of the outer scan. The nested-loop join node will run its second, or \u201cinner\u201d child once for each row obtained from the outer child. Column values from the current outer row can be plugged into the inner scan; here, the t1.unique2 value from the outer row is available, so we get a plan and costs similar to what we saw above for a simple SELECT ... WHERE t2.unique2 = constant case. (The estimated cost is actually a bit lower than what was seen above, as a result of caching that's expected to occur during the repeated index scans on t2.) The costs of the loop node are then set on the basis of the cost of the outer scan, plus one repetition of the inner scan for each outer row (10 * 7.90, here), plus a little CPU time for join processing. ",
+     "url": "https://www.postgresql.org/docs/18/using-explain.html#USING-EXPLAIN-BASICS",
+     "page": "using-explain",
+     "rank": 1.0
+    },
+    "catalog:customers.region:stats": {
+     "chunk_id": "catalog:customers.region:stats",
+     "kind": "catalog",
+     "version": 18,
+     "title": "pg_stats for customers.region",
+     "body": "pg_stats customers.region: null_frac 0.0, n_distinct 5.0, correlation 0.197, most-common-values count 5, top MCV frequency 0.203.",
+     "url": null,
+     "page": null,
+     "rank": 1
+    }
+   },
+   "graded": {
+    "pg18:using-explain#using-explain-basics:1": 1,
+    "catalog:customers.name:stats": 1,
+    "pg18:sql-select#sql-for-update-share:5": 1,
+    "pg18:functions-subquery#functions-subquery-in:1": 1,
+    "catalog:customers:columns": 1,
+    "pg18:using-explain#using-explain-basics:10": 1,
+    "pg18:sql-select#sql-for-update-share:3": 1,
+    "pg18:indexes-index-only-scans#indexes-index-only-scans:1": 1,
+    "catalog:customers.id:stats": 1,
+    "pg18:sql-select#sql-for-update-share:4": 0,
+    "pg18:using-explain#using-explain-basics:7": 1,
+    "catalog:customers.region:stats": 1
+   },
+   "log": [
+    {
+     "round": 1,
+     "queries": [
+      "postgresql index on text equality",
+      "sequential scan vs index scan"
+     ],
+     "facts": [
+      "catalog:customers.name:stats"
+     ],
+     "new": [
+      "catalog:customers.name:stats",
+      "pg18:sql-select#sql-for-update-share:5",
+      "pg18:functions-subquery#functions-subquery-in:1",
+      "catalog:customers:columns",
+      "pg18:using-explain#using-explain-basics:1",
+      "pg18:using-explain#using-explain-basics:10"
+     ]
+    },
+    {
+     "round": 2,
+     "queries": [
+      "The query is performing a Sequential Scan on the large 'customers' table because there is no index on the 'name' column "
+     ],
+     "facts": [],
+     "new": [
+      "pg18:sql-select#sql-for-update-share:3",
+      "pg18:indexes-index-only-scans#indexes-index-only-scans:1",
+      "catalog:customers.id:stats"
+     ]
+    },
+    {
+     "round": 3,
+     "queries": [
+      "The query is performing a Sequential Scan on the large 'customers' table because there is no index on the 'name' column "
+     ],
+     "facts": [],
+     "new": [
+      "pg18:sql-select#sql-for-update-share:4",
+      "pg18:using-explain#using-explain-basics:7",
+      "catalog:customers.region:stats"
+     ]
+    }
+   ],
+   "pending_queries": [
+    "The query is performing a Sequential Scan on the large 'customers' table because there is no index on the 'name' column "
+   ],
+   "diagnosis": "The query is performing a Sequential Scan on the large 'customers' table because there is no index on the 'name' column to support the equality predicate. The filtering happens after reading all rows, leading to high I/O and CPU usage for a single row lookup.",
+   "last_new": [
+    "pg18:sql-select#sql-for-update-share:4",
+    "pg18:using-explain#using-explain-basics:7",
+    "catalog:customers.region:stats"
+   ],
+   "sufficient": false,
+   "missing": ""
+  },
+  "approval_id": 309,
+  "best": {
+   "n": 1,
+   "candidate": {
+    "diagnosis_of_previous_failure": "",
+    "hypothesis": "The query filters on `name` and then sorts by `id`. Since `name` is used in the WHERE clause, an index on `name` could help with filtering. Since `id` is used in ORDER BY, an index on `id` (which already exists as the primary key) or a composite index could help. A composite index on `(name, id)` would allow PostgreSQL to filter by `name` and then retrieve the results already sorted by `id`, potentially avoiding the expensive Sort operation seen in the execution plan. The existing primary key on `id` helps with the sort, but the Seq Scan on `name` is the bottleneck.",
+    "indexes": [
+     "CREATE INDEX qp_customers_name_id ON customers (name, id)"
+    ],
+    "rewrite": null,
+    "expected": {
+     "uses_index": null,
+     "plan_node": "Index Scan",
+     "min_speedup": 10.0
+    },
+    "citations": [
+     {
+      "id": "catalog:customers.name:stats",
+      "claim": "pg_stats for customers.name"
+     },
+     {
+      "id": "catalog:customers.id:stats",
+      "claim": "pg_stats for customers.id"
+     }
+    ],
+    "citations_verified": [
+     {
+      "id": "catalog:customers.name:stats",
+      "claim": "pg_stats for customers.name",
+      "title": "pg_stats for customers.name",
+      "url": null,
+      "kind": "catalog",
+      "support_terms": [
+       "customers",
+       "name",
+       "pg_stats"
+      ]
+     },
+     {
+      "id": "catalog:customers.id:stats",
+      "claim": "pg_stats for customers.id",
+      "title": "pg_stats for customers.id",
+      "url": null,
+      "kind": "catalog",
+      "support_terms": [
+       "customers",
+       "pg_stats"
+      ]
+     }
+    ],
+    "citations_dropped": [],
+    "blocked": false
+   },
+   "checks": {
+    "guardrails": {
+     "ok": true,
+     "detail": "all statements validated"
+    },
+    "executes": {
+     "ok": true,
+     "detail": "candidate ran without errors"
+    },
+    "results_match": {
+     "ok": true,
+     "detail": "1 rows identical in the same order"
+    },
+    "speedup": {
+     "ok": true,
+     "detail": "median 7.43 ms -> 0.03 ms = 232.22x (threshold 2.5x)"
+    },
+    "plan_uses_change": {
+     "ok": true,
+     "detail": "plan uses qp_customers_name_id"
+    }
+   },
+   "failed_checks": [],
+   "passed": true,
+   "speedup": 232.22,
+   "threshold": 2.5,
+   "error": null,
+   "baseline_ms": 7.431,
+   "candidate_ms": 0.032,
+   "candidate_samples_ms": [
+    0.024,
+    0.037,
+    0.032,
+    0.028,
+    0.034
+   ],
+   "baseline_samples_ms": [
+    7.686,
+    7.431,
+    7.445,
+    7.353,
+    7.417
+   ],
+   "candidate_plan": [
+    "Index Scan using qp_customers_name_id on customers (est rows=1, actual rows=1.0) Index Cond: (name = 'Customer 4242'::text)",
+    "Planning 0.01 ms, execution 0.01 ms"
+   ],
+   "baseline_plan": [
+    "Sort (est rows=1, actual rows=1.0) Sort Key: id",
+    "  Seq Scan on customers (est rows=1, actual rows=1.0) Filter: (name = 'Customer 4242'::text) rows removed by filter=199999",
+    "Planning 0.06 ms, execution 7.63 ms"
+   ],
+   "rows": 1,
+   "expectation_check": {
+    "plan_node_seen": true,
+    "speedup_vs_expected": "232.22x observed vs 10.0x expected"
+   },
+   "elapsed_s": 2.55
+  },
+  "decision": {
+   "status": "rejected",
+   "reason": "rejected; target unchanged",
+   "applied": null,
+   "new_version": null,
+   "reviewer": "session test"
+  },
+  "target_after": null,
+  "memory_hits": [],
+  "error": null,
+  "inspection": {
+   "plan_lines": [
+    "Sort (est rows=1, actual rows=1.0, time=66.3 ms) Sort Key: id",
+    "  Seq Scan on customers (est rows=1, actual rows=1.0, time=66.3 ms) Filter: (name = 'Customer 4242'::text) rows removed by filter=199999",
+    "Planning 0.45 ms, execution 66.28 ms"
+   ],
+   "target_timing": {
+    "median_ms": 7.07,
+    "samples_ms": [
+     7.11,
+     7.07,
+     7.01
+    ]
+   },
+   "stats": [
+    {
+     "table": "customers",
+     "column": "id",
+     "null_frac": 0.0,
+     "n_distinct": -1.0,
+     "correlation": 1.0,
+     "avg_width": 8,
+     "mcv_count": 0,
+     "top_mcv_freq": null,
+     "mcv_for_query_literals": {},
+     "histogram": "present (values withheld)"
+    },
+    {
+     "table": "customers",
+     "column": "name",
+     "null_frac": 0.0,
+     "n_distinct": -1.0,
+     "correlation": -0.393,
+     "avg_width": 15,
+     "mcv_count": 0,
+     "top_mcv_freq": null,
+     "mcv_for_query_literals": {},
+     "histogram": "present (values withheld)"
+    },
+    {
+     "table": "customers",
+     "column": "region",
+     "null_frac": 0.0,
+     "n_distinct": 5.0,
+     "correlation": 0.197,
+     "avg_width": 6,
+     "mcv_count": 5,
+     "top_mcv_freq": 0.203,
+     "mcv_for_query_literals": {},
+     "histogram": "none"
+    }
+   ],
+   "tables": [
+    "customers"
+   ],
+   "server_version_num": 180007,
+   "timezone": "America/Los_Angeles",
+   "schema": {
+    "customers": {
+     "rows": 200000,
+     "columns": {
+      "id": "bigint NOT NULL",
+      "email": "text NOT NULL",
+      "name": "text NOT NULL",
+      "region": "text NOT NULL",
+      "referred_by": "bigint",
+      "created_at": "timestamp with time zone NOT NULL"
+     },
+     "indexes": {
+      "customers_pkey": "CREATE UNIQUE INDEX customers_pkey ON public.customers USING btree (id)"
+     },
+     "unique_keys": [
+      [
+       "id"
+      ]
+     ],
+     "fingerprint": "7d9844fdcc46cd0e89b56d2c2ee643288ce7a7877fc659d2b9486f3be1aa6cb0"
+    }
+   }
+  },
+  "waiting_for_approval": false
+ },
+ "usage": {
+  "calls": 5,
+  "prompt_tokens": 8944,
+  "completion_tokens": 661,
+  "llm_ms": 43153,
+  "cloud_calls": 0,
+  "local_calls": 5,
+  "failed_calls": 0,
+  "cloud_tokens": 0,
+  "local_tokens": 9605,
+  "local_ms": 43153
+ }
+}

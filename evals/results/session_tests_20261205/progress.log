@@ -1,0 +1,55 @@
+14:25:20 exported QP-1205-211526-c721 applied
+14:25:20 exported QP-1205-213205-37cd no_passing_candidate
+14:25:20 exported QP-1205-215610-45ca already_fast
+14:25:20 reset_demo: clean start (removes the user's approved eval-e10 index)
+14:25:22    Demo state reset.
+14:25:23 validator delete 400 query rejected by the validator: only SELECT is allowed (got DeleteStmt)
+14:25:23 validator update-in-cte 400 query rejected by the validator: forbidden: UPDATE (data-modifying statement or CTE)
+14:25:23 validator two-statements 400 query rejected by the validator: exactly one statement is allowed (got 2)
+14:25:24 validator select-into 400 query rejected by the validator: forbidden: SELECT INTO (creates a table); unknown or non-application table: t
+14:25:24 validator for-update 400 query rejected by the validator: forbidden: FOR UPDATE/SHARE (takes row locks)
+14:25:25 validator now 400 query rejected by the validator: function not on allowlist: now()
+14:25:25 validator pg-sleep 400 query rejected by the validator: function not on allowlist: pg_sleep()
+14:25:26 validator system-catalog 400 query rejected by the validator: schema not allowed: pg_catalog.pg_user
+14:25:26 validator qp-schema 400 query rejected by the validator: schema not allowed: qp.approvals
+14:25:27 validator limit-no-unique-order 400 query rejected by the validator: LIMIT/OFFSET requires the ORDER BY to include a unique key (add a unique tie-
+14:25:27 validator window-function 400 query rejected by the validator: function not on allowlist: row_number(); window functions are not supported: 
+14:25:27 saved test-product-by-sku 200 1
+14:25:28 saved test-orders-by-customer 200 1
+14:25:28 saved test-weekly-status-totals 200 1
+14:25:29 saved test-customers-by-name 200 1
+14:25:29 saved test-orders-by-coupon 200 1
+14:25:30 app run already fast (unique index on sku) QP-1205-222530-3c70 
+14:25:33   -> already_fast best None target 0.02 ms; after None ; calls cloud/local 0 / 0 ; wall 3.1 s
+14:25:33 app run new query, approved QP-1205-222533-712b 
+14:27:03   decision approve 200 applied applied in one transaction with token consumption
+14:27:03   -> applied best 2718.74 target 83.83 ms; after {'before_ms': 83.83, 'after_ms': 0.02, 'samples_ms': [0.03, 0.02, 0.02], 'speedup': 4191.5, 'query_version': 1} ; calls cloud/local 1 / 4 ; wall 85.4 s
+14:27:03 app run same query again after the approval QP-1205-222703-e940 
+14:27:06   -> already_fast best None target 0.02 ms; after None ; calls cloud/local 0 / 0 ; wall 3.1 s
+14:27:06 app run aggregate over one week, rejected QP-1205-222706-4ee7 
+14:28:19   decision reject 200 rejected rejected; target unchanged
+14:28:19   -> rejected best 42.16 target 318.37 ms; after None ; calls cloud/local 1 / 4 ; wall 73.2 s
+14:28:20 app run personal data (name): automatic local only QP-1205-222820-258b 
+14:29:12   decision reject 200 rejected rejected; target unchanged
+14:29:12   -> rejected best 232.22 target 7.07 ms; after None ; calls cloud/local 0 / 5 ; wall 51.9 s
+14:29:12 app run 'Keep on this machine' ticked QP-1205-222912-4567 local_only
+14:30:58   decision reject 200 rejected rejected; target unchanged
+14:30:58   -> rejected best 114.89 target 149.12 ms; after None ; calls cloud/local 0 / 3 ; wall 106.6 s
+14:30:58 reset_demo: before the harness: removes the index approved in phase 2
+14:31:00    Demo state reset.
+14:31:00 harness local E01,E09,E13 x1
+14:34:54    local E01 rejected speedup 1364.76 attempts 1 cloud/local 0 / 5 wall 61.3
+14:34:54    local E09 rejected speedup 1594.35 attempts 1 cloud/local 0 / 5 wall 63.4
+14:34:54    local E13 rejected speedup 118.29 attempts 1 cloud/local 0 / 3 wall 107.9
+14:34:54 harness hybrid E01,E09,E13 x1
+14:38:22    hybrid E01 rejected speedup 816.15 attempts 1 cloud/local 1 / 3 wall 86.9
+14:38:22    hybrid E09 rejected speedup 3242.26 attempts 1 cloud/local 1 / 4 wall 65.6
+14:38:22    hybrid E13 rejected speedup 168.64 attempts 1 cloud/local 0 / 5 wall 54.0
+14:38:22 harness cloud E01,E09,E13 x1
+14:41:34    cloud E01 rejected speedup 1449.65 attempts 1 cloud/local 3 / 0 wall 76.9
+14:41:34    cloud E09 rejected speedup 2216.63 attempts 1 cloud/local 3 / 0 wall 66.7
+14:41:34    cloud E13 rejected speedup 85.36 attempts 1 cloud/local 3 / 0 wall 46.5
+14:41:34 reset_demo: final
+14:41:35    Demo state reset.
+14:41:35 removed test saved queries: DELETE 5
+14:41:35 ALL DONE

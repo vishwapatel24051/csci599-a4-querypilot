@@ -1,0 +1,166 @@
+{
+ "run": {
+  "run_id": "QP-1205-222703-e940",
+  "query_key": "test-orders-by-customer",
+  "query_version": 1,
+  "sql_text": "SELECT id, status, total FROM orders WHERE customer_id = 12345 ORDER BY id",
+  "status": "already_fast",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "config": {
+   "namespace": "app",
+   "threshold": 2.5,
+   "llm_routing": "hybrid",
+   "local_model": "gemma4:e4b",
+   "max_attempts": 2,
+   "llm_calls_per_run": 16,
+   "local_only_requested": false,
+   "max_retrieval_rounds": 3
+  },
+  "summary": {
+   "error": null,
+   "usage": {
+    "calls": 0,
+    "llm_ms": 0,
+    "local_ms": 0,
+    "cloud_calls": 0,
+    "local_calls": 0,
+    "cloud_tokens": 0,
+    "failed_calls": 0,
+    "local_tokens": 0,
+    "prompt_tokens": 0,
+    "completion_tokens": 0
+   },
+   "status": "already_fast",
+   "attempts": 0,
+   "decision": null,
+   "best_speedup": null,
+   "retrieval_rounds": 0
+  },
+  "approval_id": null,
+  "created_at": "2026-12-05 22:27:03.537554+00:00",
+  "finished_at": "2026-12-05 22:27:03.627642+00:00"
+ },
+ "state": {
+  "status": "already_fast",
+  "attempts": [],
+  "retrieval": {
+   "rounds": 0,
+   "items": {},
+   "graded": {},
+   "log": [],
+   "pending_queries": []
+  },
+  "approval_id": null,
+  "best": null,
+  "decision": null,
+  "target_after": null,
+  "memory_hits": null,
+  "error": null,
+  "inspection": {
+   "plan_lines": [
+    "Index Only Scan using qp_orders_customer_id_id_incl on orders (est rows=27, actual rows=26.0, time=0.1 ms) Index Cond: (customer_id = 12345)",
+    "Planning 0.09 ms, execution 0.10 ms"
+   ],
+   "target_timing": {
+    "median_ms": 0.02,
+    "samples_ms": [
+     0.03,
+     0.02,
+     0.02
+    ]
+   },
+   "stats": [
+    {
+     "table": "orders",
+     "column": "customer_id",
+     "null_frac": 0.0208,
+     "n_distinct": 108688.0,
+     "correlation": -0.003,
+     "avg_width": 8,
+     "mcv_count": 53,
+     "top_mcv_freq": 0.0024,
+     "mcv_for_query_literals": {},
+     "histogram": "present (values withheld)"
+    },
+    {
+     "table": "orders",
+     "column": "id",
+     "null_frac": 0.0,
+     "n_distinct": -1.0,
+     "correlation": 1.0,
+     "avg_width": 8,
+     "mcv_count": 0,
+     "top_mcv_freq": null,
+     "mcv_for_query_literals": {},
+     "histogram": "present (values withheld)"
+    },
+    {
+     "table": "orders",
+     "column": "status",
+     "null_frac": 0.0,
+     "n_distinct": 5.0,
+     "correlation": 0.522,
+     "avg_width": 9,
+     "mcv_count": 5,
+     "top_mcv_freq": 0.6983,
+     "mcv_for_query_literals": {},
+     "histogram": "none"
+    },
+    {
+     "table": "orders",
+     "column": "total",
+     "null_frac": 0.0,
+     "n_distinct": 48692.0,
+     "correlation": -0.0,
+     "avg_width": 6,
+     "mcv_count": 2,
+     "top_mcv_freq": 0.0002,
+     "mcv_for_query_literals": {},
+     "histogram": "present (values withheld)"
+    }
+   ],
+   "tables": [
+    "orders"
+   ],
+   "server_version_num": 180007,
+   "timezone": "America/Los_Angeles",
+   "schema": {
+    "orders": {
+     "rows": 3000365,
+     "columns": {
+      "id": "bigint NOT NULL",
+      "customer_id": "bigint",
+      "status": "text NOT NULL",
+      "total": "numeric(12,2) NOT NULL",
+      "created_at": "timestamp with time zone NOT NULL",
+      "ship_region": "text NOT NULL",
+      "coupon_code": "text"
+     },
+     "indexes": {
+      "orders_pkey": "CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id)",
+      "qp_orders_customer_id_id_incl": "CREATE INDEX qp_orders_customer_id_id_incl ON public.orders USING btree (customer_id, id) INCLUDE (status, total)"
+     },
+     "unique_keys": [
+      [
+       "id"
+      ]
+     ],
+     "fingerprint": "d63eb2efd5cdf331574f3657deee69e36905369091d0892011e2e3a02572c1d3"
+    }
+   }
+  },
+  "waiting_for_approval": false
+ },
+ "usage": {
+  "calls": 0,
+  "prompt_tokens": 0,
+  "completion_tokens": 0,
+  "llm_ms": 0,
+  "cloud_calls": 0,
+  "local_calls": 0,
+  "failed_calls": 0,
+  "cloud_tokens": 0,
+  "local_tokens": 0,
+  "local_ms": 0
+ }
+}

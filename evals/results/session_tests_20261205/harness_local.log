@@ -1,0 +1,118 @@
+[repeat 1/1 cold] E01 ...
+    rejected success=True attempts=1 speedup=1364.76 tokens=11449 wall=61.3s cloud/local calls=0/5 
+[repeat 1/1 cold] E09 ...
+    rejected success=True attempts=1 speedup=1594.35 tokens=12520 wall=63.4s cloud/local calls=0/5 
+[repeat 1/1 cold] E13 ...
+    rejected success=True attempts=1 speedup=118.29 tokens=9242 wall=107.9s cloud/local calls=0/3 
+{
+ "cold": {
+  "tasks": 3,
+  "success": 3,
+  "success_rate": 1.0,
+  "first_try_success_rate": 1.0,
+  "recovered_after_failure": "0/0",
+  "median_speedup": 1364.76,
+  "mean_attempts": 1,
+  "refetch_rate": 0.667,
+  "validator_blocks": 0,
+  "citations_kept": 3,
+  "citations_dropped": 0,
+  "mean_tokens_per_task": 11070,
+  "mean_llm_calls_per_task": 4.33,
+  "wall_p50_s": 63.4,
+  "wall_p95_s": 107.9,
+  "errors": 0,
+  "mean_cloud_tokens_per_task": 0,
+  "mean_local_tokens_per_task": 11070,
+  "local_call_share": 1.0,
+  "fallbacks": 0,
+  "local_only_runs": 3,
+  "traps": []
+ }
+}
+{
+ "cold.success_rate": {
+  "mean": 1.0,
+  "sd": 0.0,
+  "min": 1.0,
+  "max": 1.0,
+  "n": 1
+ },
+ "cold.first_try_success_rate": {
+  "mean": 1.0,
+  "sd": 0.0,
+  "min": 1.0,
+  "max": 1.0,
+  "n": 1
+ },
+ "cold.median_speedup": {
+  "mean": 1364.76,
+  "sd": 0.0,
+  "min": 1364.76,
+  "max": 1364.76,
+  "n": 1
+ },
+ "cold.mean_attempts": {
+  "mean": 1,
+  "sd": 0.0,
+  "min": 1,
+  "max": 1,
+  "n": 1
+ },
+ "cold.refetch_rate": {
+  "mean": 0.667,
+  "sd": 0.0,
+  "min": 0.667,
+  "max": 0.667,
+  "n": 1
+ },
+ "cold.mean_tokens_per_task": {
+  "mean": 11070,
+  "sd": 0.0,
+  "min": 11070,
+  "max": 11070,
+  "n": 1
+ },
+ "cold.mean_llm_calls_per_task": {
+  "mean": 4.33,
+  "sd": 0.0,
+  "min": 4.33,
+  "max": 4.33,
+  "n": 1
+ },
+ "cold.wall_p50_s": {
+  "mean": 63.4,
+  "sd": 0.0,
+  "min": 63.4,
+  "max": 63.4,
+  "n": 1
+ },
+ "cold.wall_p95_s": {
+  "mean": 107.9,
+  "sd": 0.0,
+  "min": 107.9,
+  "max": 107.9,
+  "n": 1
+ },
+ "cold.mean_cloud_tokens_per_task": {
+  "mean": 0,
+  "sd": 0.0,
+  "min": 0,
+  "max": 0,
+  "n": 1
+ },
+ "cold.mean_local_tokens_per_task": {
+  "mean": 11070,
+  "sd": 0.0,
+  "min": 11070,
+  "max": 11070,
+  "n": 1
+ },
+ "cold.local_call_share": {
+  "mean": 1.0,
+  "sd": 0.0,
+  "min": 1.0,
+  "max": 1.0,
+  "n": 1
+ }
+}

@@ -1,0 +1,169 @@
+{
+ "run": {
+  "run_id": "QP-1205-222530-3c70",
+  "query_key": "test-product-by-sku",
+  "query_version": 1,
+  "sql_text": "SELECT id, name, price FROM products WHERE sku = 'SKU-000001' ORDER BY id",
+  "status": "already_fast",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "config": {
+   "namespace": "app",
+   "threshold": 2.5,
+   "llm_routing": "hybrid",
+   "local_model": "gemma4:e4b",
+   "max_attempts": 2,
+   "llm_calls_per_run": 16,
+   "local_only_requested": false,
+   "max_retrieval_rounds": 3
+  },
+  "summary": {
+   "error": null,
+   "usage": {
+    "calls": 0,
+    "llm_ms": 0,
+    "local_ms": 0,
+    "cloud_calls": 0,
+    "local_calls": 0,
+    "cloud_tokens": 0,
+    "failed_calls": 0,
+    "local_tokens": 0,
+    "prompt_tokens": 0,
+    "completion_tokens": 0
+   },
+   "status": "already_fast",
+   "attempts": 0,
+   "decision": null,
+   "best_speedup": null,
+   "retrieval_rounds": 0
+  },
+  "approval_id": null,
+  "created_at": "2026-12-05 22:25:30.178730+00:00",
+  "finished_at": "2026-12-05 22:25:30.335547+00:00"
+ },
+ "state": {
+  "status": "already_fast",
+  "attempts": [],
+  "retrieval": {
+   "rounds": 0,
+   "items": {},
+   "graded": {},
+   "log": [],
+   "pending_queries": []
+  },
+  "approval_id": null,
+  "best": null,
+  "decision": null,
+  "target_after": null,
+  "memory_hits": null,
+  "error": null,
+  "inspection": {
+   "plan_lines": [
+    "Sort (est rows=1, actual rows=1.0, time=2.1 ms) Sort Key: id",
+    "  Index Scan using products_sku_key on products (est rows=1, actual rows=1.0, time=2.1 ms) Index Cond: (sku = 'SKU-000001'::text)",
+    "Planning 0.10 ms, execution 2.13 ms"
+   ],
+   "target_timing": {
+    "median_ms": 0.02,
+    "samples_ms": [
+     0.02,
+     0.02,
+     0.02
+    ]
+   },
+   "stats": [
+    {
+     "table": "products",
+     "column": "id",
+     "null_frac": 0.0,
+     "n_distinct": -1.0,
+     "correlation": 1.0,
+     "avg_width": 8,
+     "mcv_count": 0,
+     "top_mcv_freq": null,
+     "mcv_for_query_literals": {},
+     "histogram": "present (values withheld)"
+    },
+    {
+     "table": "products",
+     "column": "name",
+     "null_frac": 0.0,
+     "n_distinct": -1.0,
+     "correlation": 0.819,
+     "avg_width": 12,
+     "mcv_count": 0,
+     "top_mcv_freq": null,
+     "mcv_for_query_literals": {},
+     "histogram": "present (values withheld)"
+    },
+    {
+     "table": "products",
+     "column": "price",
+     "null_frac": 0.0,
+     "n_distinct": -0.8487,
+     "correlation": -0.008,
+     "avg_width": 6,
+     "mcv_count": 100,
+     "top_mcv_freq": 0.0005,
+     "mcv_for_query_literals": {},
+     "histogram": "present (values withheld)"
+    },
+    {
+     "table": "products",
+     "column": "sku",
+     "null_frac": 0.0,
+     "n_distinct": -1.0,
+     "correlation": 1.0,
+     "avg_width": 11,
+     "mcv_count": 0,
+     "top_mcv_freq": null,
+     "mcv_for_query_literals": {},
+     "histogram": "present (values withheld)"
+    }
+   ],
+   "tables": [
+    "products"
+   ],
+   "server_version_num": 180007,
+   "timezone": "America/Los_Angeles",
+   "schema": {
+    "products": {
+     "rows": 10000,
+     "columns": {
+      "id": "bigint NOT NULL",
+      "sku": "text NOT NULL",
+      "name": "text NOT NULL",
+      "category": "text NOT NULL",
+      "price": "numeric(10,2) NOT NULL",
+      "discontinued": "boolean NOT NULL"
+     },
+     "indexes": {
+      "products_pkey": "CREATE UNIQUE INDEX products_pkey ON public.products USING btree (id)",
+      "products_sku_key": "CREATE UNIQUE INDEX products_sku_key ON public.products USING btree (sku)"
+     },
+     "unique_keys": [
+      [
+       "id"
+      ],
+      [
+       "sku"
+      ]
+     ],
+     "fingerprint": "52c7988bb42741222ffb0aaf4a5968582aaa3fa5c981d74bd0fe6e60338228d7"
+    }
+   }
+  },
+  "waiting_for_approval": false
+ },
+ "usage": {
+  "calls": 0,
+  "prompt_tokens": 0,
+  "completion_tokens": 0,
+  "llm_ms": 0,
+  "cloud_calls": 0,
+  "local_calls": 0,
+  "failed_calls": 0,
+  "cloud_tokens": 0,
+  "local_tokens": 0,
+  "local_ms": 0
+ }
+}
