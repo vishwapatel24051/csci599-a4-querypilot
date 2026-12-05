@@ -200,3 +200,12 @@ Fixes: JSON mode on by default; max_tokens x2.5 for reasoning models; repair tur
   mistakes are now refused in the save dialog; division by zero still only shows in the run. API prefix is now
   "query rejected:". New tests/test_save_query_integration.py (7); suite 108 passed. Re-tried via the rebuilt app
   container: as expected. README "If your query is wrong" table; dialog text updated.
+
+## 2026-12-05 16:00: VM updated
+- User said "do task 1": VM started, `push.sh` deployed 9378e7d, checked on the VM (read-only): routing cloud,
+  max_attempts 2, skip 2 ms, UI app.js v10 with the new dialog text, a misspelled column refused at save with the
+  PostgreSQL hint. VM stopped again (TERMINATED), up ~25 min.
+- The VM still holds the Nov 29/30 runs (2 awaiting approval, 9 rejected; 11 approvals, 0 qp_ indexes). Not reset:
+  the demo checklist runs `vm.sh reset-demo` before recording. Exported all 11 first to evals/results/gce_vm_runs/;
+  the only real cloud self-correction run (QP-1130-005846-af2b: 1.0x then 480.79x) was not in the repo before.
+  It passed on attempt 2, so the app's new 2-attempt cap still covers the self-correction take.

@@ -1,0 +1,1119 @@
+{
+ "run": {
+  "run_id": "QP-1130-010747-f303",
+  "query_key": "orders-customer-text-param",
+  "query_version": 1,
+  "sql_text": "SELECT id, total\nFROM orders\nWHERE customer_id::text = '4821'\nORDER BY id",
+  "status": "rejected",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "config": {
+   "namespace": "probe-0057-orders-custo-2",
+   "threshold": 2.5,
+   "max_attempts": 3,
+   "llm_calls_per_run": 16,
+   "max_retrieval_rounds": 3
+  },
+  "summary": {
+   "error": null,
+   "usage": {
+    "calls": 3,
+    "llm_ms": 88850,
+    "prompt_tokens": 5929,
+    "completion_tokens": 4583
+   },
+   "status": "rejected",
+   "attempts": 1,
+   "decision": {
+    "reason": "rejected; target unchanged",
+    "status": "rejected",
+    "applied": null,
+    "reviewer": "probe",
+    "new_version": null
+   },
+   "best_speedup": 1734.59,
+   "retrieval_rounds": 1
+  },
+  "approval_id": 9,
+  "created_at": "2026-11-30 01:07:47.257566+00:00",
+  "finished_at": "2026-11-30 01:09:52.631005+00:00"
+ },
+ "state": {
+  "status": "rejected",
+  "attempts": [
+   {
+    "n": 1,
+    "candidate": {
+     "diagnosis_of_previous_failure": "",
+     "hypothesis": "The query filters on `customer_id::text = '4821'` which prevents use of the existing primary key index on `id` or any index on `customer_id` (bigint). Creating an expression index on `customer_id::text` with `id` as a second key column and including `total` will allow an index-only scan that satisfies both the WHERE clause and the ORDER BY, eliminating the sequential scan and explicit sort.",
+     "indexes": [
+      "CREATE INDEX qp_orders_customer_id_text_id_total ON orders ((customer_id::text), id) INCLUDE (total)"
+     ],
+     "rewrite": null,
+     "expected": {
+      "uses_index": "qp_orders_customer_id_text_id_total",
+      "plan_node": "Index Only Scan",
+      "min_speedup": 5.0
+     },
+     "citations": [
+      {
+       "id": "catalog:orders:columns",
+       "claim": "Table orders has columns id (bigint), customer_id (bigint), total (numeric), etc."
+      },
+      {
+       "id": "catalog:orders:indexes",
+       "claim": "Only existing index is orders_pkey on id."
+      },
+      {
+       "id": "catalog:orders.customer_id:stats",
+       "claim": "customer_id has 108,941 distinct values and low correlation (0.002), making an index highly selective."
+      },
+      {
+       "id": "pg18:indexes-expressional#indexes-expressional:1",
+       "claim": "Indexes on expressions (like customer_id::text) enable fast access based on computed values."
+      },
+      {
+       "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:3",
+       "claim": "Covering indexes with INCLUDE columns allow index-only scans when all required columns are in the index."
+      }
+     ],
+     "citations_verified": [
+      {
+       "id": "catalog:orders:columns",
+       "claim": "Table orders has columns id (bigint), customer_id (bigint), total (numeric), etc.",
+       "title": "Columns of orders",
+       "url": null,
+       "kind": "catalog",
+       "support_terms": [
+        "bigint",
+        "customer_id",
+        "numeric",
+        "orders",
+        "total"
+       ]
+      },
+      {
+       "id": "catalog:orders:indexes",
+       "claim": "Only existing index is orders_pkey on id.",
+       "title": "Indexes on orders",
+       "url": null,
+       "kind": "catalog",
+       "support_terms": [
+        "existing",
+        "orders_pkey"
+       ]
+      },
+      {
+       "id": "catalog:orders.customer_id:stats",
+       "claim": "customer_id has 108,941 distinct values and low correlation (0.002), making an index highly selective.",
+       "title": "pg_stats for orders.customer_id",
+       "url": null,
+       "kind": "catalog",
+       "support_terms": [
+        "correlation",
+        "customer_id",
+        "values"
+       ]
+      },
+      {
+       "id": "pg18:indexes-expressional#indexes-expressional:1",
+       "claim": "Indexes on expressions (like customer_id::text) enable fast access based on computed values.",
+       "title": "11.7. Indexes on Expressions",
+       "url": "https://www.postgresql.org/docs/18/indexes-expressional.html#INDEXES-EXPRESSIONAL",
+       "kind": "doc",
+       "support_terms": [
+        "access",
+        "based",
+        "computed",
+        "expressions",
+        "fast",
+        "like",
+        "values"
+       ]
+      },
+      {
+       "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:3",
+       "claim": "Covering indexes with INCLUDE columns allow index-only scans when all required columns are in the index.",
+       "title": "11.9. Index-Only Scans and Covering Indexes",
+       "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html#INDEXES-INDEX-ONLY-SCANS",
+       "kind": "doc",
+       "support_terms": [
+        "covering",
+        "include",
+        "scans"
+       ]
+      }
+     ],
+     "citations_dropped": [],
+     "blocked": false
+    },
+    "checks": {
+     "guardrails": {
+      "ok": true,
+      "detail": "all statements validated"
+     },
+     "executes": {
+      "ok": true,
+      "detail": "candidate ran without errors"
+     },
+     "results_match": {
+      "ok": true,
+      "detail": "379 rows identical in the same order"
+     },
+     "speedup": {
+      "ok": true,
+      "detail": "median 673.02 ms -> 0.39 ms = 1734.59x (threshold 2.5x)"
+     },
+     "plan_uses_change": {
+      "ok": true,
+      "detail": "plan uses qp_orders_customer_id_text_id_total"
+     }
+    },
+    "failed_checks": [],
+    "passed": true,
+    "speedup": 1734.59,
+    "threshold": 2.5,
+    "error": null,
+    "baseline_ms": 673.02,
+    "candidate_ms": 0.388,
+    "candidate_samples_ms": [
+     0.468,
+     0.388,
+     0.424,
+     0.316,
+     0.329
+    ],
+    "baseline_samples_ms": [
+     666.499,
+     660.463,
+     673.02,
+     990.227,
+     899.131
+    ],
+    "candidate_plan": [
+     "Index Scan using qp_orders_customer_id_text_id_total on orders (est rows=700, actual rows=379.0) Index Cond: ((customer_id)::text = '4821'::text)",
+     "Planning 0.12 ms, execution 0.35 ms"
+    ],
+    "baseline_plan": [
+     "Sort (est rows=15002, actual rows=379.0) Sort Key: id",
+     "  Seq Scan on orders (est rows=15002, actual rows=379.0) Filter: ((customer_id)::text = '4821'::text) rows removed by filter=2999986",
+     "Planning 0.07 ms, execution 666.43 ms"
+    ],
+    "rows": 379,
+    "expectation_check": {
+     "index_used": true,
+     "plan_node_seen": false,
+     "speedup_vs_expected": "1734.59x observed vs 5.0x expected"
+    },
+    "elapsed_s": 21.03
+   }
+  ],
+  "retrieval": {
+   "rounds": 1,
+   "items": {
+    "catalog:orders:columns": {
+     "chunk_id": "catalog:orders:columns",
+     "kind": "catalog",
+     "version": 18,
+     "title": "Columns of orders",
+     "body": "Table orders (~3000364 rows) columns: id bigint NOT NULL, customer_id bigint, status text NOT NULL, total numeric(12,2) NOT NULL, created_at timestamp with time zone NOT NULL, ship_region text NOT NULL, coupon_code text. Unique keys: [['id']].",
+     "url": null,
+     "page": null,
+     "rank": null
+    },
+    "catalog:orders:indexes": {
+     "chunk_id": "catalog:orders:indexes",
+     "kind": "catalog",
+     "version": 18,
+     "title": "Indexes on orders",
+     "body": "Existing indexes on orders: CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id).",
+     "url": null,
+     "page": null,
+     "rank": null
+    },
+    "catalog:orders.customer_id:stats": {
+     "chunk_id": "catalog:orders.customer_id:stats",
+     "kind": "catalog",
+     "version": 18,
+     "title": "pg_stats for orders.customer_id",
+     "body": "pg_stats orders.customer_id: null_frac 0.0204, n_distinct 108941.0, correlation 0.002, most-common-values count 59, top MCV frequency 0.002.",
+     "url": null,
+     "page": null,
+     "rank": null
+    },
+    "pg18:sql-select#sql-for-update-share:5": {
+     "chunk_id": "pg18:sql-select#sql-for-update-share:5",
+     "kind": "doc",
+     "version": 18,
+     "title": "Caution",
+     "body": "According to the SQL standard, a sub-SELECT in the FROM list must have an alias. In PostgreSQL, this alias may be omitted.   ONLY and Inheritance \nThe SQL standard requires parentheses around the table name when writing ONLY, for example SELECT * FROM ONLY (tab1), ONLY (tab2) WHERE .... PostgreSQL considers these parentheses to be optional. \nPostgreSQL allows a trailing * to be written to explicitly specify the non-ONLY behavior of including child tables. The standard does not allow this. \n(These points apply equally to all SQL commands supporting the ONLY option.)   TABLESAMPLE Clause Restrictions \nThe TABLESAMPLE clause is currently accepted only on regular tables and materialized views. According to the SQL standard it should be possible to apply it to any FROM item.   Function Calls in FROM \nPostgreSQL allows a function call to be written directly as a member of the FROM list. In the SQL standard it would be necessary to wrap such a function call in a sub-SELECT; that is, the syntax FROM func(...) alias is approximately equivalent to FROM LATERAL (SELECT func(...)) alias. Note that LATERAL is considered to be implicit; this is because the standard requires LATERAL semantics for an UNNEST() item in FROM. PostgreSQL treats UNNEST() the same as other set-returning functions.   Namespace Available to GROUP BY and ORDER BY \nIn the SQL-92 standard, an ORDER BY clause can only use output column names or numbers, while a GROUP BY clause can only use expressions based on input column names. PostgreSQL extends each of these clauses to allow the other choice as well (but it uses the standard's interpretation if there is ambiguity). PostgreSQL also allows both clauses to specify arbitrary expressions. Note that names appearing in an expression will always be taken as input-column names, not as output-column names. ",
+     "url": "https://www.postgresql.org/docs/18/sql-select.html#SQL-FOR-UPDATE-SHARE",
+     "page": "sql-select",
+     "rank": 1.0
+    },
+    "pg18:indexes-expressional#indexes-expressional:1": {
+     "chunk_id": "pg18:indexes-expressional#indexes-expressional:1",
+     "kind": "doc",
+     "version": 18,
+     "title": "11.7. Indexes on Expressions",
+     "body": "An index column need not be just a column of the underlying table, but can be a function or scalar expression computed from one or more columns of the table. This feature is useful to obtain fast access to tables based on the results of computations. \nFor example, a common way to do case-insensitive comparisons is to use the lower function: \nSELECT * FROM test1 WHERE lower(col1) = 'value';\nThis query can use an index if one has been defined on the result of the lower(col1) function: \nCREATE INDEX test1_lower_col1_idx ON test1 (lower(col1));\nIf we were to declare this index UNIQUE, it would prevent creation of rows whose col1 values differ only in case, as well as rows whose col1 values are actually identical. Thus, indexes on expressions can be used to enforce constraints that are not definable as simple unique constraints. \nAs another example, if one often does queries like: \nSELECT * FROM people WHERE (first_name || ' ' || last_name) = 'John Smith';\nthen it might be worth creating an index like this: \nCREATE INDEX people_names ON people ((first_name || ' ' || last_name));\nThe syntax of the CREATE INDEX command normally requires writing parentheses around index expressions, as shown in the second example. The parentheses can be omitted when the expression is just a function call, as in the first example. \nIndex expressions are relatively expensive to maintain, because the derived expression(s) must be computed for each row insertion and non-HOT update. However, the index expressions are not recomputed during an indexed search, since they are already stored in the index. In both examples above, the system sees the query as just WHERE indexedcolumn = 'constant' and so the speed of the search is equivalent to any other simple index query. Thus, indexes on expressions are useful when retrieval speed is more important than insertion and update speed.     Submit correction ",
+     "url": "https://www.postgresql.org/docs/18/indexes-expressional.html#INDEXES-EXPRESSIONAL",
+     "page": "indexes-expressional",
+     "rank": 0.9
+    },
+    "catalog:server": {
+     "chunk_id": "catalog:server",
+     "kind": "catalog",
+     "version": 18,
+     "title": "Server settings",
+     "body": "PostgreSQL server_version_num 180007; database time zone America/Los_Angeles (fixed at the database level for every session); database collation en_US.utf8 (LC_COLLATE).",
+     "url": null,
+     "page": null,
+     "rank": 1
+    },
+    "pg18:indexes-index-only-scans#indexes-index-only-scans:4": {
+     "chunk_id": "pg18:indexes-index-only-scans#indexes-index-only-scans:4",
+     "kind": "doc",
+     "version": 18,
+     "title": "11.9. Index-Only Scans and Covering Indexes",
+     "body": "It's wise to be conservative about adding non-key payload columns to an index, especially wide columns. If an index tuple exceeds the maximum size allowed for the index type, data insertion will fail. In any case, non-key columns duplicate data from the index's table and bloat the size of the index, thus potentially slowing searches. And remember that there is little point in including payload columns in an index unless the table changes slowly enough that an index-only scan is likely to not need to access the heap. If the heap tuple must be visited anyway, it costs nothing more to get the column's value from there. Other restrictions are that expressions are not currently supported as included columns, and that only B-tree, GiST and SP-GiST indexes currently support included columns. \nBefore PostgreSQL had the INCLUDE feature, people sometimes made covering indexes by writing the payload columns as ordinary index columns, that is writing \nCREATE INDEX tab_x_y ON tab(x, y);\neven though they had no intention of ever using y as part of a WHERE clause. This works fine as long as the extra columns are trailing columns; making them be leading columns is unwise for the reasons explained in Section 11.3. However, this method doesn't support the case where you want the index to enforce uniqueness on the key column(s). \nSuffix truncation always removes non-key columns from upper B-Tree levels. As payload columns, they are never used to guide index scans. The truncation process also removes one or more trailing key column(s) when the remaining prefix of key column(s) happens to be sufficient to describe tuples on the lowest B-Tree level. In practice, covering indexes without an INCLUDE clause often avoid storing columns that are effectively payload in the upper levels. However, explicitly defining payload columns as non-key columns reliably keeps the tuples in upper levels small. ",
+     "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html#INDEXES-INDEX-ONLY-SCANS",
+     "page": "indexes-index-only-scans",
+     "rank": 0.0024
+    },
+    "pg18:indexes-index-only-scans#indexes-index-only-scans:3": {
+     "chunk_id": "pg18:indexes-index-only-scans#indexes-index-only-scans:3",
+     "kind": "doc",
+     "version": 18,
+     "title": "11.9. Index-Only Scans and Covering Indexes",
+     "body": "In short, while an index-only scan is possible given the two fundamental requirements, it will be a win only if a significant fraction of the table's heap pages have their all-visible map bits set. But tables in which a large fraction of the rows are unchanging are common enough to make this type of scan very useful in practice. \n To make effective use of the index-only scan feature, you might choose to create a covering index, which is an index specifically designed to include the columns needed by a particular type of query that you run frequently. Since queries typically need to retrieve more columns than just the ones they search on, PostgreSQL allows you to create an index in which some columns are just \u201cpayload\u201d and are not part of the search key. This is done by adding an INCLUDE clause listing the extra columns. For example, if you commonly run queries like \nSELECT y FROM tab WHERE x = 'key';\nthe traditional approach to speeding up such queries would be to create an index on x only. However, an index defined as \nCREATE INDEX tab_x_y ON tab(x) INCLUDE (y);\ncould handle these queries as index-only scans, because y can be obtained from the index without visiting the heap. \nBecause column y is not part of the index's search key, it does not have to be of a data type that the index can handle; it's merely stored in the index and is not interpreted by the index machinery. Also, if the index is a unique index, that is \nCREATE UNIQUE INDEX tab_x_y ON tab(x) INCLUDE (y);\nthe uniqueness condition applies to just column x, not to the combination of x and y. (An INCLUDE clause can also be written in UNIQUE and PRIMARY KEY constraints, providing alternative syntax for setting up an index like this.) ",
+     "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html#INDEXES-INDEX-ONLY-SCANS",
+     "page": "indexes-index-only-scans",
+     "rank": 0.0016
+    },
+    "pg18:indexes-index-only-scans#indexes-index-only-scans:2": {
+     "chunk_id": "pg18:indexes-index-only-scans#indexes-index-only-scans:2",
+     "kind": "doc",
+     "version": 18,
+     "title": "11.9. Index-Only Scans and Covering Indexes",
+     "body": "but these queries could not: \nSELECT x, z FROM tab WHERE x = 'key';\nSELECT x FROM tab WHERE x = 'key' AND z < 42;\n(Expression indexes and partial indexes complicate this rule, as discussed below.)    \nIf these two fundamental requirements are met, then all the data values required by the query are available from the index, so an index-only scan is physically possible. But there is an additional requirement for any table scan in PostgreSQL: it must verify that each retrieved row be \u201cvisible\u201d to the query's MVCC snapshot, as discussed in Chapter 13. Visibility information is not stored in index entries, only in heap entries; so at first glance it would seem that every row retrieval would require a heap access anyway. And this is indeed the case, if the table row has been modified recently. However, for seldom-changing data there is a way around this problem. PostgreSQL tracks, for each page in a table's heap, whether all rows stored in that page are old enough to be visible to all current and future transactions. This information is stored in a bit in the table's visibility map. An index-only scan, after finding a candidate index entry, checks the visibility map bit for the corresponding heap page. If it's set, the row is known visible and so the data can be returned with no further work. If it's not set, the heap entry must be visited to find out whether it's visible, so no performance advantage is gained over a standard index scan. Even in the successful case, this approach trades visibility map accesses for heap accesses; but since the visibility map is four orders of magnitude smaller than the heap it describes, far less physical I/O is needed to access it. In most situations the visibility map remains cached in memory all the time. ",
+     "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html#INDEXES-INDEX-ONLY-SCANS",
+     "page": "indexes-index-only-scans",
+     "rank": 0.0041
+    }
+   },
+   "graded": {
+    "catalog:orders:columns": 1,
+    "catalog:orders:indexes": 1,
+    "catalog:orders.customer_id:stats": 1,
+    "pg18:sql-select#sql-for-update-share:5": 0,
+    "pg18:indexes-expressional#indexes-expressional:1": 2,
+    "catalog:server": 1,
+    "pg18:indexes-index-only-scans#indexes-index-only-scans:4": 2,
+    "pg18:indexes-index-only-scans#indexes-index-only-scans:3": 2,
+    "pg18:indexes-index-only-scans#indexes-index-only-scans:2": 2
+   },
+   "log": [
+    {
+     "round": 1,
+     "queries": [
+      "PostgreSQL expression index cast to text",
+      "PostgreSQL covering index INCLUDE clause",
+      "PostgreSQL index-only scan visibility map"
+     ],
+     "facts": [
+      "catalog:orders.customer_id:stats",
+      "catalog:orders:columns",
+      "catalog:orders:indexes"
+     ],
+     "new": [
+      "catalog:orders:columns",
+      "catalog:orders:indexes",
+      "catalog:orders.customer_id:stats",
+      "pg18:sql-select#sql-for-update-share:5",
+      "pg18:indexes-expressional#indexes-expressional:1",
+      "catalog:server",
+      "pg18:indexes-index-only-scans#indexes-index-only-scans:4",
+      "pg18:indexes-index-only-scans#indexes-index-only-scans:3",
+      "pg18:indexes-index-only-scans#indexes-index-only-scans:2"
+     ]
+    }
+   ],
+   "pending_queries": [],
+   "diagnosis": "The query performs a sequential scan on 3M rows because the condition `customer_id::text = '4821'` prevents use of a regular B-tree index on the bigint `customer_id` column. No expression index exists for the cast, and the `ORDER BY id` forces a sort after filtering. An expression index on `(customer_id::text, id)` including `total` would allow an index-only scan that satisfies both the filter and the order, eliminating the seq scan and sort.",
+   "last_new": [
+    "catalog:orders:columns",
+    "catalog:orders:indexes",
+    "catalog:orders.customer_id:stats",
+    "pg18:sql-select#sql-for-update-share:5",
+    "pg18:indexes-expressional#indexes-expressional:1",
+    "catalog:server",
+    "pg18:indexes-index-only-scans#indexes-index-only-scans:4",
+    "pg18:indexes-index-only-scans#indexes-index-only-scans:3",
+    "pg18:indexes-index-only-scans#indexes-index-only-scans:2"
+   ],
+   "sufficient": true,
+   "missing": ""
+  },
+  "approval_id": 9,
+  "best": {
+   "n": 1,
+   "candidate": {
+    "diagnosis_of_previous_failure": "",
+    "hypothesis": "The query filters on `customer_id::text = '4821'` which prevents use of the existing primary key index on `id` or any index on `customer_id` (bigint). Creating an expression index on `customer_id::text` with `id` as a second key column and including `total` will allow an index-only scan that satisfies both the WHERE clause and the ORDER BY, eliminating the sequential scan and explicit sort.",
+    "indexes": [
+     "CREATE INDEX qp_orders_customer_id_text_id_total ON orders ((customer_id::text), id) INCLUDE (total)"
+    ],
+    "rewrite": null,
+    "expected": {
+     "uses_index": "qp_orders_customer_id_text_id_total",
+     "plan_node": "Index Only Scan",
+     "min_speedup": 5.0
+    },
+    "citations": [
+     {
+      "id": "catalog:orders:columns",
+      "claim": "Table orders has columns id (bigint), customer_id (bigint), total (numeric), etc."
+     },
+     {
+      "id": "catalog:orders:indexes",
+      "claim": "Only existing index is orders_pkey on id."
+     },
+     {
+      "id": "catalog:orders.customer_id:stats",
+      "claim": "customer_id has 108,941 distinct values and low correlation (0.002), making an index highly selective."
+     },
+     {
+      "id": "pg18:indexes-expressional#indexes-expressional:1",
+      "claim": "Indexes on expressions (like customer_id::text) enable fast access based on computed values."
+     },
+     {
+      "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:3",
+      "claim": "Covering indexes with INCLUDE columns allow index-only scans when all required columns are in the index."
+     }
+    ],
+    "citations_verified": [
+     {
+      "id": "catalog:orders:columns",
+      "claim": "Table orders has columns id (bigint), customer_id (bigint), total (numeric), etc.",
+      "title": "Columns of orders",
+      "url": null,
+      "kind": "catalog",
+      "support_terms": [
+       "bigint",
+       "customer_id",
+       "numeric",
+       "orders",
+       "total"
+      ]
+     },
+     {
+      "id": "catalog:orders:indexes",
+      "claim": "Only existing index is orders_pkey on id.",
+      "title": "Indexes on orders",
+      "url": null,
+      "kind": "catalog",
+      "support_terms": [
+       "existing",
+       "orders_pkey"
+      ]
+     },
+     {
+      "id": "catalog:orders.customer_id:stats",
+      "claim": "customer_id has 108,941 distinct values and low correlation (0.002), making an index highly selective.",
+      "title": "pg_stats for orders.customer_id",
+      "url": null,
+      "kind": "catalog",
+      "support_terms": [
+       "correlation",
+       "customer_id",
+       "values"
+      ]
+     },
+     {
+      "id": "pg18:indexes-expressional#indexes-expressional:1",
+      "claim": "Indexes on expressions (like customer_id::text) enable fast access based on computed values.",
+      "title": "11.7. Indexes on Expressions",
+      "url": "https://www.postgresql.org/docs/18/indexes-expressional.html#INDEXES-EXPRESSIONAL",
+      "kind": "doc",
+      "support_terms": [
+       "access",
+       "based",
+       "computed",
+       "expressions",
+       "fast",
+       "like",
+       "values"
+      ]
+     },
+     {
+      "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:3",
+      "claim": "Covering indexes with INCLUDE columns allow index-only scans when all required columns are in the index.",
+      "title": "11.9. Index-Only Scans and Covering Indexes",
+      "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html#INDEXES-INDEX-ONLY-SCANS",
+      "kind": "doc",
+      "support_terms": [
+       "covering",
+       "include",
+       "scans"
+      ]
+     }
+    ],
+    "citations_dropped": [],
+    "blocked": false
+   },
+   "checks": {
+    "guardrails": {
+     "ok": true,
+     "detail": "all statements validated"
+    },
+    "executes": {
+     "ok": true,
+     "detail": "candidate ran without errors"
+    },
+    "results_match": {
+     "ok": true,
+     "detail": "379 rows identical in the same order"
+    },
+    "speedup": {
+     "ok": true,
+     "detail": "median 673.02 ms -> 0.39 ms = 1734.59x (threshold 2.5x)"
+    },
+    "plan_uses_change": {
+     "ok": true,
+     "detail": "plan uses qp_orders_customer_id_text_id_total"
+    }
+   },
+   "failed_checks": [],
+   "passed": true,
+   "speedup": 1734.59,
+   "threshold": 2.5,
+   "error": null,
+   "baseline_ms": 673.02,
+   "candidate_ms": 0.388,
+   "candidate_samples_ms": [
+    0.468,
+    0.388,
+    0.424,
+    0.316,
+    0.329
+   ],
+   "baseline_samples_ms": [
+    666.499,
+    660.463,
+    673.02,
+    990.227,
+    899.131
+   ],
+   "candidate_plan": [
+    "Index Scan using qp_orders_customer_id_text_id_total on orders (est rows=700, actual rows=379.0) Index Cond: ((customer_id)::text = '4821'::text)",
+    "Planning 0.12 ms, execution 0.35 ms"
+   ],
+   "baseline_plan": [
+    "Sort (est rows=15002, actual rows=379.0) Sort Key: id",
+    "  Seq Scan on orders (est rows=15002, actual rows=379.0) Filter: ((customer_id)::text = '4821'::text) rows removed by filter=2999986",
+    "Planning 0.07 ms, execution 666.43 ms"
+   ],
+   "rows": 379,
+   "expectation_check": {
+    "index_used": true,
+    "plan_node_seen": false,
+    "speedup_vs_expected": "1734.59x observed vs 5.0x expected"
+   },
+   "elapsed_s": 21.03
+  },
+  "decision": {
+   "status": "rejected",
+   "reason": "rejected; target unchanged",
+   "applied": null,
+   "new_version": null,
+   "reviewer": "probe"
+  },
+  "target_after": null,
+  "memory_hits": [],
+  "error": null,
+  "inspection": {
+   "plan_lines": [
+    "Sort (est rows=15002, actual rows=379.0, time=774.5 ms) Sort Key: id",
+    "  Seq Scan on orders (est rows=15002, actual rows=379.0, time=774.3 ms) Filter: ((customer_id)::text = '4821'::text) rows removed by filter=2999986",
+    "Planning 0.16 ms, execution 774.54 ms"
+   ],
+   "target_timing": {
+    "median_ms": 738.82,
+    "samples_ms": [
+     738.82,
+     748.2,
+     718.13
+    ]
+   },
+   "stats": [
+    {
+     "table": "orders",
+     "column": "customer_id",
+     "null_frac": 0.0204,
+     "n_distinct": 108941.0,
+     "correlation": 0.002,
+     "avg_width": 8,
+     "mcv_count": 59,
+     "top_mcv_freq": 0.002,
+     "mcv_for_query_literals": {},
+     "histogram": "present (values withheld)"
+    },
+    {
+     "table": "orders",
+     "column": "id",
+     "null_frac": 0.0,
+     "n_distinct": -1.0,
+     "correlation": 1.0,
+     "avg_width": 8,
+     "mcv_count": 0,
+     "top_mcv_freq": null,
+     "mcv_for_query_literals": {},
+     "histogram": "present (values withheld)"
+    },
+    {
+     "table": "orders",
+     "column": "total",
+     "null_frac": 0.0,
+     "n_distinct": 49414.0,
+     "correlation": -0.001,
+     "avg_width": 6,
+     "mcv_count": 1,
+     "top_mcv_freq": 0.0002,
+     "mcv_for_query_literals": {},
+     "histogram": "present (values withheld)"
+    }
+   ],
+   "tables": [
+    "orders"
+   ],
+   "server_version_num": 180007,
+   "timezone": "America/Los_Angeles",
+   "schema": {
+    "orders": {
+     "rows": 3000364,
+     "columns": {
+      "id": "bigint NOT NULL",
+      "customer_id": "bigint",
+      "status": "text NOT NULL",
+      "total": "numeric(12,2) NOT NULL",
+      "created_at": "timestamp with time zone NOT NULL",
+      "ship_region": "text NOT NULL",
+      "coupon_code": "text"
+     },
+     "indexes": {
+      "orders_pkey": "CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id)"
+     },
+     "unique_keys": [
+      [
+       "id"
+      ]
+     ],
+     "fingerprint": "174296d3f5468264348e5222dc97ed10c1328bb6bd916509e136c37efde66565"
+    }
+   }
+  },
+  "waiting_for_approval": false
+ },
+ "usage": {
+  "calls": 3,
+  "prompt_tokens": 5929,
+  "completion_tokens": 4583,
+  "llm_ms": 88850,
+  "cloud_calls": 3,
+  "local_calls": 0,
+  "failed_calls": 0,
+  "cloud_tokens": 10512,
+  "local_tokens": 0,
+  "local_ms": 0
+ },
+ "events": [
+  {
+   "id": 140,
+   "ts": "2026-11-30T01:07:47.275675+00:00",
+   "seq": 1,
+   "kind": "step",
+   "node": "start",
+   "title": "Run started: orders-customer-text-param v1",
+   "detail": {
+    "sql": "SELECT id, total\nFROM orders\nWHERE customer_id::text = '4821'\nORDER BY id",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "title": "Orders for one customer, id passed as text"
+   }
+  },
+  {
+   "id": 141,
+   "ts": "2026-11-30T01:07:47.329669+00:00",
+   "seq": 2,
+   "kind": "step",
+   "node": "validate_input",
+   "title": "Validated: one read-only SELECT",
+   "detail": {
+    "parser": "pglast 8 (PostgreSQL 18 grammar)",
+    "tables": [
+     "orders"
+    ]
+   }
+  },
+  {
+   "id": 142,
+   "ts": "2026-11-30T01:07:51.281323+00:00",
+   "seq": 3,
+   "kind": "step",
+   "node": "inspect",
+   "title": "Baseline on target: 738.82 ms (EXPLAIN ANALYZE, read-only role)",
+   "detail": {
+    "plan": [
+     "Sort (est rows=15002, actual rows=379.0, time=774.5 ms) Sort Key: id",
+     "  Seq Scan on orders (est rows=15002, actual rows=379.0, time=774.3 ms) Filter: ((customer_id)::text = '4821'::text) rows removed by filter=2999986",
+     "Planning 0.16 ms, execution 774.54 ms"
+    ],
+    "stats": [
+     {
+      "table": "orders",
+      "column": "customer_id",
+      "avg_width": 8,
+      "histogram": "present (values withheld)",
+      "mcv_count": 59,
+      "null_frac": 0.0204,
+      "n_distinct": 108941.0,
+      "correlation": 0.002,
+      "top_mcv_freq": 0.002,
+      "mcv_for_query_literals": {}
+     },
+     {
+      "table": "orders",
+      "column": "id",
+      "avg_width": 8,
+      "histogram": "present (values withheld)",
+      "mcv_count": 0,
+      "null_frac": 0.0,
+      "n_distinct": -1.0,
+      "correlation": 1.0,
+      "top_mcv_freq": null,
+      "mcv_for_query_literals": {}
+     },
+     {
+      "table": "orders",
+      "column": "total",
+      "avg_width": 6,
+      "histogram": "present (values withheld)",
+      "mcv_count": 1,
+      "null_frac": 0.0,
+      "n_distinct": 49414.0,
+      "correlation": -0.001,
+      "top_mcv_freq": 0.0002,
+      "mcv_for_query_literals": {}
+     }
+    ],
+    "tables": [
+     "orders"
+    ],
+    "timing": {
+     "median_ms": 738.82,
+     "samples_ms": [
+      738.82,
+      748.2,
+      718.13
+     ]
+    },
+    "timezone": "America/Los_Angeles",
+    "server_version_num": 180007
+   }
+  },
+  {
+   "id": 143,
+   "ts": "2026-11-30T01:07:51.321674+00:00",
+   "seq": 4,
+   "kind": "memory",
+   "node": "recall",
+   "title": "No past outcomes for these tables",
+   "detail": {
+    "hits": []
+   }
+  },
+  {
+   "id": 144,
+   "ts": "2026-11-30T01:08:28.521666+00:00",
+   "seq": 5,
+   "kind": "retrieval",
+   "node": "retrieve",
+   "title": "Retrieval round 1/3: 9 new item(s)",
+   "detail": {
+    "items": [
+     {
+      "id": "catalog:orders:columns",
+      "url": null,
+      "title": "Columns of orders"
+     },
+     {
+      "id": "catalog:orders:indexes",
+      "url": null,
+      "title": "Indexes on orders"
+     },
+     {
+      "id": "catalog:orders.customer_id:stats",
+      "url": null,
+      "title": "pg_stats for orders.customer_id"
+     },
+     {
+      "id": "pg18:sql-select#sql-for-update-share:5",
+      "url": "https://www.postgresql.org/docs/18/sql-select.html#SQL-FOR-UPDATE-SHARE",
+      "title": "Caution"
+     },
+     {
+      "id": "pg18:indexes-expressional#indexes-expressional:1",
+      "url": "https://www.postgresql.org/docs/18/indexes-expressional.html#INDEXES-EXPRESSIONAL",
+      "title": "11.7. Indexes on Expressions"
+     },
+     {
+      "id": "catalog:server",
+      "url": null,
+      "title": "Server settings"
+     },
+     {
+      "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:4",
+      "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html#INDEXES-INDEX-ONLY-SCANS",
+      "title": "11.9. Index-Only Scans and Covering Indexes"
+     },
+     {
+      "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:3",
+      "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html#INDEXES-INDEX-ONLY-SCANS",
+      "title": "11.9. Index-Only Scans and Covering Indexes"
+     },
+     {
+      "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:2",
+      "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html#INDEXES-INDEX-ONLY-SCANS",
+      "title": "11.9. Index-Only Scans and Covering Indexes"
+     }
+    ],
+    "queries": [
+     "PostgreSQL expression index cast to text",
+     "PostgreSQL covering index INCLUDE clause",
+     "PostgreSQL index-only scan visibility map"
+    ],
+    "diagnosis": "The query performs a sequential scan on 3M rows because the condition `customer_id::text = '4821'` prevents use of a regular B-tree index on the bigint `customer_id` column. No expression index exists for the cast, and the `ORDER BY id` forces a sort after filtering. An expression index on `(customer_id::text, id)` including `total` would allow an index-only scan that satisfies both the filter and the order, eliminating the seq scan and sort.",
+    "catalog_facts": [
+     "catalog:orders.customer_id:stats",
+     "catalog:orders:columns",
+     "catalog:orders:indexes"
+    ]
+   }
+  },
+  {
+   "id": 145,
+   "ts": "2026-11-30T01:08:59.0242+00:00",
+   "seq": 6,
+   "kind": "retrieval",
+   "node": "grade",
+   "title": "Evidence sufficient: documentation directly supports the fix",
+   "detail": {
+    "grades": [
+     {
+      "id": "catalog:orders:columns",
+      "why": "Shows table columns and types, background info",
+      "relevance": 1
+     },
+     {
+      "id": "catalog:orders:indexes",
+      "why": "Shows existing indexes, only PK on id",
+      "relevance": 1
+     },
+     {
+      "id": "catalog:orders.customer_id:stats",
+      "why": "Statistics for customer_id, background",
+      "relevance": 1
+     },
+     {
+      "id": "pg18:sql-select#sql-for-update-share:5",
+      "why": "Irrelevant to expression indexes or index-only scans",
+      "relevance": 0
+     },
+     {
+      "id": "pg18:indexes-expressional#indexes-expressional:1",
+      "why": "Directly documents expression indexes, supports creating index on customer_id::text",
+      "relevance": 2
+     },
+     {
+      "id": "catalog:server",
+      "why": "Server version and settings, background",
+      "relevance": 1
+     },
+     {
+      "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:4",
+      "why": "Documents covering indexes and including payload columns for index-only scans",
+      "relevance": 2
+     },
+     {
+      "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:3",
+      "why": "Explains covering indexes for index-only scans",
+      "relevance": 2
+     },
+     {
+      "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:2",
+      "why": "Details fundamental requirements for index-only scans",
+      "relevance": 2
+     }
+    ],
+    "missing": "",
+    "doc_support": [
+     "pg18:indexes-expressional#indexes-expressional:1",
+     "pg18:indexes-index-only-scans#indexes-index-only-scans:4",
+     "pg18:indexes-index-only-scans#indexes-index-only-scans:3",
+     "pg18:indexes-index-only-scans#indexes-index-only-scans:2"
+    ],
+    "next_queries": [],
+    "useful_items": 8,
+    "model_said_sufficient": true
+   }
+  },
+  {
+   "id": 146,
+   "ts": "2026-11-30T01:09:20.492497+00:00",
+   "seq": 7,
+   "kind": "step",
+   "node": "plan",
+   "title": "Attempt 1: The query filters on `customer_id::text = '4821'` which prevents use of the existing primary key index on `id` or any index on `customer_id` (bigint). Creating ",
+   "detail": {
+    "attempt": 1,
+    "indexes": [
+     "CREATE INDEX qp_orders_customer_id_text_id_total ON orders ((customer_id::text), id) INCLUDE (total)"
+    ],
+    "rewrite": null,
+    "expected": {
+     "plan_node": "Index Only Scan",
+     "uses_index": "qp_orders_customer_id_text_id_total",
+     "min_speedup": 5.0
+    },
+    "citations": [
+     {
+      "id": "catalog:orders:columns",
+      "claim": "Table orders has columns id (bigint), customer_id (bigint), total (numeric), etc."
+     },
+     {
+      "id": "catalog:orders:indexes",
+      "claim": "Only existing index is orders_pkey on id."
+     },
+     {
+      "id": "catalog:orders.customer_id:stats",
+      "claim": "customer_id has 108,941 distinct values and low correlation (0.002), making an index highly selective."
+     },
+     {
+      "id": "pg18:indexes-expressional#indexes-expressional:1",
+      "claim": "Indexes on expressions (like customer_id::text) enable fast access based on computed values."
+     },
+     {
+      "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:3",
+      "claim": "Covering indexes with INCLUDE columns allow index-only scans when all required columns are in the index."
+     }
+    ],
+    "diagnosis_of_previous_failure": ""
+   }
+  },
+  {
+   "id": 147,
+   "ts": "2026-11-30T01:09:20.543919+00:00",
+   "seq": 8,
+   "kind": "step",
+   "node": "check",
+   "title": "Candidate passed validation; citations verified",
+   "detail": {
+    "citations_kept": [
+     {
+      "id": "catalog:orders:columns",
+      "url": null,
+      "kind": "catalog",
+      "claim": "Table orders has columns id (bigint), customer_id (bigint), total (numeric), etc.",
+      "title": "Columns of orders",
+      "support_terms": [
+       "bigint",
+       "customer_id",
+       "numeric",
+       "orders",
+       "total"
+      ]
+     },
+     {
+      "id": "catalog:orders:indexes",
+      "url": null,
+      "kind": "catalog",
+      "claim": "Only existing index is orders_pkey on id.",
+      "title": "Indexes on orders",
+      "support_terms": [
+       "existing",
+       "orders_pkey"
+      ]
+     },
+     {
+      "id": "catalog:orders.customer_id:stats",
+      "url": null,
+      "kind": "catalog",
+      "claim": "customer_id has 108,941 distinct values and low correlation (0.002), making an index highly selective.",
+      "title": "pg_stats for orders.customer_id",
+      "support_terms": [
+       "correlation",
+       "customer_id",
+       "values"
+      ]
+     },
+     {
+      "id": "pg18:indexes-expressional#indexes-expressional:1",
+      "url": "https://www.postgresql.org/docs/18/indexes-expressional.html#INDEXES-EXPRESSIONAL",
+      "kind": "doc",
+      "claim": "Indexes on expressions (like customer_id::text) enable fast access based on computed values.",
+      "title": "11.7. Indexes on Expressions",
+      "support_terms": [
+       "access",
+       "based",
+       "computed",
+       "expressions",
+       "fast",
+       "like",
+       "values"
+      ]
+     },
+     {
+      "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:3",
+      "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html#INDEXES-INDEX-ONLY-SCANS",
+      "kind": "doc",
+      "claim": "Covering indexes with INCLUDE columns allow index-only scans when all required columns are in the index.",
+      "title": "11.9. Index-Only Scans and Covering Indexes",
+      "support_terms": [
+       "covering",
+       "include",
+       "scans"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": 148,
+   "ts": "2026-11-30T01:09:31.351+00:00",
+   "seq": 9,
+   "kind": "step",
+   "node": "test",
+   "title": "Sandbox baseline: 673.02 ms (fresh clone, 1 warm-up discarded, median of 5)",
+   "detail": {
+    "plan": [
+     "Sort (est rows=15002, actual rows=379.0) Sort Key: id",
+     "  Seq Scan on orders (est rows=15002, actual rows=379.0) Filter: ((customer_id)::text = '4821'::text) rows removed by filter=2999986",
+     "Planning 0.07 ms, execution 666.43 ms"
+    ],
+    "samples_ms": [
+     666.499,
+     660.463,
+     673.02,
+     990.227,
+     899.131
+    ]
+   }
+  },
+  {
+   "id": 149,
+   "ts": "2026-11-30T01:09:52.398707+00:00",
+   "seq": 10,
+   "kind": "pass",
+   "node": "test",
+   "title": "Attempt 1 PASSED in sandbox: 1734.59x, results identical",
+   "detail": {
+    "checks": {
+     "speedup": {
+      "ok": true,
+      "detail": "median 673.02 ms -> 0.39 ms = 1734.59x (threshold 2.5x)"
+     },
+     "executes": {
+      "ok": true,
+      "detail": "candidate ran without errors"
+     },
+     "guardrails": {
+      "ok": true,
+      "detail": "all statements validated"
+     },
+     "results_match": {
+      "ok": true,
+      "detail": "379 rows identical in the same order"
+     },
+     "plan_uses_change": {
+      "ok": true,
+      "detail": "plan uses qp_orders_customer_id_text_id_total"
+     }
+    },
+    "speedup": 1734.59,
+    "baseline_ms": 673.02,
+    "candidate_ms": 0.388,
+    "candidate_plan": [
+     "Index Scan using qp_orders_customer_id_text_id_total on orders (est rows=700, actual rows=379.0) Index Cond: ((customer_id)::text = '4821'::text)",
+     "Planning 0.12 ms, execution 0.35 ms"
+    ],
+    "expectation_check": {
+     "index_used": true,
+     "plan_node_seen": false,
+     "speedup_vs_expected": "1734.59x observed vs 5.0x expected"
+    },
+    "expectation_mismatch": [
+     "plan_node_seen"
+    ]
+   }
+  },
+  {
+   "id": 150,
+   "ts": "2026-11-30T01:09:52.487389+00:00",
+   "seq": 11,
+   "kind": "approval",
+   "node": "request_approval",
+   "title": "Waiting for human approval #9: nothing touches the target until then",
+   "detail": {
+    "change": {
+     "indexes": [
+      "CREATE INDEX qp_orders_customer_id_text_id_total ON orders ((customer_id::text), id) INCLUDE (total)"
+     ],
+     "rewrite": null
+    },
+    "speedup": 1734.59,
+    "approval_id": 9
+   }
+  },
+  {
+   "id": 151,
+   "ts": "2026-11-30T01:09:52.573142+00:00",
+   "seq": 12,
+   "kind": "warn",
+   "node": "execute",
+   "title": "Executor: rejected (rejected; target unchanged)",
+   "detail": {
+    "applied": null,
+    "reviewer": "probe",
+    "approval_id": 9,
+    "new_version": null
+   }
+  },
+  {
+   "id": 152,
+   "ts": "2026-11-30T01:09:52.649095+00:00",
+   "seq": 13,
+   "kind": "done",
+   "node": "finish",
+   "title": "Run finished: rejected",
+   "detail": {
+    "error": null,
+    "usage": {
+     "calls": 3,
+     "llm_ms": 88850,
+     "prompt_tokens": 5929,
+     "completion_tokens": 4583
+    },
+    "status": "rejected",
+    "attempts": 1,
+    "decision": {
+     "reason": "rejected; target unchanged",
+     "status": "rejected",
+     "applied": null,
+     "reviewer": "probe",
+     "new_version": null
+    },
+    "best_speedup": 1734.59,
+    "retrieval_rounds": 1
+   }
+  }
+ ]
+}

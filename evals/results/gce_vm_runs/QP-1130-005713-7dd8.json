@@ -1,0 +1,1066 @@
+{
+ "run": {
+  "run_id": "QP-1130-005713-7dd8",
+  "query_key": "customers-email-ci-prefix",
+  "query_version": 1,
+  "sql_text": "SELECT id, name, region\nFROM customers\nWHERE lower(email) LIKE 'shared31%'\nORDER BY id",
+  "status": "rejected",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "config": {
+   "namespace": "probe-0057-customers-em-1",
+   "threshold": 2.5,
+   "max_attempts": 3,
+   "llm_calls_per_run": 16,
+   "max_retrieval_rounds": 3
+  },
+  "summary": {
+   "error": null,
+   "usage": {
+    "calls": 4,
+    "llm_ms": 71535,
+    "prompt_tokens": 5911,
+    "completion_tokens": 4040
+   },
+   "status": "rejected",
+   "attempts": 1,
+   "decision": {
+    "reason": "rejected; target unchanged",
+    "status": "rejected",
+    "applied": null,
+    "reviewer": "probe",
+    "new_version": null
+   },
+   "best_speedup": 287.5,
+   "retrieval_rounds": 1
+  },
+  "approval_id": 5,
+  "created_at": "2026-11-30 00:57:13.618507+00:00",
+  "finished_at": "2026-11-30 00:58:45.759502+00:00"
+ },
+ "state": {
+  "status": "rejected",
+  "attempts": [
+   {
+    "n": 1,
+    "candidate": {
+     "diagnosis_of_previous_failure": "",
+     "hypothesis": "The query filters on lower(email) LIKE 'shared31%' which cannot use the existing primary key index on id. Since the pattern is anchored and constant, a B-tree expression index on lower(email) with the text_pattern_ops operator class (required because the database uses en_US.utf8 collation, not C locale) will allow an index scan, drastically reducing the rows examined from 200k to ~52.",
+     "indexes": [
+      "CREATE INDEX qp_customers_lower_email_idx ON customers (lower(email) text_pattern_ops);"
+     ],
+     "rewrite": null,
+     "expected": {
+      "uses_index": "qp_customers_lower_email_idx",
+      "plan_node": "Index Scan",
+      "min_speedup": 20.0
+     },
+     "citations": [
+      {
+       "id": "catalog:customers:indexes",
+       "claim": "Only index on customers is the primary key on id; no index on email or lower(email)."
+      },
+      {
+       "id": "pg18:indexes-expressional#indexes-expressional:1",
+       "claim": "Indexes on expressions such as lower(col) can be used for case-insensitive comparisons."
+      },
+      {
+       "id": "pg18:indexes-types#indexes-types-btree:1",
+       "claim": "B-tree indexes support LIKE with anchored patterns, but for non-C locale a special operator class (text_pattern_ops) is needed."
+      }
+     ],
+     "citations_verified": [
+      {
+       "id": "catalog:customers:indexes",
+       "claim": "Only index on customers is the primary key on id; no index on email or lower(email).",
+       "title": "Indexes on customers",
+       "url": null,
+       "kind": "catalog",
+       "support_terms": [
+        "customers"
+       ]
+      },
+      {
+       "id": "pg18:indexes-expressional#indexes-expressional:1",
+       "claim": "Indexes on expressions such as lower(col) can be used for case-insensitive comparisons.",
+       "title": "11.7. Indexes on Expressions",
+       "url": "https://www.postgresql.org/docs/18/indexes-expressional.html#INDEXES-EXPRESSIONAL",
+       "kind": "doc",
+       "support_terms": [
+        "case",
+        "comparisons",
+        "expressions",
+        "insensitive",
+        "lower"
+       ]
+      },
+      {
+       "id": "pg18:indexes-types#indexes-types-btree:1",
+       "claim": "B-tree indexes support LIKE with anchored patterns, but for non-C locale a special operator class (text_pattern_ops) is needed.",
+       "title": "11.2.1. B-Tree",
+       "url": "https://www.postgresql.org/docs/18/indexes-types.html#INDEXES-TYPES-BTREE",
+       "kind": "doc",
+       "support_terms": [
+        "anchored",
+        "class",
+        "like",
+        "locale",
+        "operator",
+        "special",
+        "support",
+        "tree"
+       ]
+      }
+     ],
+     "citations_dropped": [],
+     "blocked": false
+    },
+    "checks": {
+     "guardrails": {
+      "ok": true,
+      "detail": "all statements validated"
+     },
+     "executes": {
+      "ok": true,
+      "detail": "candidate ran without errors"
+     },
+     "results_match": {
+      "ok": true,
+      "detail": "52 rows identical in the same order"
+     },
+     "speedup": {
+      "ok": true,
+      "detail": "median 115.00 ms -> 0.40 ms = 287.5x (threshold 2.5x)"
+     },
+     "plan_uses_change": {
+      "ok": true,
+      "detail": "plan uses qp_customers_lower_email_idx"
+     }
+    },
+    "failed_checks": [],
+    "passed": true,
+    "speedup": 287.5,
+    "threshold": 2.5,
+    "error": null,
+    "baseline_ms": 114.999,
+    "candidate_ms": 0.4,
+    "candidate_samples_ms": [
+     0.408,
+     0.352,
+     0.406,
+     0.4,
+     0.322
+    ],
+    "baseline_samples_ms": [
+     111.632,
+     114.999,
+     245.037,
+     174.606,
+     111.831
+    ],
+    "candidate_plan": [
+     "Sort (est rows=20, actual rows=52.0) Sort Key: id",
+     "  Index Scan using qp_customers_lower_email_idx on customers (est rows=20, actual rows=52.0) Index Cond: ((lower(email) ~>=~ 'shared31'::text) AND (lower(email) ~<~ 'shared32'::text)) Filter: (lower(email) ~~ 'shared31%'::text)",
+     "Planning 0.15 ms, execution 0.25 ms"
+    ],
+    "baseline_plan": [
+     "Sort (est rows=1000, actual rows=52.0) Sort Key: id",
+     "  Seq Scan on customers (est rows=1000, actual rows=52.0) Filter: (lower(email) ~~ 'shared31%'::text) rows removed by filter=199948",
+     "Planning 0.07 ms, execution 111.56 ms"
+    ],
+    "rows": 52,
+    "expectation_check": {
+     "index_used": true,
+     "plan_node_seen": true,
+     "speedup_vs_expected": "287.5x observed vs 20.0x expected"
+    },
+    "elapsed_s": 7.24
+   }
+  ],
+  "retrieval": {
+   "rounds": 1,
+   "items": {
+    "catalog:customers:indexes": {
+     "chunk_id": "catalog:customers:indexes",
+     "kind": "catalog",
+     "version": 18,
+     "title": "Indexes on customers",
+     "body": "Existing indexes on customers: CREATE UNIQUE INDEX customers_pkey ON public.customers USING btree (id).",
+     "url": null,
+     "page": null,
+     "rank": null
+    },
+    "catalog:customers.email:stats": {
+     "chunk_id": "catalog:customers.email:stats",
+     "kind": "catalog",
+     "version": 18,
+     "title": "pg_stats for customers.email",
+     "body": "pg_stats customers.email: null_frac 0.0, n_distinct -0.9706, correlation -0.382, most-common-values count 0, top MCV frequency None.",
+     "url": null,
+     "page": null,
+     "rank": null
+    },
+    "pg18:sql-select#sql-for-update-share:5": {
+     "chunk_id": "pg18:sql-select#sql-for-update-share:5",
+     "kind": "doc",
+     "version": 18,
+     "title": "Caution",
+     "body": "According to the SQL standard, a sub-SELECT in the FROM list must have an alias. In PostgreSQL, this alias may be omitted.   ONLY and Inheritance \nThe SQL standard requires parentheses around the table name when writing ONLY, for example SELECT * FROM ONLY (tab1), ONLY (tab2) WHERE .... PostgreSQL considers these parentheses to be optional. \nPostgreSQL allows a trailing * to be written to explicitly specify the non-ONLY behavior of including child tables. The standard does not allow this. \n(These points apply equally to all SQL commands supporting the ONLY option.)   TABLESAMPLE Clause Restrictions \nThe TABLESAMPLE clause is currently accepted only on regular tables and materialized views. According to the SQL standard it should be possible to apply it to any FROM item.   Function Calls in FROM \nPostgreSQL allows a function call to be written directly as a member of the FROM list. In the SQL standard it would be necessary to wrap such a function call in a sub-SELECT; that is, the syntax FROM func(...) alias is approximately equivalent to FROM LATERAL (SELECT func(...)) alias. Note that LATERAL is considered to be implicit; this is because the standard requires LATERAL semantics for an UNNEST() item in FROM. PostgreSQL treats UNNEST() the same as other set-returning functions.   Namespace Available to GROUP BY and ORDER BY \nIn the SQL-92 standard, an ORDER BY clause can only use output column names or numbers, while a GROUP BY clause can only use expressions based on input column names. PostgreSQL extends each of these clauses to allow the other choice as well (but it uses the standard's interpretation if there is ambiguity). PostgreSQL also allows both clauses to specify arbitrary expressions. Note that names appearing in an expression will always be taken as input-column names, not as output-column names. ",
+     "url": "https://www.postgresql.org/docs/18/sql-select.html#SQL-FOR-UPDATE-SHARE",
+     "page": "sql-select",
+     "rank": 0.7
+    },
+    "pg18:runtime-config-client#runtime-config-client-other:1": {
+     "chunk_id": "pg18:runtime-config-client#runtime-config-client-other:1",
+     "kind": "doc",
+     "version": 18,
+     "title": "19.11.4. Other Defaults",
+     "body": "dynamic_library_path (string)   # \nIf a dynamically loadable module needs to be opened and the file name specified in the CREATE FUNCTION or LOAD command does not have a directory component (i.e., the name does not contain a slash), the system will search this path for the required file. \nThe value for dynamic_library_path must be a list of absolute directory paths separated by colons (or semi-colons on Windows). If a list element starts with the special string $libdir, the compiled-in PostgreSQL package library directory is substituted for $libdir; this is where the modules provided by the standard PostgreSQL distribution are installed. (Use pg_config --pkglibdir to find out the name of this directory.) For example: \ndynamic_library_path = '/usr/local/lib/postgresql:/home/my_project/lib:$libdir'\nor, in a Windows environment: \ndynamic_library_path = 'C:\\tools\\postgresql;H:\\my_project\\lib;$libdir'\nThe default value for this parameter is '$libdir'. If the value is set to an empty string, the automatic path search is turned off. \nThis parameter can be changed at run time by superusers and users with the appropriate SET privilege, but a setting done that way will only persist until the end of the client connection, so this method should be reserved for development purposes. The recommended way to set this parameter is in the postgresql.conf configuration file.  \nextension_control_path (string)  # \nA path to search for extensions, specifically extension control files (name.control). The remaining extension script and secondary control files are then loaded from the same directory where the primary control file was found. See Section 36.17.1 for details. \nThe value for extension_control_path must be a list of absolute directory paths separated by colons (or semi-colons on Windows). If a list element starts with the special string $system, the compiled-in PostgreSQL extension directory is substituted for $system; this is where the extensions provided by the standard PostgreSQL distribution are installed. (Use pg_config --sharedir to find out the name of this directory.) For example: \nextension_control_path = '/usr/local/share/postgresql:/home/my_project/share:$system'\nor, in a Windows environment: \nextension_control_path = 'C:\\tools\\postgresql;H:\\my_project\\share;$system'",
+     "url": "https://www.postgresql.org/docs/18/runtime-config-client.html#RUNTIME-CONFIG-CLIENT-OTHER",
+     "page": "runtime-config-client",
+     "rank": 0.6
+    },
+    "catalog:server": {
+     "chunk_id": "catalog:server",
+     "kind": "catalog",
+     "version": 18,
+     "title": "Server settings",
+     "body": "PostgreSQL server_version_num 180007; database time zone America/Los_Angeles (fixed at the database level for every session); database collation en_US.utf8 (LC_COLLATE).",
+     "url": null,
+     "page": null,
+     "rank": 1
+    },
+    "pg18:indexes-expressional#indexes-expressional:1": {
+     "chunk_id": "pg18:indexes-expressional#indexes-expressional:1",
+     "kind": "doc",
+     "version": 18,
+     "title": "11.7. Indexes on Expressions",
+     "body": "An index column need not be just a column of the underlying table, but can be a function or scalar expression computed from one or more columns of the table. This feature is useful to obtain fast access to tables based on the results of computations. \nFor example, a common way to do case-insensitive comparisons is to use the lower function: \nSELECT * FROM test1 WHERE lower(col1) = 'value';\nThis query can use an index if one has been defined on the result of the lower(col1) function: \nCREATE INDEX test1_lower_col1_idx ON test1 (lower(col1));\nIf we were to declare this index UNIQUE, it would prevent creation of rows whose col1 values differ only in case, as well as rows whose col1 values are actually identical. Thus, indexes on expressions can be used to enforce constraints that are not definable as simple unique constraints. \nAs another example, if one often does queries like: \nSELECT * FROM people WHERE (first_name || ' ' || last_name) = 'John Smith';\nthen it might be worth creating an index like this: \nCREATE INDEX people_names ON people ((first_name || ' ' || last_name));\nThe syntax of the CREATE INDEX command normally requires writing parentheses around index expressions, as shown in the second example. The parentheses can be omitted when the expression is just a function call, as in the first example. \nIndex expressions are relatively expensive to maintain, because the derived expression(s) must be computed for each row insertion and non-HOT update. However, the index expressions are not recomputed during an indexed search, since they are already stored in the index. In both examples above, the system sees the query as just WHERE indexedcolumn = 'constant' and so the speed of the search is equivalent to any other simple index query. Thus, indexes on expressions are useful when retrieval speed is more important than insertion and update speed.     Submit correction ",
+     "url": "https://www.postgresql.org/docs/18/indexes-expressional.html#INDEXES-EXPRESSIONAL",
+     "page": "indexes-expressional",
+     "rank": 1.1
+    },
+    "pg18:xfunc-volatility#xfunc-volatility:2": {
+     "chunk_id": "pg18:xfunc-volatility#xfunc-volatility:2",
+     "kind": "doc",
+     "version": 18,
+     "title": "36.7. Function Volatility Categories",
+     "body": "Another important example is that the current_timestamp family of functions qualify as STABLE, since their values do not change within a transaction. \nThere is relatively little difference between STABLE and IMMUTABLE categories when considering simple interactive queries that are planned and immediately executed: it doesn't matter a lot whether a function is executed once during planning or once during query execution startup. But there is a big difference if the plan is saved and reused later. Labeling a function IMMUTABLE when it really isn't might allow it to be prematurely folded to a constant during planning, resulting in a stale value being re-used during subsequent uses of the plan. This is a hazard when using prepared statements or when using function languages that cache plans (such as PL/pgSQL). \nFor functions written in SQL or in any of the standard procedural languages, there is a second important property determined by the volatility category, namely the visibility of any data changes that have been made by the SQL command that is calling the function. A VOLATILE function will see such changes, a STABLE or IMMUTABLE function will not. This behavior is implemented using the snapshotting behavior of MVCC (see Chapter 13): STABLE and IMMUTABLE functions use a snapshot established as of the start of the calling query, whereas VOLATILE functions obtain a fresh snapshot at the start of each query they execute.",
+     "url": "https://www.postgresql.org/docs/18/xfunc-volatility.html#XFUNC-VOLATILITY",
+     "page": "xfunc-volatility",
+     "rank": 1.1
+    },
+    "catalog:customers:columns": {
+     "chunk_id": "catalog:customers:columns",
+     "kind": "catalog",
+     "version": 18,
+     "title": "Columns of customers",
+     "body": "Table customers (~200000 rows) columns: id bigint NOT NULL, email text NOT NULL, name text NOT NULL, region text NOT NULL, referred_by bigint, created_at timestamp with time zone NOT NULL. Unique keys: [['id']].",
+     "url": null,
+     "page": null,
+     "rank": 1
+    },
+    "pg18:indexes-types#indexes-types-btree:1": {
+     "chunk_id": "pg18:indexes-types#indexes-types-btree:1",
+     "kind": "doc",
+     "version": 18,
+     "title": "11.2.1. B-Tree",
+     "body": "B-trees can handle equality and range queries on data that can be sorted into some ordering. In particular, the PostgreSQL query planner will consider using a B-tree index whenever an indexed column is involved in a comparison using one of these operators: \n<   <=   =   >=   >\nConstructs equivalent to combinations of these operators, such as BETWEEN and IN, can also be implemented with a B-tree index search. Also, an IS NULL or IS NOT NULL condition on an index column can be used with a B-tree index. \nThe optimizer can also use a B-tree index for queries involving the pattern matching operators LIKE and ~ if the pattern is a constant and is anchored to the beginning of the string \u2014 for example, col LIKE 'foo%' or col ~ '^foo', but not col LIKE '%bar'. However, if your database does not use the C locale you will need to create the index with a special operator class to support indexing of pattern-matching queries; see Section 11.10 below. It is also possible to use B-tree indexes for ILIKE and ~*, but only if the pattern starts with non-alphabetic characters, i.e., characters that are not affected by upper/lower case conversion. \nB-tree indexes can also be used to retrieve data in sorted order. This is not always faster than a simple scan and sort, but it is often helpful.",
+     "url": "https://www.postgresql.org/docs/18/indexes-types.html#INDEXES-TYPES-BTREE",
+     "page": "indexes-types",
+     "rank": 1.6
+    },
+    "pg18:functions-subquery#functions-subquery-in:1": {
+     "chunk_id": "pg18:functions-subquery#functions-subquery-in:1",
+     "kind": "doc",
+     "version": 18,
+     "title": "9.24.2. IN",
+     "body": "expression IN (subquery)\nThe right-hand side is a parenthesized subquery, which must return exactly one column. The left-hand expression is evaluated and compared to each row of the subquery result. The result of IN is \u201ctrue\u201d if any equal subquery row is found. The result is \u201cfalse\u201d if no equal row is found (including the case where the subquery returns no rows). \nNote that if the left-hand expression yields null, or if there are no equal right-hand values and at least one right-hand row yields null, the result of the IN construct will be null, not false. This is in accordance with SQL's normal rules for Boolean combinations of null values. \nAs with EXISTS, it's unwise to assume that the subquery will be evaluated completely. \nrow_constructor IN (subquery)\nThe left-hand side of this form of IN is a row constructor, as described in Section 4.2.13. The right-hand side is a parenthesized subquery, which must return exactly as many columns as there are expressions in the left-hand row. The left-hand expressions are evaluated and compared row-wise to each row of the subquery result. The result of IN is \u201ctrue\u201d if any equal subquery row is found. The result is \u201cfalse\u201d if no equal row is found (including the case where the subquery returns no rows). \nAs usual, null values in the rows are combined per the normal rules of SQL Boolean expressions. Two rows are considered equal if all their corresponding members are non-null and equal; the rows are unequal if any corresponding members are non-null and unequal; otherwise the result of that row comparison is unknown (null). If all the per-row results are either unequal or null, with at least one null, then the result of IN is null.",
+     "url": "https://www.postgresql.org/docs/18/functions-subquery.html#FUNCTIONS-SUBQUERY-IN",
+     "page": "functions-subquery",
+     "rank": 0.5
+    }
+   },
+   "graded": {
+    "catalog:customers:indexes": 1,
+    "catalog:customers.email:stats": 1,
+    "pg18:sql-select#sql-for-update-share:5": 0,
+    "pg18:runtime-config-client#runtime-config-client-other:1": 0,
+    "catalog:server": 1,
+    "pg18:indexes-expressional#indexes-expressional:1": 2,
+    "pg18:xfunc-volatility#xfunc-volatility:2": 1,
+    "catalog:customers:columns": 1,
+    "pg18:indexes-types#indexes-types-btree:1": 2,
+    "pg18:functions-subquery#functions-subquery-in:1": 0
+   },
+   "log": [
+    {
+     "round": 1,
+     "queries": [
+      "PostgreSQL text_pattern_ops LIKE index",
+      "functional index lower(email) LIKE performance",
+      "B-tree index for left-anchored LIKE pattern"
+     ],
+     "facts": [
+      "catalog:customers.email:stats",
+      "catalog:customers:indexes"
+     ],
+     "new": [
+      "catalog:customers:indexes",
+      "catalog:customers.email:stats",
+      "pg18:sql-select#sql-for-update-share:5",
+      "pg18:runtime-config-client#runtime-config-client-other:1",
+      "catalog:server",
+      "pg18:indexes-expressional#indexes-expressional:1",
+      "pg18:xfunc-volatility#xfunc-volatility:2",
+      "catalog:customers:columns",
+      "pg18:indexes-types#indexes-types-btree:1",
+      "pg18:functions-subquery#functions-subquery-in:1"
+     ]
+    }
+   ],
+   "pending_queries": [],
+   "diagnosis": "The query performs a sequential scan on the 200k-row customers table because there is no index supporting the `lower(email) LIKE 'shared31%'` filter. Only 52 rows match, so an index on the lowercased email with a left-anchored pattern would allow an index range scan and avoid scanning 199,948 rows.",
+   "last_new": [
+    "catalog:customers:indexes",
+    "catalog:customers.email:stats",
+    "pg18:sql-select#sql-for-update-share:5",
+    "pg18:runtime-config-client#runtime-config-client-other:1",
+    "catalog:server",
+    "pg18:indexes-expressional#indexes-expressional:1",
+    "pg18:xfunc-volatility#xfunc-volatility:2",
+    "catalog:customers:columns",
+    "pg18:indexes-types#indexes-types-btree:1",
+    "pg18:functions-subquery#functions-subquery-in:1"
+   ],
+   "sufficient": true,
+   "missing": ""
+  },
+  "approval_id": 5,
+  "best": {
+   "n": 1,
+   "candidate": {
+    "diagnosis_of_previous_failure": "",
+    "hypothesis": "The query filters on lower(email) LIKE 'shared31%' which cannot use the existing primary key index on id. Since the pattern is anchored and constant, a B-tree expression index on lower(email) with the text_pattern_ops operator class (required because the database uses en_US.utf8 collation, not C locale) will allow an index scan, drastically reducing the rows examined from 200k to ~52.",
+    "indexes": [
+     "CREATE INDEX qp_customers_lower_email_idx ON customers (lower(email) text_pattern_ops);"
+    ],
+    "rewrite": null,
+    "expected": {
+     "uses_index": "qp_customers_lower_email_idx",
+     "plan_node": "Index Scan",
+     "min_speedup": 20.0
+    },
+    "citations": [
+     {
+      "id": "catalog:customers:indexes",
+      "claim": "Only index on customers is the primary key on id; no index on email or lower(email)."
+     },
+     {
+      "id": "pg18:indexes-expressional#indexes-expressional:1",
+      "claim": "Indexes on expressions such as lower(col) can be used for case-insensitive comparisons."
+     },
+     {
+      "id": "pg18:indexes-types#indexes-types-btree:1",
+      "claim": "B-tree indexes support LIKE with anchored patterns, but for non-C locale a special operator class (text_pattern_ops) is needed."
+     }
+    ],
+    "citations_verified": [
+     {
+      "id": "catalog:customers:indexes",
+      "claim": "Only index on customers is the primary key on id; no index on email or lower(email).",
+      "title": "Indexes on customers",
+      "url": null,
+      "kind": "catalog",
+      "support_terms": [
+       "customers"
+      ]
+     },
+     {
+      "id": "pg18:indexes-expressional#indexes-expressional:1",
+      "claim": "Indexes on expressions such as lower(col) can be used for case-insensitive comparisons.",
+      "title": "11.7. Indexes on Expressions",
+      "url": "https://www.postgresql.org/docs/18/indexes-expressional.html#INDEXES-EXPRESSIONAL",
+      "kind": "doc",
+      "support_terms": [
+       "case",
+       "comparisons",
+       "expressions",
+       "insensitive",
+       "lower"
+      ]
+     },
+     {
+      "id": "pg18:indexes-types#indexes-types-btree:1",
+      "claim": "B-tree indexes support LIKE with anchored patterns, but for non-C locale a special operator class (text_pattern_ops) is needed.",
+      "title": "11.2.1. B-Tree",
+      "url": "https://www.postgresql.org/docs/18/indexes-types.html#INDEXES-TYPES-BTREE",
+      "kind": "doc",
+      "support_terms": [
+       "anchored",
+       "class",
+       "like",
+       "locale",
+       "operator",
+       "special",
+       "support",
+       "tree"
+      ]
+     }
+    ],
+    "citations_dropped": [],
+    "blocked": false
+   },
+   "checks": {
+    "guardrails": {
+     "ok": true,
+     "detail": "all statements validated"
+    },
+    "executes": {
+     "ok": true,
+     "detail": "candidate ran without errors"
+    },
+    "results_match": {
+     "ok": true,
+     "detail": "52 rows identical in the same order"
+    },
+    "speedup": {
+     "ok": true,
+     "detail": "median 115.00 ms -> 0.40 ms = 287.5x (threshold 2.5x)"
+    },
+    "plan_uses_change": {
+     "ok": true,
+     "detail": "plan uses qp_customers_lower_email_idx"
+    }
+   },
+   "failed_checks": [],
+   "passed": true,
+   "speedup": 287.5,
+   "threshold": 2.5,
+   "error": null,
+   "baseline_ms": 114.999,
+   "candidate_ms": 0.4,
+   "candidate_samples_ms": [
+    0.408,
+    0.352,
+    0.406,
+    0.4,
+    0.322
+   ],
+   "baseline_samples_ms": [
+    111.632,
+    114.999,
+    245.037,
+    174.606,
+    111.831
+   ],
+   "candidate_plan": [
+    "Sort (est rows=20, actual rows=52.0) Sort Key: id",
+    "  Index Scan using qp_customers_lower_email_idx on customers (est rows=20, actual rows=52.0) Index Cond: ((lower(email) ~>=~ 'shared31'::text) AND (lower(email) ~<~ 'shared32'::text)) Filter: (lower(email) ~~ 'shared31%'::text)",
+    "Planning 0.15 ms, execution 0.25 ms"
+   ],
+   "baseline_plan": [
+    "Sort (est rows=1000, actual rows=52.0) Sort Key: id",
+    "  Seq Scan on customers (est rows=1000, actual rows=52.0) Filter: (lower(email) ~~ 'shared31%'::text) rows removed by filter=199948",
+    "Planning 0.07 ms, execution 111.56 ms"
+   ],
+   "rows": 52,
+   "expectation_check": {
+    "index_used": true,
+    "plan_node_seen": true,
+    "speedup_vs_expected": "287.5x observed vs 20.0x expected"
+   },
+   "elapsed_s": 7.24
+  },
+  "decision": {
+   "status": "rejected",
+   "reason": "rejected; target unchanged",
+   "applied": null,
+   "new_version": null,
+   "reviewer": "probe"
+  },
+  "target_after": null,
+  "memory_hits": [],
+  "error": null,
+  "inspection": {
+   "plan_lines": [
+    "Sort (est rows=1000, actual rows=52.0, time=201.2 ms) Sort Key: id",
+    "  Seq Scan on customers (est rows=1000, actual rows=52.0, time=201.1 ms) Filter: (lower(email) ~~ 'shared31%'::text) rows removed by filter=199948",
+    "Planning 0.24 ms, execution 201.25 ms"
+   ],
+   "target_timing": {
+    "median_ms": 109.22,
+    "samples_ms": [
+     109.22,
+     110.01,
+     108.86
+    ]
+   },
+   "stats": [
+    {
+     "table": "customers",
+     "column": "email",
+     "null_frac": 0.0,
+     "n_distinct": -0.9706,
+     "correlation": -0.382,
+     "avg_width": 27,
+     "mcv_count": 0,
+     "top_mcv_freq": null,
+     "mcv_for_query_literals": {},
+     "histogram": "present (values withheld)"
+    },
+    {
+     "table": "customers",
+     "column": "id",
+     "null_frac": 0.0,
+     "n_distinct": -1.0,
+     "correlation": 1.0,
+     "avg_width": 8,
+     "mcv_count": 0,
+     "top_mcv_freq": null,
+     "mcv_for_query_literals": {},
+     "histogram": "present (values withheld)"
+    },
+    {
+     "table": "customers",
+     "column": "name",
+     "null_frac": 0.0,
+     "n_distinct": -1.0,
+     "correlation": -0.39,
+     "avg_width": 15,
+     "mcv_count": 0,
+     "top_mcv_freq": null,
+     "mcv_for_query_literals": {},
+     "histogram": "present (values withheld)"
+    },
+    {
+     "table": "customers",
+     "column": "region",
+     "null_frac": 0.0,
+     "n_distinct": 5.0,
+     "correlation": 0.2,
+     "avg_width": 6,
+     "mcv_count": 5,
+     "top_mcv_freq": 0.2025,
+     "mcv_for_query_literals": {},
+     "histogram": "none"
+    }
+   ],
+   "tables": [
+    "customers"
+   ],
+   "server_version_num": 180007,
+   "timezone": "America/Los_Angeles",
+   "schema": {
+    "customers": {
+     "rows": 200000,
+     "columns": {
+      "id": "bigint NOT NULL",
+      "email": "text NOT NULL",
+      "name": "text NOT NULL",
+      "region": "text NOT NULL",
+      "referred_by": "bigint",
+      "created_at": "timestamp with time zone NOT NULL"
+     },
+     "indexes": {
+      "customers_pkey": "CREATE UNIQUE INDEX customers_pkey ON public.customers USING btree (id)"
+     },
+     "unique_keys": [
+      [
+       "id"
+      ]
+     ],
+     "fingerprint": "7d9844fdcc46cd0e89b56d2c2ee643288ce7a7877fc659d2b9486f3be1aa6cb0"
+    }
+   }
+  },
+  "waiting_for_approval": false
+ },
+ "usage": {
+  "calls": 4,
+  "prompt_tokens": 5911,
+  "completion_tokens": 4040,
+  "llm_ms": 71535,
+  "cloud_calls": 3,
+  "local_calls": 0,
+  "failed_calls": 1,
+  "cloud_tokens": 9951,
+  "local_tokens": 0,
+  "local_ms": 0
+ },
+ "events": [
+  {
+   "id": 78,
+   "ts": "2026-11-30T00:57:13.637704+00:00",
+   "seq": 1,
+   "kind": "step",
+   "node": "start",
+   "title": "Run started: customers-email-ci-prefix v1",
+   "detail": {
+    "sql": "SELECT id, name, region\nFROM customers\nWHERE lower(email) LIKE 'shared31%'\nORDER BY id",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "title": "Customers whose email starts with a prefix, case-insensitive"
+   }
+  },
+  {
+   "id": 79,
+   "ts": "2026-11-30T00:57:13.767627+00:00",
+   "seq": 2,
+   "kind": "step",
+   "node": "validate_input",
+   "title": "Validated: one read-only SELECT",
+   "detail": {
+    "parser": "pglast 8 (PostgreSQL 18 grammar)",
+    "tables": [
+     "customers"
+    ]
+   }
+  },
+  {
+   "id": 80,
+   "ts": "2026-11-30T00:57:14.535915+00:00",
+   "seq": 3,
+   "kind": "step",
+   "node": "inspect",
+   "title": "Baseline on target: 109.22 ms (EXPLAIN ANALYZE, read-only role)",
+   "detail": {
+    "plan": [
+     "Sort (est rows=1000, actual rows=52.0, time=201.2 ms) Sort Key: id",
+     "  Seq Scan on customers (est rows=1000, actual rows=52.0, time=201.1 ms) Filter: (lower(email) ~~ 'shared31%'::text) rows removed by filter=199948",
+     "Planning 0.24 ms, execution 201.25 ms"
+    ],
+    "stats": [
+     {
+      "table": "customers",
+      "column": "email",
+      "avg_width": 27,
+      "histogram": "present (values withheld)",
+      "mcv_count": 0,
+      "null_frac": 0.0,
+      "n_distinct": -0.9706,
+      "correlation": -0.382,
+      "top_mcv_freq": null,
+      "mcv_for_query_literals": {}
+     },
+     {
+      "table": "customers",
+      "column": "id",
+      "avg_width": 8,
+      "histogram": "present (values withheld)",
+      "mcv_count": 0,
+      "null_frac": 0.0,
+      "n_distinct": -1.0,
+      "correlation": 1.0,
+      "top_mcv_freq": null,
+      "mcv_for_query_literals": {}
+     },
+     {
+      "table": "customers",
+      "column": "name",
+      "avg_width": 15,
+      "histogram": "present (values withheld)",
+      "mcv_count": 0,
+      "null_frac": 0.0,
+      "n_distinct": -1.0,
+      "correlation": -0.39,
+      "top_mcv_freq": null,
+      "mcv_for_query_literals": {}
+     },
+     {
+      "table": "customers",
+      "column": "region",
+      "avg_width": 6,
+      "histogram": "none",
+      "mcv_count": 5,
+      "null_frac": 0.0,
+      "n_distinct": 5.0,
+      "correlation": 0.2,
+      "top_mcv_freq": 0.2025,
+      "mcv_for_query_literals": {}
+     }
+    ],
+    "tables": [
+     "customers"
+    ],
+    "timing": {
+     "median_ms": 109.22,
+     "samples_ms": [
+      109.22,
+      110.01,
+      108.86
+     ]
+    },
+    "timezone": "America/Los_Angeles",
+    "server_version_num": 180007
+   }
+  },
+  {
+   "id": 81,
+   "ts": "2026-11-30T00:57:14.644353+00:00",
+   "seq": 4,
+   "kind": "memory",
+   "node": "recall",
+   "title": "No past outcomes for these tables",
+   "detail": {
+    "hits": []
+   }
+  },
+  {
+   "id": 82,
+   "ts": "2026-11-30T00:57:44.063563+00:00",
+   "seq": 5,
+   "kind": "retrieval",
+   "node": "retrieve",
+   "title": "Retrieval round 1/3: 10 new item(s)",
+   "detail": {
+    "items": [
+     {
+      "id": "catalog:customers:indexes",
+      "url": null,
+      "title": "Indexes on customers"
+     },
+     {
+      "id": "catalog:customers.email:stats",
+      "url": null,
+      "title": "pg_stats for customers.email"
+     },
+     {
+      "id": "pg18:sql-select#sql-for-update-share:5",
+      "url": "https://www.postgresql.org/docs/18/sql-select.html#SQL-FOR-UPDATE-SHARE",
+      "title": "Caution"
+     },
+     {
+      "id": "pg18:runtime-config-client#runtime-config-client-other:1",
+      "url": "https://www.postgresql.org/docs/18/runtime-config-client.html#RUNTIME-CONFIG-CLIENT-OTHER",
+      "title": "19.11.4. Other Defaults"
+     },
+     {
+      "id": "catalog:server",
+      "url": null,
+      "title": "Server settings"
+     },
+     {
+      "id": "pg18:indexes-expressional#indexes-expressional:1",
+      "url": "https://www.postgresql.org/docs/18/indexes-expressional.html#INDEXES-EXPRESSIONAL",
+      "title": "11.7. Indexes on Expressions"
+     },
+     {
+      "id": "pg18:xfunc-volatility#xfunc-volatility:2",
+      "url": "https://www.postgresql.org/docs/18/xfunc-volatility.html#XFUNC-VOLATILITY",
+      "title": "36.7. Function Volatility Categories"
+     },
+     {
+      "id": "catalog:customers:columns",
+      "url": null,
+      "title": "Columns of customers"
+     },
+     {
+      "id": "pg18:indexes-types#indexes-types-btree:1",
+      "url": "https://www.postgresql.org/docs/18/indexes-types.html#INDEXES-TYPES-BTREE",
+      "title": "11.2.1. B-Tree"
+     },
+     {
+      "id": "pg18:functions-subquery#functions-subquery-in:1",
+      "url": "https://www.postgresql.org/docs/18/functions-subquery.html#FUNCTIONS-SUBQUERY-IN",
+      "title": "9.24.2. IN"
+     }
+    ],
+    "queries": [
+     "PostgreSQL text_pattern_ops LIKE index",
+     "functional index lower(email) LIKE performance",
+     "B-tree index for left-anchored LIKE pattern"
+    ],
+    "diagnosis": "The query performs a sequential scan on the 200k-row customers table because there is no index supporting the `lower(email) LIKE 'shared31%'` filter. Only 52 rows match, so an index on the lowercased email with a left-anchored pattern would allow an index range scan and avoid scanning 199,948 rows.",
+    "catalog_facts": [
+     "catalog:customers.email:stats",
+     "catalog:customers:indexes"
+    ]
+   }
+  },
+  {
+   "id": 83,
+   "ts": "2026-11-30T00:58:11.983295+00:00",
+   "seq": 6,
+   "kind": "retrieval",
+   "node": "grade",
+   "title": "Evidence sufficient: documentation directly supports the fix",
+   "detail": {
+    "grades": [
+     {
+      "id": "catalog:customers:indexes",
+      "why": "Shows existing indexes; only primary key on id exists, confirming no index on email.",
+      "relevance": 1
+     },
+     {
+      "id": "catalog:customers.email:stats",
+      "why": "Provides email column statistics (high distinctness, no nulls), supporting index usefulness.",
+      "relevance": 1
+     },
+     {
+      "id": "pg18:sql-select#sql-for-update-share:5",
+      "why": "Discusses sub-SELECT aliases and TABLESAMPLE, unrelated to expression indexes or LIKE optimization.",
+      "relevance": 0
+     },
+     {
+      "id": "pg18:runtime-config-client#runtime-config-client-other:1",
+      "why": "Covers dynamic_library_path configuration, irrelevant to query optimization.",
+      "relevance": 0
+     },
+     {
+      "id": "catalog:server",
+      "why": "Gives server version, timezone, collation; background context but not directly about index creation.",
+      "relevance": 1
+     },
+     {
+      "id": "pg18:indexes-expressional#indexes-expressional:1",
+      "why": "Directly documents creating indexes on expressions like lower(col) for case-insensitive queries, exactly the needed technique.",
+      "relevance": 2
+     },
+     {
+      "id": "pg18:xfunc-volatility#xfunc-volatility:2",
+      "why": "Explains function volatility; lower is IMMUTABLE, which is required for expression indexes, but not the primary documentation.",
+      "relevance": 1
+     },
+     {
+      "id": "catalog:customers:columns",
+      "why": "Lists table columns and row count (~200k), confirming email is NOT NULL and table size.",
+      "relevance": 1
+     },
+     {
+      "id": "pg18:indexes-types#indexes-types-btree:1",
+      "why": "States B-tree indexes support LIKE with left-anchored patterns, confirming the index will be used for 'shared31%'.",
+      "relevance": 2
+     },
+     {
+      "id": "pg18:functions-subquery#functions-subquery-in:1",
+      "why": "Describes IN subquery semantics, unrelated to the optimization.",
+      "relevance": 0
+     }
+    ],
+    "missing": "",
+    "doc_support": [
+     "pg18:indexes-expressional#indexes-expressional:1",
+     "pg18:indexes-types#indexes-types-btree:1"
+    ],
+    "next_queries": [],
+    "useful_items": 7,
+    "model_said_sufficient": true
+   }
+  },
+  {
+   "id": 84,
+   "ts": "2026-11-30T00:58:30.637135+00:00",
+   "seq": 7,
+   "kind": "step",
+   "node": "plan",
+   "title": "Attempt 1: The query filters on lower(email) LIKE 'shared31%' which cannot use the existing primary key index on id. Since the pattern is anchored and constant, a B-tree e",
+   "detail": {
+    "attempt": 1,
+    "indexes": [
+     "CREATE INDEX qp_customers_lower_email_idx ON customers (lower(email) text_pattern_ops);"
+    ],
+    "rewrite": null,
+    "expected": {
+     "plan_node": "Index Scan",
+     "uses_index": "qp_customers_lower_email_idx",
+     "min_speedup": 20.0
+    },
+    "citations": [
+     {
+      "id": "catalog:customers:indexes",
+      "claim": "Only index on customers is the primary key on id; no index on email or lower(email)."
+     },
+     {
+      "id": "pg18:indexes-expressional#indexes-expressional:1",
+      "claim": "Indexes on expressions such as lower(col) can be used for case-insensitive comparisons."
+     },
+     {
+      "id": "pg18:indexes-types#indexes-types-btree:1",
+      "claim": "B-tree indexes support LIKE with anchored patterns, but for non-C locale a special operator class (text_pattern_ops) is needed."
+     }
+    ],
+    "diagnosis_of_previous_failure": ""
+   }
+  },
+  {
+   "id": 85,
+   "ts": "2026-11-30T00:58:30.697703+00:00",
+   "seq": 8,
+   "kind": "step",
+   "node": "check",
+   "title": "Candidate passed validation; citations verified",
+   "detail": {
+    "citations_kept": [
+     {
+      "id": "catalog:customers:indexes",
+      "url": null,
+      "kind": "catalog",
+      "claim": "Only index on customers is the primary key on id; no index on email or lower(email).",
+      "title": "Indexes on customers",
+      "support_terms": [
+       "customers"
+      ]
+     },
+     {
+      "id": "pg18:indexes-expressional#indexes-expressional:1",
+      "url": "https://www.postgresql.org/docs/18/indexes-expressional.html#INDEXES-EXPRESSIONAL",
+      "kind": "doc",
+      "claim": "Indexes on expressions such as lower(col) can be used for case-insensitive comparisons.",
+      "title": "11.7. Indexes on Expressions",
+      "support_terms": [
+       "case",
+       "comparisons",
+       "expressions",
+       "insensitive",
+       "lower"
+      ]
+     },
+     {
+      "id": "pg18:indexes-types#indexes-types-btree:1",
+      "url": "https://www.postgresql.org/docs/18/indexes-types.html#INDEXES-TYPES-BTREE",
+      "kind": "doc",
+      "claim": "B-tree indexes support LIKE with anchored patterns, but for non-C locale a special operator class (text_pattern_ops) is needed.",
+      "title": "11.2.1. B-Tree",
+      "support_terms": [
+       "anchored",
+       "class",
+       "like",
+       "locale",
+       "operator",
+       "special",
+       "support",
+       "tree"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": 86,
+   "ts": "2026-11-30T00:58:38.125668+00:00",
+   "seq": 9,
+   "kind": "step",
+   "node": "test",
+   "title": "Sandbox baseline: 114.999 ms (fresh clone, 1 warm-up discarded, median of 5)",
+   "detail": {
+    "plan": [
+     "Sort (est rows=1000, actual rows=52.0) Sort Key: id",
+     "  Seq Scan on customers (est rows=1000, actual rows=52.0) Filter: (lower(email) ~~ 'shared31%'::text) rows removed by filter=199948",
+     "Planning 0.07 ms, execution 111.56 ms"
+    ],
+    "samples_ms": [
+     111.632,
+     114.999,
+     245.037,
+     174.606,
+     111.831
+    ]
+   }
+  },
+  {
+   "id": 87,
+   "ts": "2026-11-30T00:58:45.393532+00:00",
+   "seq": 10,
+   "kind": "pass",
+   "node": "test",
+   "title": "Attempt 1 PASSED in sandbox: 287.5x, results identical",
+   "detail": {
+    "checks": {
+     "speedup": {
+      "ok": true,
+      "detail": "median 115.00 ms -> 0.40 ms = 287.5x (threshold 2.5x)"
+     },
+     "executes": {
+      "ok": true,
+      "detail": "candidate ran without errors"
+     },
+     "guardrails": {
+      "ok": true,
+      "detail": "all statements validated"
+     },
+     "results_match": {
+      "ok": true,
+      "detail": "52 rows identical in the same order"
+     },
+     "plan_uses_change": {
+      "ok": true,
+      "detail": "plan uses qp_customers_lower_email_idx"
+     }
+    },
+    "speedup": 287.5,
+    "baseline_ms": 114.999,
+    "candidate_ms": 0.4,
+    "candidate_plan": [
+     "Sort (est rows=20, actual rows=52.0) Sort Key: id",
+     "  Index Scan using qp_customers_lower_email_idx on customers (est rows=20, actual rows=52.0) Index Cond: ((lower(email) ~>=~ 'shared31'::text) AND (lower(email) ~<~ 'shared32'::text)) Filter: (lower(email) ~~ 'shared31%'::text)",
+     "Planning 0.15 ms, execution 0.25 ms"
+    ],
+    "expectation_check": {
+     "index_used": true,
+     "plan_node_seen": true,
+     "speedup_vs_expected": "287.5x observed vs 20.0x expected"
+    },
+    "expectation_mismatch": []
+   }
+  },
+  {
+   "id": 88,
+   "ts": "2026-11-30T00:58:45.533454+00:00",
+   "seq": 11,
+   "kind": "approval",
+   "node": "request_approval",
+   "title": "Waiting for human approval #5: nothing touches the target until then",
+   "detail": {
+    "change": {
+     "indexes": [
+      "CREATE INDEX qp_customers_lower_email_idx ON customers (lower(email) text_pattern_ops);"
+     ],
+     "rewrite": null
+    },
+    "speedup": 287.5,
+    "approval_id": 5
+   }
+  },
+  {
+   "id": 89,
+   "ts": "2026-11-30T00:58:45.667387+00:00",
+   "seq": 12,
+   "kind": "warn",
+   "node": "execute",
+   "title": "Executor: rejected (rejected; target unchanged)",
+   "detail": {
+    "applied": null,
+    "reviewer": "probe",
+    "approval_id": 5,
+    "new_version": null
+   }
+  },
+  {
+   "id": 90,
+   "ts": "2026-11-30T00:58:45.788984+00:00",
+   "seq": 13,
+   "kind": "done",
+   "node": "finish",
+   "title": "Run finished: rejected",
+   "detail": {
+    "error": null,
+    "usage": {
+     "calls": 4,
+     "llm_ms": 71535,
+     "prompt_tokens": 5911,
+     "completion_tokens": 4040
+    },
+    "status": "rejected",
+    "attempts": 1,
+    "decision": {
+     "reason": "rejected; target unchanged",
+     "status": "rejected",
+     "applied": null,
+     "reviewer": "probe",
+     "new_version": null
+    },
+    "best_speedup": 287.5,
+    "retrieval_rounds": 1
+   }
+  }
+ ]
+}

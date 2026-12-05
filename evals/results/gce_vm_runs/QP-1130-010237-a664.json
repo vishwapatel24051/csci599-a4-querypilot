@@ -1,0 +1,1036 @@
+{
+ "run": {
+  "run_id": "QP-1130-010237-a664",
+  "query_key": "customers-email-ci-prefix",
+  "query_version": 1,
+  "sql_text": "SELECT id, name, region\nFROM customers\nWHERE lower(email) LIKE 'shared31%'\nORDER BY id",
+  "status": "rejected",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "config": {
+   "namespace": "probe-0057-customers-em-3",
+   "threshold": 2.5,
+   "max_attempts": 3,
+   "llm_calls_per_run": 16,
+   "max_retrieval_rounds": 3
+  },
+  "summary": {
+   "error": null,
+   "usage": {
+    "calls": 3,
+    "llm_ms": 131126,
+    "prompt_tokens": 5388,
+    "completion_tokens": 4482
+   },
+   "status": "rejected",
+   "attempts": 1,
+   "decision": {
+    "reason": "rejected; target unchanged",
+    "status": "rejected",
+    "applied": null,
+    "reviewer": "probe",
+    "new_version": null
+   },
+   "best_speedup": 552.28,
+   "retrieval_rounds": 1
+  },
+  "approval_id": 7,
+  "created_at": "2026-11-30 01:02:37.960994+00:00",
+  "finished_at": "2026-11-30 01:05:04.807859+00:00"
+ },
+ "state": {
+  "status": "rejected",
+  "attempts": [
+   {
+    "n": 1,
+    "candidate": {
+     "diagnosis_of_previous_failure": "",
+     "hypothesis": "The query performs a sequential scan because there is no index supporting the case-insensitive prefix search on `lower(email) LIKE 'shared31%'`. Creating a B-tree expression index on `lower(email)` with the `text_pattern_ops` operator class will allow PostgreSQL to use an index scan for the LIKE predicate, eliminating the full table scan of 200k rows. The sort on the 52 matching rows will remain but is negligible.",
+     "indexes": [
+      "CREATE INDEX qp_customers_lower_email_idx ON customers (lower(email) text_pattern_ops);"
+     ],
+     "rewrite": null,
+     "expected": {
+      "uses_index": "qp_customers_lower_email_idx",
+      "plan_node": "Index Scan",
+      "min_speedup": 5.0
+     },
+     "citations": [
+      {
+       "id": "pg18:indexes-expressional#indexes-expressional:1",
+       "claim": "Indexes on expressions such as lower(col) can be used for case-insensitive comparisons."
+      },
+      {
+       "id": "catalog:customers:indexes",
+       "claim": "The only existing index on customers is the primary key on id; there is no index on email or lower(email)."
+      },
+      {
+       "id": "catalog:customers.email:stats",
+       "claim": "The email column has high cardinality (n_distinct -0.9706) and no most-common values, making an index highly selective for a prefix search."
+      }
+     ],
+     "citations_verified": [
+      {
+       "id": "pg18:indexes-expressional#indexes-expressional:1",
+       "claim": "Indexes on expressions such as lower(col) can be used for case-insensitive comparisons.",
+       "title": "11.7. Indexes on Expressions",
+       "url": "https://www.postgresql.org/docs/18/indexes-expressional.html#INDEXES-EXPRESSIONAL",
+       "kind": "doc",
+       "support_terms": [
+        "case",
+        "comparisons",
+        "expressions",
+        "insensitive",
+        "lower"
+       ]
+      },
+      {
+       "id": "catalog:customers:indexes",
+       "claim": "The only existing index on customers is the primary key on id; there is no index on email or lower(email).",
+       "title": "Indexes on customers",
+       "url": null,
+       "kind": "catalog",
+       "support_terms": [
+        "customers",
+        "existing"
+       ]
+      },
+      {
+       "id": "catalog:customers.email:stats",
+       "claim": "The email column has high cardinality (n_distinct -0.9706) and no most-common values, making an index highly selective for a prefix search.",
+       "title": "pg_stats for customers.email",
+       "url": null,
+       "kind": "catalog",
+       "support_terms": [
+        "common",
+        "email",
+        "most",
+        "n_distinct",
+        "values"
+       ]
+      }
+     ],
+     "citations_dropped": [],
+     "blocked": false
+    },
+    "checks": {
+     "guardrails": {
+      "ok": true,
+      "detail": "all statements validated"
+     },
+     "executes": {
+      "ok": true,
+      "detail": "candidate ran without errors"
+     },
+     "results_match": {
+      "ok": true,
+      "detail": "52 rows identical in the same order"
+     },
+     "speedup": {
+      "ok": true,
+      "detail": "median 113.77 ms -> 0.21 ms = 552.28x (threshold 2.5x)"
+     },
+     "plan_uses_change": {
+      "ok": true,
+      "detail": "plan uses qp_customers_lower_email_idx"
+     }
+    },
+    "failed_checks": [],
+    "passed": true,
+    "speedup": 552.28,
+    "threshold": 2.5,
+    "error": null,
+    "baseline_ms": 113.77,
+    "candidate_ms": 0.206,
+    "candidate_samples_ms": [
+     0.222,
+     0.206,
+     0.176,
+     0.27,
+     0.173
+    ],
+    "baseline_samples_ms": [
+     114.544,
+     122.896,
+     113.77,
+     110.339,
+     110.135
+    ],
+    "candidate_plan": [
+     "Sort (est rows=20, actual rows=52.0) Sort Key: id",
+     "  Index Scan using qp_customers_lower_email_idx on customers (est rows=20, actual rows=52.0) Index Cond: ((lower(email) ~>=~ 'shared31'::text) AND (lower(email) ~<~ 'shared32'::text)) Filter: (lower(email) ~~ 'shared31%'::text)",
+     "Planning 0.09 ms, execution 0.13 ms"
+    ],
+    "baseline_plan": [
+     "Sort (est rows=1000, actual rows=52.0) Sort Key: id",
+     "  Seq Scan on customers (est rows=1000, actual rows=52.0) Filter: (lower(email) ~~ 'shared31%'::text) rows removed by filter=199948",
+     "Planning 0.07 ms, execution 114.47 ms"
+    ],
+    "rows": 52,
+    "expectation_check": {
+     "index_used": true,
+     "plan_node_seen": true,
+     "speedup_vs_expected": "552.28x observed vs 5.0x expected"
+    },
+    "elapsed_s": 7.28
+   }
+  ],
+  "retrieval": {
+   "rounds": 1,
+   "items": {
+    "catalog:customers:indexes": {
+     "chunk_id": "catalog:customers:indexes",
+     "kind": "catalog",
+     "version": 18,
+     "title": "Indexes on customers",
+     "body": "Existing indexes on customers: CREATE UNIQUE INDEX customers_pkey ON public.customers USING btree (id).",
+     "url": null,
+     "page": null,
+     "rank": null
+    },
+    "catalog:customers.email:stats": {
+     "chunk_id": "catalog:customers.email:stats",
+     "kind": "catalog",
+     "version": 18,
+     "title": "pg_stats for customers.email",
+     "body": "pg_stats customers.email: null_frac 0.0, n_distinct -0.9706, correlation -0.382, most-common-values count 0, top MCV frequency None.",
+     "url": null,
+     "page": null,
+     "rank": null
+    },
+    "pg18:indexes-expressional#indexes-expressional:1": {
+     "chunk_id": "pg18:indexes-expressional#indexes-expressional:1",
+     "kind": "doc",
+     "version": 18,
+     "title": "11.7. Indexes on Expressions",
+     "body": "An index column need not be just a column of the underlying table, but can be a function or scalar expression computed from one or more columns of the table. This feature is useful to obtain fast access to tables based on the results of computations. \nFor example, a common way to do case-insensitive comparisons is to use the lower function: \nSELECT * FROM test1 WHERE lower(col1) = 'value';\nThis query can use an index if one has been defined on the result of the lower(col1) function: \nCREATE INDEX test1_lower_col1_idx ON test1 (lower(col1));\nIf we were to declare this index UNIQUE, it would prevent creation of rows whose col1 values differ only in case, as well as rows whose col1 values are actually identical. Thus, indexes on expressions can be used to enforce constraints that are not definable as simple unique constraints. \nAs another example, if one often does queries like: \nSELECT * FROM people WHERE (first_name || ' ' || last_name) = 'John Smith';\nthen it might be worth creating an index like this: \nCREATE INDEX people_names ON people ((first_name || ' ' || last_name));\nThe syntax of the CREATE INDEX command normally requires writing parentheses around index expressions, as shown in the second example. The parentheses can be omitted when the expression is just a function call, as in the first example. \nIndex expressions are relatively expensive to maintain, because the derived expression(s) must be computed for each row insertion and non-HOT update. However, the index expressions are not recomputed during an indexed search, since they are already stored in the index. In both examples above, the system sees the query as just WHERE indexedcolumn = 'constant' and so the speed of the search is equivalent to any other simple index query. Thus, indexes on expressions are useful when retrieval speed is more important than insertion and update speed.     Submit correction ",
+     "url": "https://www.postgresql.org/docs/18/indexes-expressional.html#INDEXES-EXPRESSIONAL",
+     "page": "indexes-expressional",
+     "rank": 0.0859
+    },
+    "pg18:runtime-config-query#runtime-config-query-constants:1": {
+     "chunk_id": "pg18:runtime-config-query#runtime-config-query-constants:1",
+     "kind": "doc",
+     "version": 18,
+     "title": "Tip",
+     "body": "Although the system will let you set random_page_cost to less than seq_page_cost, it is not physically sensible to do so. However, setting them equal makes sense if the database is entirely cached in RAM, since in that case there is no penalty for touching pages out of sequence. Also, in a heavily-cached database you should lower both values relative to the CPU parameters, since the cost of fetching a page already in RAM is much smaller than it would normally be.   \ncpu_tuple_cost (floating point)  # \nSets the planner's estimate of the cost of processing each row during a query. The default is 0.01.  \ncpu_index_tuple_cost (floating point)  # \nSets the planner's estimate of the cost of processing each index entry during an index scan. The default is 0.005.  \ncpu_operator_cost (floating point)  # \nSets the planner's estimate of the cost of processing each operator or function executed during a query. The default is 0.0025.  \nparallel_setup_cost (floating point)  # \nSets the planner's estimate of the cost of launching parallel worker processes. The default is 1000.  \nparallel_tuple_cost (floating point)  # \nSets the planner's estimate of the cost of transferring one tuple from a parallel worker process to another process. The default is 0.1.  \nmin_parallel_table_scan_size (integer)  # \nSets the minimum amount of table data that must be scanned in order for a parallel scan to be considered. For a parallel sequential scan, the amount of table data scanned is always equal to the size of the table, but when indexes are used the amount of table data scanned will normally be less. If this value is specified without units, it is taken as blocks, that is BLCKSZ bytes, typically 8kB. The default is 8 megabytes (8MB).  \nmin_parallel_index_scan_size (integer)  # ",
+     "url": "https://www.postgresql.org/docs/18/runtime-config-query.html#RUNTIME-CONFIG-QUERY-CONSTANTS",
+     "page": "runtime-config-query",
+     "rank": 0.0011
+    },
+    "pg18:runtime-config-query#runtime-config-query-enable:1": {
+     "chunk_id": "pg18:runtime-config-query#runtime-config-query-enable:1",
+     "kind": "doc",
+     "version": 18,
+     "title": "19.7.1. Planner Method Configuration",
+     "body": "These configuration parameters provide a crude method of influencing the query plans chosen by the query optimizer. If the default plan chosen by the optimizer for a particular query is not optimal, a temporary solution is to use one of these configuration parameters to force the optimizer to choose a different plan. Better ways to improve the quality of the plans chosen by the optimizer include adjusting the planner cost constants (see Section 19.7.2), running ANALYZE manually, increasing the value of the default_statistics_target configuration parameter, and increasing the amount of statistics collected for specific columns using ALTER TABLE SET STATISTICS.   \nenable_async_append (boolean)  # \nEnables or disables the query planner's use of async-aware append plan types. The default is on.  \nenable_bitmapscan (boolean)   # \nEnables or disables the query planner's use of bitmap-scan plan types. The default is on.  \nenable_distinct_reordering (boolean)  # \nEnables or disables the query planner's ability to reorder DISTINCT keys to match the input path's pathkeys. The default is on.  \nenable_gathermerge (boolean)  # \nEnables or disables the query planner's use of gather merge plan types. The default is on.  \nenable_group_by_reordering (boolean)  # \nControls if the query planner will produce a plan which will provide GROUP BY keys sorted in the order of keys of a child node of the plan, such as an index scan. When disabled, the query planner will produce a plan with GROUP BY keys only sorted to match the ORDER BY clause, if any. When enabled, the planner will try to produce a more efficient plan. The default value is on.  \nenable_hashagg (boolean)  # \nEnables or disables the query planner's use of hashed aggregation plan types. The default is on.  \nenable_hashjoin (boolean)  # \nEnables or disables the query planner's use of hash-join plan types. The default is on.  \nenable_incremental_sort (boolean)  # \nEnables or disables the query planner's use of incremental sort steps. The default is on.  \nenable_indexscan (boolean)   # ",
+     "url": "https://www.postgresql.org/docs/18/runtime-config-query.html#RUNTIME-CONFIG-QUERY-ENABLE",
+     "page": "runtime-config-query",
+     "rank": 0.5
+    },
+    "pg18:indexes-bitmap-scans#indexes-bitmap-scans:1": {
+     "chunk_id": "pg18:indexes-bitmap-scans#indexes-bitmap-scans:1",
+     "kind": "doc",
+     "version": 18,
+     "title": "11.5. Combining Multiple Indexes",
+     "body": "A single index scan can only use query clauses that use the index's columns with operators of its operator class and are joined with AND. For example, given an index on (a, b) a query condition like WHERE a = 5 AND b = 6 could use the index, but a query like WHERE a = 5 OR b = 6 could not directly use the index. \nFortunately, PostgreSQL has the ability to combine multiple indexes (including multiple uses of the same index) to handle cases that cannot be implemented by single index scans. The system can form AND and OR conditions across several index scans. For example, a query like WHERE x = 42 OR x = 47 OR x = 53 OR x = 99 could be broken down into four separate scans of an index on x, each scan using one of the query clauses. The results of these scans are then ORed together to produce the result. Another example is that if we have separate indexes on x and y, one possible implementation of a query like WHERE x = 5 AND y = 6 is to use each index with the appropriate query clause and then AND together the index results to identify the result rows. ",
+     "url": "https://www.postgresql.org/docs/18/indexes-bitmap-scans.html#INDEXES-BITMAP-SCANS",
+     "page": "indexes-bitmap-scans",
+     "rank": 0.4
+    },
+    "pg18:indexes-index-only-scans#indexes-index-only-scans:1": {
+     "chunk_id": "pg18:indexes-index-only-scans#indexes-index-only-scans:1",
+     "kind": "doc",
+     "version": 18,
+     "title": "11.9. Index-Only Scans and Covering Indexes",
+     "body": "All indexes in PostgreSQL are secondary indexes, meaning that each index is stored separately from the table's main data area (which is called the table's heap in PostgreSQL terminology). This means that in an ordinary index scan, each row retrieval requires fetching data from both the index and the heap. Furthermore, while the index entries that match a given indexable WHERE condition are usually close together in the index, the table rows they reference might be anywhere in the heap. The heap-access portion of an index scan thus involves a lot of random access into the heap, which can be slow, particularly on traditional rotating media. (As described in Section 11.5, bitmap scans try to alleviate this cost by doing the heap accesses in sorted order, but that only goes so far.) \nTo solve this performance problem, PostgreSQL supports index-only scans, which can answer queries from an index alone without any heap access. The basic idea is to return values directly out of each index entry instead of consulting the associated heap entry. There are two fundamental restrictions on when this method can be used:   \nThe index type must support index-only scans. B-tree indexes always do. GiST and SP-GiST indexes support index-only scans for some operator classes but not others. Other index types have no support. The underlying requirement is that the index must physically store, or else be able to reconstruct, the original data value for each index entry. As a counterexample, GIN indexes cannot support index-only scans because each index entry typically holds only part of the original data value.  \nThe query must reference only columns stored in the index. For example, given an index on columns x and y of a table that also has a column z, these queries could use index-only scans: \nSELECT x, y FROM tab WHERE x = 'key';\nSELECT x FROM tab WHERE x = 'key' AND y < 42;",
+     "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html#INDEXES-INDEX-ONLY-SCANS",
+     "page": "indexes-index-only-scans",
+     "rank": 0.0538
+    },
+    "pg18:indexes-index-only-scans#indexes-index-only-scans:5": {
+     "chunk_id": "pg18:indexes-index-only-scans#indexes-index-only-scans:5",
+     "kind": "doc",
+     "version": 18,
+     "title": "11.9. Index-Only Scans and Covering Indexes",
+     "body": "In principle, index-only scans can be used with expression indexes. For example, given an index on f(x) where x is a table column, it should be possible to execute \nSELECT f(x) FROM tab WHERE f(x) < 1;\nas an index-only scan; and this is very attractive if f() is an expensive-to-compute function. However, PostgreSQL's planner is currently not very smart about such cases. It considers a query to be potentially executable by index-only scan only when all columns needed by the query are available from the index. In this example, x is not needed except in the context f(x), but the planner does not notice that and concludes that an index-only scan is not possible. If an index-only scan seems sufficiently worthwhile, this can be worked around by adding x as an included column, for example \nCREATE INDEX tab_f_x ON tab (f(x)) INCLUDE (x);\nAn additional caveat, if the goal is to avoid recalculating f(x), is that the planner won't necessarily match uses of f(x) that aren't in indexable WHERE clauses to the index column. It will usually get this right in simple queries such as shown above, but not in queries that involve joins. These deficiencies may be remedied in future versions of PostgreSQL. \nPartial indexes also have interesting interactions with index-only scans. Consider the partial index shown in Example 11.3: \nCREATE UNIQUE INDEX tests_success_constraint ON tests (subject, target)\n    WHERE success;\nIn principle, we could do an index-only scan on this index to satisfy a query like \nSELECT target FROM tests WHERE subject = 'some-subject' AND success;",
+     "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html#INDEXES-INDEX-ONLY-SCANS",
+     "page": "indexes-index-only-scans",
+     "rank": 0.0281
+    },
+    "catalog:server": {
+     "chunk_id": "catalog:server",
+     "kind": "catalog",
+     "version": 18,
+     "title": "Server settings",
+     "body": "PostgreSQL server_version_num 180007; database time zone America/Los_Angeles (fixed at the database level for every session); database collation en_US.utf8 (LC_COLLATE).",
+     "url": null,
+     "page": null,
+     "rank": 1
+    }
+   },
+   "graded": {
+    "catalog:customers:indexes": 1,
+    "catalog:customers.email:stats": 1,
+    "pg18:indexes-expressional#indexes-expressional:1": 2,
+    "pg18:runtime-config-query#runtime-config-query-constants:1": 0,
+    "pg18:runtime-config-query#runtime-config-query-enable:1": 0,
+    "pg18:indexes-bitmap-scans#indexes-bitmap-scans:1": 0,
+    "pg18:indexes-index-only-scans#indexes-index-only-scans:1": 0,
+    "pg18:indexes-index-only-scans#indexes-index-only-scans:5": 0,
+    "catalog:server": 1
+   },
+   "log": [
+    {
+     "round": 1,
+     "queries": [
+      "functional index lower",
+      "LIKE prefix index optimization",
+      "index-only scan PostgreSQL"
+     ],
+     "facts": [
+      "catalog:customers.email:stats",
+      "catalog:customers:indexes"
+     ],
+     "new": [
+      "catalog:customers:indexes",
+      "catalog:customers.email:stats",
+      "pg18:indexes-expressional#indexes-expressional:1",
+      "pg18:runtime-config-query#runtime-config-query-constants:1",
+      "pg18:runtime-config-query#runtime-config-query-enable:1",
+      "pg18:indexes-bitmap-scans#indexes-bitmap-scans:1",
+      "pg18:indexes-index-only-scans#indexes-index-only-scans:1",
+      "pg18:indexes-index-only-scans#indexes-index-only-scans:5",
+      "catalog:server"
+     ]
+    }
+   ],
+   "pending_queries": [],
+   "diagnosis": "The query performs a sequential scan on the 200k-row customers table to evaluate lower(email) LIKE 'shared31%'. The filter is highly selective (only 52 rows match), but the scan reads all rows, causing 115 ms execution time. A functional B-tree index on lower(email) would enable an index range scan for the prefix pattern, eliminating the full table scan.",
+   "last_new": [
+    "catalog:customers:indexes",
+    "catalog:customers.email:stats",
+    "pg18:indexes-expressional#indexes-expressional:1",
+    "pg18:runtime-config-query#runtime-config-query-constants:1",
+    "pg18:runtime-config-query#runtime-config-query-enable:1",
+    "pg18:indexes-bitmap-scans#indexes-bitmap-scans:1",
+    "pg18:indexes-index-only-scans#indexes-index-only-scans:1",
+    "pg18:indexes-index-only-scans#indexes-index-only-scans:5",
+    "catalog:server"
+   ],
+   "sufficient": true,
+   "missing": ""
+  },
+  "approval_id": 7,
+  "best": {
+   "n": 1,
+   "candidate": {
+    "diagnosis_of_previous_failure": "",
+    "hypothesis": "The query performs a sequential scan because there is no index supporting the case-insensitive prefix search on `lower(email) LIKE 'shared31%'`. Creating a B-tree expression index on `lower(email)` with the `text_pattern_ops` operator class will allow PostgreSQL to use an index scan for the LIKE predicate, eliminating the full table scan of 200k rows. The sort on the 52 matching rows will remain but is negligible.",
+    "indexes": [
+     "CREATE INDEX qp_customers_lower_email_idx ON customers (lower(email) text_pattern_ops);"
+    ],
+    "rewrite": null,
+    "expected": {
+     "uses_index": "qp_customers_lower_email_idx",
+     "plan_node": "Index Scan",
+     "min_speedup": 5.0
+    },
+    "citations": [
+     {
+      "id": "pg18:indexes-expressional#indexes-expressional:1",
+      "claim": "Indexes on expressions such as lower(col) can be used for case-insensitive comparisons."
+     },
+     {
+      "id": "catalog:customers:indexes",
+      "claim": "The only existing index on customers is the primary key on id; there is no index on email or lower(email)."
+     },
+     {
+      "id": "catalog:customers.email:stats",
+      "claim": "The email column has high cardinality (n_distinct -0.9706) and no most-common values, making an index highly selective for a prefix search."
+     }
+    ],
+    "citations_verified": [
+     {
+      "id": "pg18:indexes-expressional#indexes-expressional:1",
+      "claim": "Indexes on expressions such as lower(col) can be used for case-insensitive comparisons.",
+      "title": "11.7. Indexes on Expressions",
+      "url": "https://www.postgresql.org/docs/18/indexes-expressional.html#INDEXES-EXPRESSIONAL",
+      "kind": "doc",
+      "support_terms": [
+       "case",
+       "comparisons",
+       "expressions",
+       "insensitive",
+       "lower"
+      ]
+     },
+     {
+      "id": "catalog:customers:indexes",
+      "claim": "The only existing index on customers is the primary key on id; there is no index on email or lower(email).",
+      "title": "Indexes on customers",
+      "url": null,
+      "kind": "catalog",
+      "support_terms": [
+       "customers",
+       "existing"
+      ]
+     },
+     {
+      "id": "catalog:customers.email:stats",
+      "claim": "The email column has high cardinality (n_distinct -0.9706) and no most-common values, making an index highly selective for a prefix search.",
+      "title": "pg_stats for customers.email",
+      "url": null,
+      "kind": "catalog",
+      "support_terms": [
+       "common",
+       "email",
+       "most",
+       "n_distinct",
+       "values"
+      ]
+     }
+    ],
+    "citations_dropped": [],
+    "blocked": false
+   },
+   "checks": {
+    "guardrails": {
+     "ok": true,
+     "detail": "all statements validated"
+    },
+    "executes": {
+     "ok": true,
+     "detail": "candidate ran without errors"
+    },
+    "results_match": {
+     "ok": true,
+     "detail": "52 rows identical in the same order"
+    },
+    "speedup": {
+     "ok": true,
+     "detail": "median 113.77 ms -> 0.21 ms = 552.28x (threshold 2.5x)"
+    },
+    "plan_uses_change": {
+     "ok": true,
+     "detail": "plan uses qp_customers_lower_email_idx"
+    }
+   },
+   "failed_checks": [],
+   "passed": true,
+   "speedup": 552.28,
+   "threshold": 2.5,
+   "error": null,
+   "baseline_ms": 113.77,
+   "candidate_ms": 0.206,
+   "candidate_samples_ms": [
+    0.222,
+    0.206,
+    0.176,
+    0.27,
+    0.173
+   ],
+   "baseline_samples_ms": [
+    114.544,
+    122.896,
+    113.77,
+    110.339,
+    110.135
+   ],
+   "candidate_plan": [
+    "Sort (est rows=20, actual rows=52.0) Sort Key: id",
+    "  Index Scan using qp_customers_lower_email_idx on customers (est rows=20, actual rows=52.0) Index Cond: ((lower(email) ~>=~ 'shared31'::text) AND (lower(email) ~<~ 'shared32'::text)) Filter: (lower(email) ~~ 'shared31%'::text)",
+    "Planning 0.09 ms, execution 0.13 ms"
+   ],
+   "baseline_plan": [
+    "Sort (est rows=1000, actual rows=52.0) Sort Key: id",
+    "  Seq Scan on customers (est rows=1000, actual rows=52.0) Filter: (lower(email) ~~ 'shared31%'::text) rows removed by filter=199948",
+    "Planning 0.07 ms, execution 114.47 ms"
+   ],
+   "rows": 52,
+   "expectation_check": {
+    "index_used": true,
+    "plan_node_seen": true,
+    "speedup_vs_expected": "552.28x observed vs 5.0x expected"
+   },
+   "elapsed_s": 7.28
+  },
+  "decision": {
+   "status": "rejected",
+   "reason": "rejected; target unchanged",
+   "applied": null,
+   "new_version": null,
+   "reviewer": "probe"
+  },
+  "target_after": null,
+  "memory_hits": [],
+  "error": null,
+  "inspection": {
+   "plan_lines": [
+    "Sort (est rows=1000, actual rows=52.0, time=115.9 ms) Sort Key: id",
+    "  Seq Scan on customers (est rows=1000, actual rows=52.0, time=115.8 ms) Filter: (lower(email) ~~ 'shared31%'::text) rows removed by filter=199948",
+    "Planning 0.15 ms, execution 115.94 ms"
+   ],
+   "target_timing": {
+    "median_ms": 111.55,
+    "samples_ms": [
+     111.62,
+     110.75,
+     111.55
+    ]
+   },
+   "stats": [
+    {
+     "table": "customers",
+     "column": "email",
+     "null_frac": 0.0,
+     "n_distinct": -0.9706,
+     "correlation": -0.382,
+     "avg_width": 27,
+     "mcv_count": 0,
+     "top_mcv_freq": null,
+     "mcv_for_query_literals": {},
+     "histogram": "present (values withheld)"
+    },
+    {
+     "table": "customers",
+     "column": "id",
+     "null_frac": 0.0,
+     "n_distinct": -1.0,
+     "correlation": 1.0,
+     "avg_width": 8,
+     "mcv_count": 0,
+     "top_mcv_freq": null,
+     "mcv_for_query_literals": {},
+     "histogram": "present (values withheld)"
+    },
+    {
+     "table": "customers",
+     "column": "name",
+     "null_frac": 0.0,
+     "n_distinct": -1.0,
+     "correlation": -0.39,
+     "avg_width": 15,
+     "mcv_count": 0,
+     "top_mcv_freq": null,
+     "mcv_for_query_literals": {},
+     "histogram": "present (values withheld)"
+    },
+    {
+     "table": "customers",
+     "column": "region",
+     "null_frac": 0.0,
+     "n_distinct": 5.0,
+     "correlation": 0.2,
+     "avg_width": 6,
+     "mcv_count": 5,
+     "top_mcv_freq": 0.2025,
+     "mcv_for_query_literals": {},
+     "histogram": "none"
+    }
+   ],
+   "tables": [
+    "customers"
+   ],
+   "server_version_num": 180007,
+   "timezone": "America/Los_Angeles",
+   "schema": {
+    "customers": {
+     "rows": 200000,
+     "columns": {
+      "id": "bigint NOT NULL",
+      "email": "text NOT NULL",
+      "name": "text NOT NULL",
+      "region": "text NOT NULL",
+      "referred_by": "bigint",
+      "created_at": "timestamp with time zone NOT NULL"
+     },
+     "indexes": {
+      "customers_pkey": "CREATE UNIQUE INDEX customers_pkey ON public.customers USING btree (id)"
+     },
+     "unique_keys": [
+      [
+       "id"
+      ]
+     ],
+     "fingerprint": "7d9844fdcc46cd0e89b56d2c2ee643288ce7a7877fc659d2b9486f3be1aa6cb0"
+    }
+   }
+  },
+  "waiting_for_approval": false
+ },
+ "usage": {
+  "calls": 3,
+  "prompt_tokens": 5388,
+  "completion_tokens": 4482,
+  "llm_ms": 131126,
+  "cloud_calls": 3,
+  "local_calls": 0,
+  "failed_calls": 0,
+  "cloud_tokens": 9870,
+  "local_tokens": 0,
+  "local_ms": 0
+ },
+ "events": [
+  {
+   "id": 113,
+   "ts": "2026-11-30T01:02:37.979742+00:00",
+   "seq": 1,
+   "kind": "step",
+   "node": "start",
+   "title": "Run started: customers-email-ci-prefix v1",
+   "detail": {
+    "sql": "SELECT id, name, region\nFROM customers\nWHERE lower(email) LIKE 'shared31%'\nORDER BY id",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "title": "Customers whose email starts with a prefix, case-insensitive"
+   }
+  },
+  {
+   "id": 114,
+   "ts": "2026-11-30T01:02:38.036685+00:00",
+   "seq": 2,
+   "kind": "step",
+   "node": "validate_input",
+   "title": "Validated: one read-only SELECT",
+   "detail": {
+    "parser": "pglast 8 (PostgreSQL 18 grammar)",
+    "tables": [
+     "customers"
+    ]
+   }
+  },
+  {
+   "id": 115,
+   "ts": "2026-11-30T01:02:38.680769+00:00",
+   "seq": 3,
+   "kind": "step",
+   "node": "inspect",
+   "title": "Baseline on target: 111.55 ms (EXPLAIN ANALYZE, read-only role)",
+   "detail": {
+    "plan": [
+     "Sort (est rows=1000, actual rows=52.0, time=115.9 ms) Sort Key: id",
+     "  Seq Scan on customers (est rows=1000, actual rows=52.0, time=115.8 ms) Filter: (lower(email) ~~ 'shared31%'::text) rows removed by filter=199948",
+     "Planning 0.15 ms, execution 115.94 ms"
+    ],
+    "stats": [
+     {
+      "table": "customers",
+      "column": "email",
+      "avg_width": 27,
+      "histogram": "present (values withheld)",
+      "mcv_count": 0,
+      "null_frac": 0.0,
+      "n_distinct": -0.9706,
+      "correlation": -0.382,
+      "top_mcv_freq": null,
+      "mcv_for_query_literals": {}
+     },
+     {
+      "table": "customers",
+      "column": "id",
+      "avg_width": 8,
+      "histogram": "present (values withheld)",
+      "mcv_count": 0,
+      "null_frac": 0.0,
+      "n_distinct": -1.0,
+      "correlation": 1.0,
+      "top_mcv_freq": null,
+      "mcv_for_query_literals": {}
+     },
+     {
+      "table": "customers",
+      "column": "name",
+      "avg_width": 15,
+      "histogram": "present (values withheld)",
+      "mcv_count": 0,
+      "null_frac": 0.0,
+      "n_distinct": -1.0,
+      "correlation": -0.39,
+      "top_mcv_freq": null,
+      "mcv_for_query_literals": {}
+     },
+     {
+      "table": "customers",
+      "column": "region",
+      "avg_width": 6,
+      "histogram": "none",
+      "mcv_count": 5,
+      "null_frac": 0.0,
+      "n_distinct": 5.0,
+      "correlation": 0.2,
+      "top_mcv_freq": 0.2025,
+      "mcv_for_query_literals": {}
+     }
+    ],
+    "tables": [
+     "customers"
+    ],
+    "timing": {
+     "median_ms": 111.55,
+     "samples_ms": [
+      111.62,
+      110.75,
+      111.55
+     ]
+    },
+    "timezone": "America/Los_Angeles",
+    "server_version_num": 180007
+   }
+  },
+  {
+   "id": 116,
+   "ts": "2026-11-30T01:02:38.72153+00:00",
+   "seq": 4,
+   "kind": "memory",
+   "node": "recall",
+   "title": "No past outcomes for these tables",
+   "detail": {
+    "hits": []
+   }
+  },
+  {
+   "id": 117,
+   "ts": "2026-11-30T01:03:03.935001+00:00",
+   "seq": 5,
+   "kind": "retrieval",
+   "node": "retrieve",
+   "title": "Retrieval round 1/3: 9 new item(s)",
+   "detail": {
+    "items": [
+     {
+      "id": "catalog:customers:indexes",
+      "url": null,
+      "title": "Indexes on customers"
+     },
+     {
+      "id": "catalog:customers.email:stats",
+      "url": null,
+      "title": "pg_stats for customers.email"
+     },
+     {
+      "id": "pg18:indexes-expressional#indexes-expressional:1",
+      "url": "https://www.postgresql.org/docs/18/indexes-expressional.html#INDEXES-EXPRESSIONAL",
+      "title": "11.7. Indexes on Expressions"
+     },
+     {
+      "id": "pg18:runtime-config-query#runtime-config-query-constants:1",
+      "url": "https://www.postgresql.org/docs/18/runtime-config-query.html#RUNTIME-CONFIG-QUERY-CONSTANTS",
+      "title": "Tip"
+     },
+     {
+      "id": "pg18:runtime-config-query#runtime-config-query-enable:1",
+      "url": "https://www.postgresql.org/docs/18/runtime-config-query.html#RUNTIME-CONFIG-QUERY-ENABLE",
+      "title": "19.7.1. Planner Method Configuration"
+     },
+     {
+      "id": "pg18:indexes-bitmap-scans#indexes-bitmap-scans:1",
+      "url": "https://www.postgresql.org/docs/18/indexes-bitmap-scans.html#INDEXES-BITMAP-SCANS",
+      "title": "11.5. Combining Multiple Indexes"
+     },
+     {
+      "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:1",
+      "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html#INDEXES-INDEX-ONLY-SCANS",
+      "title": "11.9. Index-Only Scans and Covering Indexes"
+     },
+     {
+      "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:5",
+      "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html#INDEXES-INDEX-ONLY-SCANS",
+      "title": "11.9. Index-Only Scans and Covering Indexes"
+     },
+     {
+      "id": "catalog:server",
+      "url": null,
+      "title": "Server settings"
+     }
+    ],
+    "queries": [
+     "functional index lower",
+     "LIKE prefix index optimization",
+     "index-only scan PostgreSQL"
+    ],
+    "diagnosis": "The query performs a sequential scan on the 200k-row customers table to evaluate lower(email) LIKE 'shared31%'. The filter is highly selective (only 52 rows match), but the scan reads all rows, causing 115 ms execution time. A functional B-tree index on lower(email) would enable an index range scan for the prefix pattern, eliminating the full table scan.",
+    "catalog_facts": [
+     "catalog:customers.email:stats",
+     "catalog:customers:indexes"
+    ]
+   }
+  },
+  {
+   "id": 118,
+   "ts": "2026-11-30T01:03:57.442961+00:00",
+   "seq": 6,
+   "kind": "retrieval",
+   "node": "grade",
+   "title": "Evidence sufficient: documentation directly supports the fix",
+   "detail": {
+    "grades": [
+     {
+      "id": "catalog:customers:indexes",
+      "why": "Shows existing indexes, confirms no expression index on lower(email).",
+      "relevance": 1
+     },
+     {
+      "id": "catalog:customers.email:stats",
+      "why": "Shows email statistics, indicates high distinctness, supports selectivity.",
+      "relevance": 1
+     },
+     {
+      "id": "pg18:indexes-expressional#indexes-expressional:1",
+      "why": "Documents expression indexes on lower() for case-insensitive queries, exactly the fix.",
+      "relevance": 2
+     },
+     {
+      "id": "pg18:runtime-config-query#runtime-config-query-constants:1",
+      "why": "About cost constants, not related to expression index.",
+      "relevance": 0
+     },
+     {
+      "id": "pg18:runtime-config-query#runtime-config-query-enable:1",
+      "why": "About planner method configuration, not directly related.",
+      "relevance": 0
+     },
+     {
+      "id": "pg18:indexes-bitmap-scans#indexes-bitmap-scans:1",
+      "why": "About combining multiple indexes, not needed for single expression index.",
+      "relevance": 0
+     },
+     {
+      "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:1",
+      "why": "About index-only scans, not directly about expression index creation.",
+      "relevance": 0
+     },
+     {
+      "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:5",
+      "why": "About index-only scans with expression indexes, but not about creating index for LIKE.",
+      "relevance": 0
+     },
+     {
+      "id": "catalog:server",
+      "why": "Server version and settings, confirms PostgreSQL 18.",
+      "relevance": 1
+     }
+    ],
+    "missing": "",
+    "doc_support": [
+     "pg18:indexes-expressional#indexes-expressional:1"
+    ],
+    "next_queries": [],
+    "useful_items": 4,
+    "model_said_sufficient": true
+   }
+  },
+  {
+   "id": 119,
+   "ts": "2026-11-30T01:04:50.121082+00:00",
+   "seq": 7,
+   "kind": "step",
+   "node": "plan",
+   "title": "Attempt 1: The query performs a sequential scan because there is no index supporting the case-insensitive prefix search on `lower(email) LIKE 'shared31%'`. Creating a B-tr",
+   "detail": {
+    "attempt": 1,
+    "indexes": [
+     "CREATE INDEX qp_customers_lower_email_idx ON customers (lower(email) text_pattern_ops);"
+    ],
+    "rewrite": null,
+    "expected": {
+     "plan_node": "Index Scan",
+     "uses_index": "qp_customers_lower_email_idx",
+     "min_speedup": 5.0
+    },
+    "citations": [
+     {
+      "id": "pg18:indexes-expressional#indexes-expressional:1",
+      "claim": "Indexes on expressions such as lower(col) can be used for case-insensitive comparisons."
+     },
+     {
+      "id": "catalog:customers:indexes",
+      "claim": "The only existing index on customers is the primary key on id; there is no index on email or lower(email)."
+     },
+     {
+      "id": "catalog:customers.email:stats",
+      "claim": "The email column has high cardinality (n_distinct -0.9706) and no most-common values, making an index highly selective for a prefix search."
+     }
+    ],
+    "diagnosis_of_previous_failure": ""
+   }
+  },
+  {
+   "id": 120,
+   "ts": "2026-11-30T01:04:50.177779+00:00",
+   "seq": 8,
+   "kind": "step",
+   "node": "check",
+   "title": "Candidate passed validation; citations verified",
+   "detail": {
+    "citations_kept": [
+     {
+      "id": "pg18:indexes-expressional#indexes-expressional:1",
+      "url": "https://www.postgresql.org/docs/18/indexes-expressional.html#INDEXES-EXPRESSIONAL",
+      "kind": "doc",
+      "claim": "Indexes on expressions such as lower(col) can be used for case-insensitive comparisons.",
+      "title": "11.7. Indexes on Expressions",
+      "support_terms": [
+       "case",
+       "comparisons",
+       "expressions",
+       "insensitive",
+       "lower"
+      ]
+     },
+     {
+      "id": "catalog:customers:indexes",
+      "url": null,
+      "kind": "catalog",
+      "claim": "The only existing index on customers is the primary key on id; there is no index on email or lower(email).",
+      "title": "Indexes on customers",
+      "support_terms": [
+       "customers",
+       "existing"
+      ]
+     },
+     {
+      "id": "catalog:customers.email:stats",
+      "url": null,
+      "kind": "catalog",
+      "claim": "The email column has high cardinality (n_distinct -0.9706) and no most-common values, making an index highly selective for a prefix search.",
+      "title": "pg_stats for customers.email",
+      "support_terms": [
+       "common",
+       "email",
+       "most",
+       "n_distinct",
+       "values"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": 121,
+   "ts": "2026-11-30T01:04:57.140835+00:00",
+   "seq": 9,
+   "kind": "step",
+   "node": "test",
+   "title": "Sandbox baseline: 113.77 ms (fresh clone, 1 warm-up discarded, median of 5)",
+   "detail": {
+    "plan": [
+     "Sort (est rows=1000, actual rows=52.0) Sort Key: id",
+     "  Seq Scan on customers (est rows=1000, actual rows=52.0) Filter: (lower(email) ~~ 'shared31%'::text) rows removed by filter=199948",
+     "Planning 0.07 ms, execution 114.47 ms"
+    ],
+    "samples_ms": [
+     114.544,
+     122.896,
+     113.77,
+     110.339,
+     110.135
+    ]
+   }
+  },
+  {
+   "id": 122,
+   "ts": "2026-11-30T01:05:04.437765+00:00",
+   "seq": 10,
+   "kind": "pass",
+   "node": "test",
+   "title": "Attempt 1 PASSED in sandbox: 552.28x, results identical",
+   "detail": {
+    "checks": {
+     "speedup": {
+      "ok": true,
+      "detail": "median 113.77 ms -> 0.21 ms = 552.28x (threshold 2.5x)"
+     },
+     "executes": {
+      "ok": true,
+      "detail": "candidate ran without errors"
+     },
+     "guardrails": {
+      "ok": true,
+      "detail": "all statements validated"
+     },
+     "results_match": {
+      "ok": true,
+      "detail": "52 rows identical in the same order"
+     },
+     "plan_uses_change": {
+      "ok": true,
+      "detail": "plan uses qp_customers_lower_email_idx"
+     }
+    },
+    "speedup": 552.28,
+    "baseline_ms": 113.77,
+    "candidate_ms": 0.206,
+    "candidate_plan": [
+     "Sort (est rows=20, actual rows=52.0) Sort Key: id",
+     "  Index Scan using qp_customers_lower_email_idx on customers (est rows=20, actual rows=52.0) Index Cond: ((lower(email) ~>=~ 'shared31'::text) AND (lower(email) ~<~ 'shared32'::text)) Filter: (lower(email) ~~ 'shared31%'::text)",
+     "Planning 0.09 ms, execution 0.13 ms"
+    ],
+    "expectation_check": {
+     "index_used": true,
+     "plan_node_seen": true,
+     "speedup_vs_expected": "552.28x observed vs 5.0x expected"
+    },
+    "expectation_mismatch": []
+   }
+  },
+  {
+   "id": 123,
+   "ts": "2026-11-30T01:05:04.527739+00:00",
+   "seq": 11,
+   "kind": "approval",
+   "node": "request_approval",
+   "title": "Waiting for human approval #7: nothing touches the target until then",
+   "detail": {
+    "change": {
+     "indexes": [
+      "CREATE INDEX qp_customers_lower_email_idx ON customers (lower(email) text_pattern_ops);"
+     ],
+     "rewrite": null
+    },
+    "speedup": 552.28,
+    "approval_id": 7
+   }
+  },
+  {
+   "id": 124,
+   "ts": "2026-11-30T01:05:04.675393+00:00",
+   "seq": 12,
+   "kind": "warn",
+   "node": "execute",
+   "title": "Executor: rejected (rejected; target unchanged)",
+   "detail": {
+    "applied": null,
+    "reviewer": "probe",
+    "approval_id": 7,
+    "new_version": null
+   }
+  },
+  {
+   "id": 125,
+   "ts": "2026-11-30T01:05:04.837973+00:00",
+   "seq": 13,
+   "kind": "done",
+   "node": "finish",
+   "title": "Run finished: rejected",
+   "detail": {
+    "error": null,
+    "usage": {
+     "calls": 3,
+     "llm_ms": 131126,
+     "prompt_tokens": 5388,
+     "completion_tokens": 4482
+    },
+    "status": "rejected",
+    "attempts": 1,
+    "decision": {
+     "reason": "rejected; target unchanged",
+     "status": "rejected",
+     "applied": null,
+     "reviewer": "probe",
+     "new_version": null
+    },
+    "best_speedup": 552.28,
+    "retrieval_rounds": 1
+   }
+  }
+ ]
+}

@@ -1,0 +1,1145 @@
+{
+ "run": {
+  "run_id": "QP-1130-011835-ed17",
+  "query_key": "orders-quarter-region-revenue",
+  "query_version": 1,
+  "sql_text": "SELECT ship_region, count(*) AS orders, sum(total) AS revenue\nFROM orders\nWHERE created_at >= DATE '2026-07-01' AND created_at < DATE '2026-10-01'\nGROUP BY ship_region\nORDER BY ship_region",
+  "status": "rejected",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "config": {
+   "namespace": "probe-0113-orders-quart-3",
+   "threshold": 2.5,
+   "max_attempts": 3,
+   "llm_calls_per_run": 16,
+   "max_retrieval_rounds": 3
+  },
+  "summary": {
+   "error": null,
+   "usage": {
+    "calls": 3,
+    "llm_ms": 107923,
+    "prompt_tokens": 6211,
+    "completion_tokens": 4925
+   },
+   "status": "rejected",
+   "attempts": 1,
+   "decision": {
+    "reason": "rejected; target unchanged",
+    "status": "rejected",
+    "applied": null,
+    "reviewer": "probe",
+    "new_version": null
+   },
+   "best_speedup": 5.23,
+   "retrieval_rounds": 1
+  },
+  "approval_id": 13,
+  "created_at": "2026-11-30 01:18:35.443298+00:00",
+  "finished_at": "2026-11-30 01:20:50.029180+00:00"
+ },
+ "state": {
+  "status": "rejected",
+  "attempts": [
+   {
+    "n": 1,
+    "candidate": {
+     "diagnosis_of_previous_failure": "",
+     "hypothesis": "The query performs a sequential scan of 3M rows to filter by created_at date range (selecting ~413k rows), then aggregates by ship_region (only 5 distinct values). Creating a covering B-tree index on (created_at, ship_region) INCLUDE (total) will enable an index-only scan that efficiently filters the date range and provides all needed columns (created_at for filter, ship_region for GROUP BY/ORDER BY, total for SUM) without touching the heap. The index scan will read only ~413k index entries instead of 3M table rows, and the 5-group sort is trivial.",
+     "indexes": [
+      "CREATE INDEX qp_orders_created_at_ship_region_total ON public.orders (created_at, ship_region) INCLUDE (total)"
+     ],
+     "rewrite": null,
+     "expected": {
+      "uses_index": "qp_orders_created_at_ship_region_total",
+      "plan_node": "Index Only Scan",
+      "min_speedup": 5.0
+     },
+     "citations": [
+      {
+       "id": "catalog:orders:indexes",
+       "claim": "Only index on orders is the primary key on id; no index exists on created_at or ship_region."
+      },
+      {
+       "id": "catalog:orders.created_at:stats",
+       "claim": "created_at has null_frac 0.0, n_distinct -0.967889 (high cardinality), correlation 0.01 (random physical order), making an index essential for range filtering."
+      },
+      {
+       "id": "catalog:orders.ship_region:stats",
+       "claim": "ship_region has only 5 distinct values (n_distinct 5.0) with low correlation 0.2, so grouping produces few groups."
+      },
+      {
+       "id": "pg18:indexes-ordering#indexes-ordering:1",
+       "claim": "B-tree indexes can deliver rows in sorted order, allowing ORDER BY to be satisfied without a separate sort step when the index matches."
+      }
+     ],
+     "citations_verified": [
+      {
+       "id": "catalog:orders.created_at:stats",
+       "claim": "created_at has null_frac 0.0, n_distinct -0.967889 (high cardinality), correlation 0.01 (random physical order), making an index essential for range filtering.",
+       "title": "pg_stats for orders.created_at",
+       "url": null,
+       "kind": "catalog",
+       "support_terms": [
+        "correlation",
+        "created_at",
+        "n_distinct",
+        "null_frac"
+       ]
+      },
+      {
+       "id": "catalog:orders.ship_region:stats",
+       "claim": "ship_region has only 5 distinct values (n_distinct 5.0) with low correlation 0.2, so grouping produces few groups.",
+       "title": "pg_stats for orders.ship_region",
+       "url": null,
+       "kind": "catalog",
+       "support_terms": [
+        "correlation",
+        "n_distinct",
+        "ship_region",
+        "values"
+       ]
+      },
+      {
+       "id": "pg18:indexes-ordering#indexes-ordering:1",
+       "claim": "B-tree indexes can deliver rows in sorted order, allowing ORDER BY to be satisfied without a separate sort step when the index matches.",
+       "title": "11.4. Indexes and ORDER BY",
+       "url": "https://www.postgresql.org/docs/18/indexes-ordering.html#INDEXES-ORDERING",
+       "kind": "doc",
+       "support_terms": [
+        "deliver",
+        "matches",
+        "order",
+        "separate",
+        "sort",
+        "sorted",
+        "step",
+        "tree"
+       ]
+      }
+     ],
+     "citations_dropped": [
+      {
+       "id": "catalog:orders:indexes",
+       "claim": "Only index on orders is the primary key on id; no index exists on created_at or ship_region.",
+       "reason": "claim not supported by the cited text (shared terms: ['orders'])"
+      }
+     ],
+     "blocked": false
+    },
+    "checks": {
+     "guardrails": {
+      "ok": true,
+      "detail": "all statements validated"
+     },
+     "executes": {
+      "ok": true,
+      "detail": "candidate ran without errors"
+     },
+     "results_match": {
+      "ok": true,
+      "detail": "5 rows identical in the same order"
+     },
+     "speedup": {
+      "ok": true,
+      "detail": "median 812.85 ms -> 155.52 ms = 5.23x (threshold 2.5x)"
+     },
+     "plan_uses_change": {
+      "ok": true,
+      "detail": "plan uses qp_orders_created_at_ship_region_total"
+     }
+    },
+    "failed_checks": [],
+    "passed": true,
+    "speedup": 5.23,
+    "threshold": 2.5,
+    "error": null,
+    "baseline_ms": 812.849,
+    "candidate_ms": 155.522,
+    "candidate_samples_ms": [
+     156.844,
+     155.522,
+     154.923,
+     154.442,
+     162.696
+    ],
+    "baseline_samples_ms": [
+     796.451,
+     949.037,
+     958.413,
+     812.849,
+     801.456
+    ],
+    "candidate_plan": [
+     "Sort (est rows=5, actual rows=5.0) Sort Key: ship_region",
+     "  Aggregate (est rows=5, actual rows=5.0)",
+     "    Index Only Scan using qp_orders_created_at_ship_region_total on orders (est rows=416614, actual rows=413366.0) Index Cond: ((created_at >= '2026-07-01'::date) AND (created_at < '2026-10-01'::date))",
+     "Planning 0.11 ms, execution 156.74 ms"
+    ],
+    "baseline_plan": [
+     "Sort (est rows=5, actual rows=5.0) Sort Key: ship_region",
+     "  Aggregate (est rows=5, actual rows=5.0)",
+     "    Seq Scan on orders (est rows=412564, actual rows=413366.0) Filter: ((created_at >= '2026-07-01'::date) AND (created_at < '2026-10-01'::date)) rows removed by filter=2586999",
+     "Planning 0.09 ms, execution 796.36 ms"
+    ],
+    "rows": 5,
+    "expectation_check": {
+     "index_used": true,
+     "plan_node_seen": true,
+     "speedup_vs_expected": "5.23x observed vs 5.0x expected"
+    },
+    "elapsed_s": 11.12
+   }
+  ],
+  "retrieval": {
+   "rounds": 1,
+   "items": {
+    "catalog:orders:indexes": {
+     "chunk_id": "catalog:orders:indexes",
+     "kind": "catalog",
+     "version": 18,
+     "title": "Indexes on orders",
+     "body": "Existing indexes on orders: CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id).",
+     "url": null,
+     "page": null,
+     "rank": null
+    },
+    "catalog:orders.created_at:stats": {
+     "chunk_id": "catalog:orders.created_at:stats",
+     "kind": "catalog",
+     "version": 18,
+     "title": "pg_stats for orders.created_at",
+     "body": "pg_stats orders.created_at: null_frac 0.0, n_distinct -0.967889, correlation 0.01, most-common-values count 0, top MCV frequency None.",
+     "url": null,
+     "page": null,
+     "rank": null
+    },
+    "catalog:orders.ship_region:stats": {
+     "chunk_id": "catalog:orders.ship_region:stats",
+     "kind": "catalog",
+     "version": 18,
+     "title": "pg_stats for orders.ship_region",
+     "body": "pg_stats orders.ship_region: null_frac 0.0, n_distinct 5.0, correlation 0.2, most-common-values count 5, top MCV frequency 0.2018.",
+     "url": null,
+     "page": null,
+     "rank": null
+    },
+    "pg18:sql-select#sql-for-update-share:5": {
+     "chunk_id": "pg18:sql-select#sql-for-update-share:5",
+     "kind": "doc",
+     "version": 18,
+     "title": "Caution",
+     "body": "According to the SQL standard, a sub-SELECT in the FROM list must have an alias. In PostgreSQL, this alias may be omitted.   ONLY and Inheritance \nThe SQL standard requires parentheses around the table name when writing ONLY, for example SELECT * FROM ONLY (tab1), ONLY (tab2) WHERE .... PostgreSQL considers these parentheses to be optional. \nPostgreSQL allows a trailing * to be written to explicitly specify the non-ONLY behavior of including child tables. The standard does not allow this. \n(These points apply equally to all SQL commands supporting the ONLY option.)   TABLESAMPLE Clause Restrictions \nThe TABLESAMPLE clause is currently accepted only on regular tables and materialized views. According to the SQL standard it should be possible to apply it to any FROM item.   Function Calls in FROM \nPostgreSQL allows a function call to be written directly as a member of the FROM list. In the SQL standard it would be necessary to wrap such a function call in a sub-SELECT; that is, the syntax FROM func(...) alias is approximately equivalent to FROM LATERAL (SELECT func(...)) alias. Note that LATERAL is considered to be implicit; this is because the standard requires LATERAL semantics for an UNNEST() item in FROM. PostgreSQL treats UNNEST() the same as other set-returning functions.   Namespace Available to GROUP BY and ORDER BY \nIn the SQL-92 standard, an ORDER BY clause can only use output column names or numbers, while a GROUP BY clause can only use expressions based on input column names. PostgreSQL extends each of these clauses to allow the other choice as well (but it uses the standard's interpretation if there is ambiguity). PostgreSQL also allows both clauses to specify arbitrary expressions. Note that names appearing in an expression will always be taken as input-column names, not as output-column names. ",
+     "url": "https://www.postgresql.org/docs/18/sql-select.html#SQL-FOR-UPDATE-SHARE",
+     "page": "sql-select",
+     "rank": 1.4
+    },
+    "pg18:sql-select#sql-for-update-share:6": {
+     "chunk_id": "pg18:sql-select#sql-for-update-share:6",
+     "kind": "doc",
+     "version": 18,
+     "title": "Caution",
+     "body": "SQL:1999 and later use a slightly different definition which is not entirely upward compatible with SQL-92. In most cases, however, PostgreSQL will interpret an ORDER BY or GROUP BY expression the same way SQL:1999 does.   Functional Dependencies \nPostgreSQL recognizes functional dependency (allowing columns to be omitted from GROUP BY) only when a table's primary key is included in the GROUP BY list. The SQL standard specifies additional conditions that should be recognized.   LIMIT and OFFSET \nThe clauses LIMIT and OFFSET are PostgreSQL-specific syntax, also used by MySQL. The SQL:2008 standard has introduced the clauses OFFSET ... FETCH {FIRST|NEXT} ... for the same functionality, as shown above in LIMIT Clause. This syntax is also used by IBM DB2. (Applications written for Oracle frequently use a workaround involving the automatically generated rownum column, which is not available in PostgreSQL, to implement the effects of these clauses.)   FOR NO KEY UPDATE, FOR UPDATE, FOR SHARE, FOR KEY SHARE \nAlthough FOR UPDATE appears in the SQL standard, the standard allows it only as an option of DECLARE CURSOR. PostgreSQL allows it in any SELECT query as well as in sub-SELECTs, but this is an extension. The FOR NO KEY UPDATE, FOR SHARE and FOR KEY SHARE variants, as well as the NOWAIT and SKIP LOCKED options, do not appear in the standard.   Data-Modifying Statements in WITH \nPostgreSQL allows INSERT, UPDATE, DELETE, and MERGE to be used as WITH queries. This is not found in the SQL standard.   Nonstandard Clauses \nDISTINCT ON ( ... ) is an extension of the SQL standard. \nROWS FROM( ... ) is an extension of the SQL standard. \nThe MATERIALIZED and NOT MATERIALIZED options of WITH are extensions of the SQL standard.       Submit correction ",
+     "url": "https://www.postgresql.org/docs/18/sql-select.html#SQL-FOR-UPDATE-SHARE",
+     "page": "sql-select",
+     "rank": 1.2
+    },
+    "catalog:server": {
+     "chunk_id": "catalog:server",
+     "kind": "catalog",
+     "version": 18,
+     "title": "Server settings",
+     "body": "PostgreSQL server_version_num 180007; database time zone America/Los_Angeles (fixed at the database level for every session); database collation en_US.utf8 (LC_COLLATE).",
+     "url": null,
+     "page": null,
+     "rank": 1
+    },
+    "pg18:indexes-ordering#indexes-ordering:1": {
+     "chunk_id": "pg18:indexes-ordering#indexes-ordering:1",
+     "kind": "doc",
+     "version": 18,
+     "title": "11.4. Indexes and ORDER BY",
+     "body": "In addition to simply finding the rows to be returned by a query, an index may be able to deliver them in a specific sorted order. This allows a query's ORDER BY specification to be honored without a separate sorting step. Of the index types currently supported by PostgreSQL, only B-tree can produce sorted output \u2014 the other index types return matching rows in an unspecified, implementation-dependent order. \nThe planner will consider satisfying an ORDER BY specification either by scanning an available index that matches the specification, or by scanning the table in physical order and doing an explicit sort. For a query that requires scanning a large fraction of the table, an explicit sort is likely to be faster than using an index because it requires less disk I/O due to following a sequential access pattern. Indexes are more useful when only a few rows need be fetched. An important special case is ORDER BY in combination with LIMIT n: an explicit sort will have to process all the data to identify the first n rows, but if there is an index matching the ORDER BY, the first n rows can be retrieved directly, without scanning the remainder at all. \nBy default, B-tree indexes store their entries in ascending order with nulls last (table TID is treated as a tiebreaker column among otherwise equal entries). This means that a forward scan of an index on column x produces output satisfying ORDER BY x (or more verbosely, ORDER BY x ASC NULLS LAST). The index can also be scanned backward, producing output satisfying ORDER BY x DESC (or more verbosely, ORDER BY x DESC NULLS FIRST, since NULLS FIRST is the default for ORDER BY DESC). \nYou can adjust the ordering of a B-tree index by including the options ASC, DESC, NULLS FIRST, and/or NULLS LAST when creating the index; for example: \nCREATE INDEX test2_info_nulls_low ON test2 (info NULLS FIRST);",
+     "url": "https://www.postgresql.org/docs/18/indexes-ordering.html#INDEXES-ORDERING",
+     "page": "indexes-ordering",
+     "rank": 2.2
+    },
+    "pg18:queries-order#queries-order:1": {
+     "chunk_id": "pg18:queries-order#queries-order:1",
+     "kind": "doc",
+     "version": 18,
+     "title": "7.5. Sorting Rows (ORDER BY)",
+     "body": "After a query has produced an output table (after the select list has been processed) it can optionally be sorted. If sorting is not chosen, the rows will be returned in an unspecified order. The actual order in that case will depend on the scan and join plan types and the order on disk, but it must not be relied on. A particular output ordering can only be guaranteed if the sort step is explicitly chosen. \nThe ORDER BY clause specifies the sort order: \nSELECT select_list\n    FROM table_expression\n    ORDER BY sort_expression1 [ASC | DESC] [NULLS { FIRST | LAST }]\n             [, sort_expression2 [ASC | DESC] [NULLS { FIRST | LAST }] ...]\nThe sort expression(s) can be any expression that would be valid in the query's select list. An example is: \nSELECT a, b FROM table1 ORDER BY a + b, c;\nWhen more than one expression is specified, the later values are used to sort rows that are equal according to the earlier values. Each expression can be followed by an optional ASC or DESC keyword to set the sort direction to ascending or descending. ASC order is the default. Ascending order puts smaller values first, where \u201csmaller\u201d is defined in terms of the < operator. Similarly, descending order is determined with the > operator. [6] \nThe NULLS FIRST and NULLS LAST options can be used to determine whether nulls appear before or after non-null values in the sort ordering. By default, null values sort as if larger than any non-null value; that is, NULLS FIRST is the default for DESC order, and NULLS LAST otherwise. \nNote that the ordering options are considered independently for each sort column. For example ORDER BY x, y DESC means ORDER BY x ASC, y DESC, which is not the same as ORDER BY x DESC, y DESC. ",
+     "url": "https://www.postgresql.org/docs/18/queries-order.html#QUERIES-ORDER",
+     "page": "queries-order",
+     "rank": 1.9
+    },
+    "catalog:orders.total:stats": {
+     "chunk_id": "catalog:orders.total:stats",
+     "kind": "catalog",
+     "version": 18,
+     "title": "pg_stats for orders.total",
+     "body": "pg_stats orders.total: null_frac 0.0, n_distinct 49414.0, correlation -0.001, most-common-values count 1, top MCV frequency 0.0002.",
+     "url": null,
+     "page": null,
+     "rank": 1
+    },
+    "pg18:functions-datetime#functions-datetime:3": {
+     "chunk_id": "pg18:functions-datetime#functions-datetime:3",
+     "kind": "doc",
+     "version": 18,
+     "title": "9.9. Date/Time Functions and Operators",
+     "body": "Subtract argument from current_date (at midnight) \nage(timestamp '1957-06-13') \u2192 62 years 6 mons 10 days   \n clock_timestamp ( ) \u2192 timestamp with time zone \nCurrent date and time (changes during statement execution); see Section 9.9.5 \nclock_timestamp() \u2192 2019-12-23 14:39:53.662522-05   \n current_date \u2192 date \nCurrent date; see Section 9.9.5 \ncurrent_date \u2192 2019-12-23   \n current_time \u2192 time with time zone \nCurrent time of day; see Section 9.9.5 \ncurrent_time \u2192 14:39:53.662522-05   \ncurrent_time ( integer ) \u2192 time with time zone \nCurrent time of day, with limited precision; see Section 9.9.5 \ncurrent_time(2) \u2192 14:39:53.66-05   \n current_timestamp \u2192 timestamp with time zone \nCurrent date and time (start of current transaction); see Section 9.9.5 \ncurrent_timestamp \u2192 2019-12-23 14:39:53.662522-05   \ncurrent_timestamp ( integer ) \u2192 timestamp with time zone \nCurrent date and time (start of current transaction), with limited precision; see Section 9.9.5 \ncurrent_timestamp(0) \u2192 2019-12-23 14:39:53-05   \n date_add ( timestamp with time zone, interval [, text ] ) \u2192 timestamp with time zone \nAdd an interval to a timestamp with time zone, computing times of day and daylight-savings adjustments according to the time zone named by the third argument, or the current TimeZone setting if that is omitted. The form with two arguments is equivalent to the timestamp with time zone + interval operator. \ndate_add('2021-10-31 00:00:00+02'::timestamptz, '1 day'::interval, 'Europe/Warsaw') \u2192 2021-10-31 23:00:00+00   \ndate_bin ( interval, timestamp, timestamp ) \u2192 timestamp \nBin input into specified interval aligned with specified origin; see Section 9.9.3 \ndate_bin('15 minutes', timestamp '2001-02-16 20:38:40', timestamp '2001-02-16 20:05:00') \u2192 2001-02-16 20:35:00   \n date_part ( text, timestamp ) \u2192 double precision \nGet timestamp subfield (equivalent to extract); see Section 9.9.1 \ndate_part('hour', timestamp '2001-02-16 20:38:40') \u2192 20   \ndate_part ( text, interval ) \u2192 double precision \nGet interval subfield (equivalent to extract); see Section 9.9.1 \ndate_part('month', interval '2 years 3 months') \u2192 3   \n date_subtract ( timestamp with time zone, interval [, text ] ) \u2192 timestamp with time zone ",
+     "url": "https://www.postgresql.org/docs/18/functions-datetime.html#FUNCTIONS-DATETIME",
+     "page": "functions-datetime",
+     "rank": 2.4
+    },
+    "pg18:functions-datetime#functions-datetime:2": {
+     "chunk_id": "pg18:functions-datetime#functions-datetime:2",
+     "kind": "doc",
+     "version": 18,
+     "title": "9.9. Date/Time Functions and Operators",
+     "body": "interval '1 day' + interval '1 hour' \u2192 1 day 01:00:00   \ntimestamp + interval \u2192 timestamp \nAdd an interval to a timestamp \ntimestamp '2001-09-28 01:00' + interval '23 hours' \u2192 2001-09-29 00:00:00   \ntime + interval \u2192 time \nAdd an interval to a time \ntime '01:00' + interval '3 hours' \u2192 04:00:00   \n- interval \u2192 interval \nNegate an interval \n- interval '23 hours' \u2192 -23:00:00   \ndate - date \u2192 integer \nSubtract dates, producing the number of days elapsed \ndate '2001-10-01' - date '2001-09-28' \u2192 3   \ndate - integer \u2192 date \nSubtract a number of days from a date \ndate '2001-10-01' - 7 \u2192 2001-09-24   \ndate - interval \u2192 timestamp \nSubtract an interval from a date \ndate '2001-09-28' - interval '1 hour' \u2192 2001-09-27 23:00:00   \ntime - time \u2192 interval \nSubtract times \ntime '05:00' - time '03:00' \u2192 02:00:00   \ntime - interval \u2192 time \nSubtract an interval from a time \ntime '05:00' - interval '2 hours' \u2192 03:00:00   \ntimestamp - interval \u2192 timestamp \nSubtract an interval from a timestamp \ntimestamp '2001-09-28 23:00' - interval '23 hours' \u2192 2001-09-28 00:00:00   \ninterval - interval \u2192 interval \nSubtract intervals \ninterval '1 day' - interval '1 hour' \u2192 1 day -01:00:00   \ntimestamp - timestamp \u2192 interval \nSubtract timestamps (converting 24-hour intervals into days, similarly to justify_hours()) \ntimestamp '2001-09-29 03:00' - timestamp '2001-07-27 12:00' \u2192 63 days 15:00:00   \ninterval * double precision \u2192 interval \nMultiply an interval by a scalar \ninterval '1 second' * 900 \u2192 00:15:00 \ninterval '1 day' * 21 \u2192 21 days \ninterval '1 hour' * 3.5 \u2192 03:30:00   \ninterval / double precision \u2192 interval \nDivide an interval by a scalar \ninterval '1 hour' / 1.5 \u2192 00:40:00      \nTable 9.33. Date/Time Functions       \nFunction \nDescription \nExample(s)     \n age ( timestamp, timestamp ) \u2192 interval \nSubtract arguments, producing a \u201csymbolic\u201d result that uses years and months, rather than just days \nage(timestamp '2001-04-10', timestamp '1957-06-13') \u2192 43 years 9 mons 27 days   \nage ( timestamp ) \u2192 interval ",
+     "url": "https://www.postgresql.org/docs/18/functions-datetime.html#FUNCTIONS-DATETIME",
+     "page": "functions-datetime",
+     "rank": 1.9
+    },
+    "catalog:orders:columns": {
+     "chunk_id": "catalog:orders:columns",
+     "kind": "catalog",
+     "version": 18,
+     "title": "Columns of orders",
+     "body": "Table orders (~3000393 rows) columns: id bigint NOT NULL, customer_id bigint, status text NOT NULL, total numeric(12,2) NOT NULL, created_at timestamp with time zone NOT NULL, ship_region text NOT NULL, coupon_code text. Unique keys: [['id']].",
+     "url": null,
+     "page": null,
+     "rank": 1
+    }
+   },
+   "graded": {
+    "catalog:orders:indexes": 1,
+    "catalog:orders.created_at:stats": 2,
+    "catalog:orders.ship_region:stats": 1,
+    "pg18:sql-select#sql-for-update-share:5": 0,
+    "pg18:sql-select#sql-for-update-share:6": 0,
+    "catalog:server": 0,
+    "pg18:indexes-ordering#indexes-ordering:1": 2,
+    "pg18:queries-order#queries-order:1": 1,
+    "catalog:orders.total:stats": 0,
+    "pg18:functions-datetime#functions-datetime:3": 0,
+    "pg18:functions-datetime#functions-datetime:2": 0,
+    "catalog:orders:columns": 1
+   },
+   "log": [
+    {
+     "round": 1,
+     "queries": [
+      "PostgreSQL 18 covering index INCLUDE clause",
+      "PostgreSQL index-only scan multicolumn index order range query",
+      "PostgreSQL 18 BRIN index vs B-tree for low correlation timestamp"
+     ],
+     "facts": [
+      "catalog:orders.created_at:stats",
+      "catalog:orders.ship_region:stats",
+      "catalog:orders:indexes"
+     ],
+     "new": [
+      "catalog:orders:indexes",
+      "catalog:orders.created_at:stats",
+      "catalog:orders.ship_region:stats",
+      "pg18:sql-select#sql-for-update-share:5",
+      "pg18:sql-select#sql-for-update-share:6",
+      "catalog:server",
+      "pg18:indexes-ordering#indexes-ordering:1",
+      "pg18:queries-order#queries-order:1",
+      "catalog:orders.total:stats",
+      "pg18:functions-datetime#functions-datetime:3",
+      "pg18:functions-datetime#functions-datetime:2",
+      "catalog:orders:columns"
+     ]
+    }
+   ],
+   "pending_queries": [],
+   "diagnosis": "The query performs a sequential scan on the 3M-row orders table, filtering by a date range on created_at (selecting ~13.8% of rows) and grouping by ship_region. No index exists on created_at or ship_region, forcing a full table scan. The low correlation of created_at (0.01) indicates the table is not physically ordered by date, so an index would drastically reduce I/O. A covering B-tree index on (ship_region, created_at) INCLUDE (total) would enable an index-only scan, avoid the final sort (since ship_region leads), and work for any date-range parameter values.",
+   "last_new": [
+    "catalog:orders:indexes",
+    "catalog:orders.created_at:stats",
+    "catalog:orders.ship_region:stats",
+    "pg18:sql-select#sql-for-update-share:5",
+    "pg18:sql-select#sql-for-update-share:6",
+    "catalog:server",
+    "pg18:indexes-ordering#indexes-ordering:1",
+    "pg18:queries-order#queries-order:1",
+    "catalog:orders.total:stats",
+    "pg18:functions-datetime#functions-datetime:3",
+    "pg18:functions-datetime#functions-datetime:2",
+    "catalog:orders:columns"
+   ],
+   "sufficient": true,
+   "missing": ""
+  },
+  "approval_id": 13,
+  "best": {
+   "n": 1,
+   "candidate": {
+    "diagnosis_of_previous_failure": "",
+    "hypothesis": "The query performs a sequential scan of 3M rows to filter by created_at date range (selecting ~413k rows), then aggregates by ship_region (only 5 distinct values). Creating a covering B-tree index on (created_at, ship_region) INCLUDE (total) will enable an index-only scan that efficiently filters the date range and provides all needed columns (created_at for filter, ship_region for GROUP BY/ORDER BY, total for SUM) without touching the heap. The index scan will read only ~413k index entries instead of 3M table rows, and the 5-group sort is trivial.",
+    "indexes": [
+     "CREATE INDEX qp_orders_created_at_ship_region_total ON public.orders (created_at, ship_region) INCLUDE (total)"
+    ],
+    "rewrite": null,
+    "expected": {
+     "uses_index": "qp_orders_created_at_ship_region_total",
+     "plan_node": "Index Only Scan",
+     "min_speedup": 5.0
+    },
+    "citations": [
+     {
+      "id": "catalog:orders:indexes",
+      "claim": "Only index on orders is the primary key on id; no index exists on created_at or ship_region."
+     },
+     {
+      "id": "catalog:orders.created_at:stats",
+      "claim": "created_at has null_frac 0.0, n_distinct -0.967889 (high cardinality), correlation 0.01 (random physical order), making an index essential for range filtering."
+     },
+     {
+      "id": "catalog:orders.ship_region:stats",
+      "claim": "ship_region has only 5 distinct values (n_distinct 5.0) with low correlation 0.2, so grouping produces few groups."
+     },
+     {
+      "id": "pg18:indexes-ordering#indexes-ordering:1",
+      "claim": "B-tree indexes can deliver rows in sorted order, allowing ORDER BY to be satisfied without a separate sort step when the index matches."
+     }
+    ],
+    "citations_verified": [
+     {
+      "id": "catalog:orders.created_at:stats",
+      "claim": "created_at has null_frac 0.0, n_distinct -0.967889 (high cardinality), correlation 0.01 (random physical order), making an index essential for range filtering.",
+      "title": "pg_stats for orders.created_at",
+      "url": null,
+      "kind": "catalog",
+      "support_terms": [
+       "correlation",
+       "created_at",
+       "n_distinct",
+       "null_frac"
+      ]
+     },
+     {
+      "id": "catalog:orders.ship_region:stats",
+      "claim": "ship_region has only 5 distinct values (n_distinct 5.0) with low correlation 0.2, so grouping produces few groups.",
+      "title": "pg_stats for orders.ship_region",
+      "url": null,
+      "kind": "catalog",
+      "support_terms": [
+       "correlation",
+       "n_distinct",
+       "ship_region",
+       "values"
+      ]
+     },
+     {
+      "id": "pg18:indexes-ordering#indexes-ordering:1",
+      "claim": "B-tree indexes can deliver rows in sorted order, allowing ORDER BY to be satisfied without a separate sort step when the index matches.",
+      "title": "11.4. Indexes and ORDER BY",
+      "url": "https://www.postgresql.org/docs/18/indexes-ordering.html#INDEXES-ORDERING",
+      "kind": "doc",
+      "support_terms": [
+       "deliver",
+       "matches",
+       "order",
+       "separate",
+       "sort",
+       "sorted",
+       "step",
+       "tree"
+      ]
+     }
+    ],
+    "citations_dropped": [
+     {
+      "id": "catalog:orders:indexes",
+      "claim": "Only index on orders is the primary key on id; no index exists on created_at or ship_region.",
+      "reason": "claim not supported by the cited text (shared terms: ['orders'])"
+     }
+    ],
+    "blocked": false
+   },
+   "checks": {
+    "guardrails": {
+     "ok": true,
+     "detail": "all statements validated"
+    },
+    "executes": {
+     "ok": true,
+     "detail": "candidate ran without errors"
+    },
+    "results_match": {
+     "ok": true,
+     "detail": "5 rows identical in the same order"
+    },
+    "speedup": {
+     "ok": true,
+     "detail": "median 812.85 ms -> 155.52 ms = 5.23x (threshold 2.5x)"
+    },
+    "plan_uses_change": {
+     "ok": true,
+     "detail": "plan uses qp_orders_created_at_ship_region_total"
+    }
+   },
+   "failed_checks": [],
+   "passed": true,
+   "speedup": 5.23,
+   "threshold": 2.5,
+   "error": null,
+   "baseline_ms": 812.849,
+   "candidate_ms": 155.522,
+   "candidate_samples_ms": [
+    156.844,
+    155.522,
+    154.923,
+    154.442,
+    162.696
+   ],
+   "baseline_samples_ms": [
+    796.451,
+    949.037,
+    958.413,
+    812.849,
+    801.456
+   ],
+   "candidate_plan": [
+    "Sort (est rows=5, actual rows=5.0) Sort Key: ship_region",
+    "  Aggregate (est rows=5, actual rows=5.0)",
+    "    Index Only Scan using qp_orders_created_at_ship_region_total on orders (est rows=416614, actual rows=413366.0) Index Cond: ((created_at >= '2026-07-01'::date) AND (created_at < '2026-10-01'::date))",
+    "Planning 0.11 ms, execution 156.74 ms"
+   ],
+   "baseline_plan": [
+    "Sort (est rows=5, actual rows=5.0) Sort Key: ship_region",
+    "  Aggregate (est rows=5, actual rows=5.0)",
+    "    Seq Scan on orders (est rows=412564, actual rows=413366.0) Filter: ((created_at >= '2026-07-01'::date) AND (created_at < '2026-10-01'::date)) rows removed by filter=2586999",
+    "Planning 0.09 ms, execution 796.36 ms"
+   ],
+   "rows": 5,
+   "expectation_check": {
+    "index_used": true,
+    "plan_node_seen": true,
+    "speedup_vs_expected": "5.23x observed vs 5.0x expected"
+   },
+   "elapsed_s": 11.12
+  },
+  "decision": {
+   "status": "rejected",
+   "reason": "rejected; target unchanged",
+   "applied": null,
+   "new_version": null,
+   "reviewer": "probe"
+  },
+  "target_after": null,
+  "memory_hits": [],
+  "error": null,
+  "inspection": {
+   "plan_lines": [
+    "Sort (est rows=5, actual rows=5.0, time=640.3 ms) Sort Key: ship_region",
+    "  Aggregate (est rows=5, actual rows=5.0, time=640.2 ms)",
+    "    Seq Scan on orders (est rows=414505, actual rows=413366.0, time=518.6 ms) Filter: ((created_at >= '2026-07-01'::date) AND (created_at < '2026-10-01'::date)) rows removed by filter=2586999",
+    "Planning 0.25 ms, execution 640.34 ms"
+   ],
+   "target_timing": {
+    "median_ms": 702.36,
+    "samples_ms": [
+     707.81,
+     702.36,
+     701.74
+    ]
+   },
+   "stats": [
+    {
+     "table": "orders",
+     "column": "created_at",
+     "null_frac": 0.0,
+     "n_distinct": -0.967889,
+     "correlation": 0.01,
+     "avg_width": 8,
+     "mcv_count": 0,
+     "top_mcv_freq": null,
+     "mcv_for_query_literals": {},
+     "histogram": "present (values withheld)"
+    },
+    {
+     "table": "orders",
+     "column": "ship_region",
+     "null_frac": 0.0,
+     "n_distinct": 5.0,
+     "correlation": 0.2,
+     "avg_width": 5,
+     "mcv_count": 5,
+     "top_mcv_freq": 0.2018,
+     "mcv_for_query_literals": {},
+     "histogram": "none"
+    },
+    {
+     "table": "orders",
+     "column": "total",
+     "null_frac": 0.0,
+     "n_distinct": 49414.0,
+     "correlation": -0.001,
+     "avg_width": 6,
+     "mcv_count": 1,
+     "top_mcv_freq": 0.0002,
+     "mcv_for_query_literals": {},
+     "histogram": "present (values withheld)"
+    }
+   ],
+   "tables": [
+    "orders"
+   ],
+   "server_version_num": 180007,
+   "timezone": "America/Los_Angeles",
+   "schema": {
+    "orders": {
+     "rows": 3000393,
+     "columns": {
+      "id": "bigint NOT NULL",
+      "customer_id": "bigint",
+      "status": "text NOT NULL",
+      "total": "numeric(12,2) NOT NULL",
+      "created_at": "timestamp with time zone NOT NULL",
+      "ship_region": "text NOT NULL",
+      "coupon_code": "text"
+     },
+     "indexes": {
+      "orders_pkey": "CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id)"
+     },
+     "unique_keys": [
+      [
+       "id"
+      ]
+     ],
+     "fingerprint": "174296d3f5468264348e5222dc97ed10c1328bb6bd916509e136c37efde66565"
+    }
+   }
+  },
+  "waiting_for_approval": false
+ },
+ "usage": {
+  "calls": 3,
+  "prompt_tokens": 6211,
+  "completion_tokens": 4925,
+  "llm_ms": 107923,
+  "cloud_calls": 3,
+  "local_calls": 0,
+  "failed_calls": 0,
+  "cloud_tokens": 11136,
+  "local_tokens": 0,
+  "local_ms": 0
+ },
+ "events": [
+  {
+   "id": 193,
+   "ts": "2026-11-30T01:18:35.46128+00:00",
+   "seq": 1,
+   "kind": "step",
+   "node": "start",
+   "title": "Run started: orders-quarter-region-revenue v1",
+   "detail": {
+    "sql": "SELECT ship_region, count(*) AS orders, sum(total) AS revenue\nFROM orders\nWHERE created_at >= DATE '2026-07-01' AND created_at < DATE '2026-10-01'\nGROUP BY ship_region\nORDER BY ship_region",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "title": "Orders and revenue per shipping region for one quarter"
+   }
+  },
+  {
+   "id": 194,
+   "ts": "2026-11-30T01:18:35.515708+00:00",
+   "seq": 2,
+   "kind": "step",
+   "node": "validate_input",
+   "title": "Validated: one read-only SELECT",
+   "detail": {
+    "parser": "pglast 8 (PostgreSQL 18 grammar)",
+    "tables": [
+     "orders"
+    ]
+   }
+  },
+  {
+   "id": 195,
+   "ts": "2026-11-30T01:18:38.962732+00:00",
+   "seq": 3,
+   "kind": "step",
+   "node": "inspect",
+   "title": "Baseline on target: 702.36 ms (EXPLAIN ANALYZE, read-only role)",
+   "detail": {
+    "plan": [
+     "Sort (est rows=5, actual rows=5.0, time=640.3 ms) Sort Key: ship_region",
+     "  Aggregate (est rows=5, actual rows=5.0, time=640.2 ms)",
+     "    Seq Scan on orders (est rows=414505, actual rows=413366.0, time=518.6 ms) Filter: ((created_at >= '2026-07-01'::date) AND (created_at < '2026-10-01'::date)) rows removed by filter=2586999",
+     "Planning 0.25 ms, execution 640.34 ms"
+    ],
+    "stats": [
+     {
+      "table": "orders",
+      "column": "created_at",
+      "avg_width": 8,
+      "histogram": "present (values withheld)",
+      "mcv_count": 0,
+      "null_frac": 0.0,
+      "n_distinct": -0.967889,
+      "correlation": 0.01,
+      "top_mcv_freq": null,
+      "mcv_for_query_literals": {}
+     },
+     {
+      "table": "orders",
+      "column": "ship_region",
+      "avg_width": 5,
+      "histogram": "none",
+      "mcv_count": 5,
+      "null_frac": 0.0,
+      "n_distinct": 5.0,
+      "correlation": 0.2,
+      "top_mcv_freq": 0.2018,
+      "mcv_for_query_literals": {}
+     },
+     {
+      "table": "orders",
+      "column": "total",
+      "avg_width": 6,
+      "histogram": "present (values withheld)",
+      "mcv_count": 1,
+      "null_frac": 0.0,
+      "n_distinct": 49414.0,
+      "correlation": -0.001,
+      "top_mcv_freq": 0.0002,
+      "mcv_for_query_literals": {}
+     }
+    ],
+    "tables": [
+     "orders"
+    ],
+    "timing": {
+     "median_ms": 702.36,
+     "samples_ms": [
+      707.81,
+      702.36,
+      701.74
+     ]
+    },
+    "timezone": "America/Los_Angeles",
+    "server_version_num": 180007
+   }
+  },
+  {
+   "id": 196,
+   "ts": "2026-11-30T01:18:39.004994+00:00",
+   "seq": 4,
+   "kind": "memory",
+   "node": "recall",
+   "title": "No past outcomes for these tables",
+   "detail": {
+    "hits": []
+   }
+  },
+  {
+   "id": 197,
+   "ts": "2026-11-30T01:19:21.463606+00:00",
+   "seq": 5,
+   "kind": "retrieval",
+   "node": "retrieve",
+   "title": "Retrieval round 1/3: 12 new item(s)",
+   "detail": {
+    "items": [
+     {
+      "id": "catalog:orders:indexes",
+      "url": null,
+      "title": "Indexes on orders"
+     },
+     {
+      "id": "catalog:orders.created_at:stats",
+      "url": null,
+      "title": "pg_stats for orders.created_at"
+     },
+     {
+      "id": "catalog:orders.ship_region:stats",
+      "url": null,
+      "title": "pg_stats for orders.ship_region"
+     },
+     {
+      "id": "pg18:sql-select#sql-for-update-share:5",
+      "url": "https://www.postgresql.org/docs/18/sql-select.html#SQL-FOR-UPDATE-SHARE",
+      "title": "Caution"
+     },
+     {
+      "id": "pg18:sql-select#sql-for-update-share:6",
+      "url": "https://www.postgresql.org/docs/18/sql-select.html#SQL-FOR-UPDATE-SHARE",
+      "title": "Caution"
+     },
+     {
+      "id": "catalog:server",
+      "url": null,
+      "title": "Server settings"
+     },
+     {
+      "id": "pg18:indexes-ordering#indexes-ordering:1",
+      "url": "https://www.postgresql.org/docs/18/indexes-ordering.html#INDEXES-ORDERING",
+      "title": "11.4. Indexes and ORDER BY"
+     },
+     {
+      "id": "pg18:queries-order#queries-order:1",
+      "url": "https://www.postgresql.org/docs/18/queries-order.html#QUERIES-ORDER",
+      "title": "7.5. Sorting Rows (ORDER BY)"
+     },
+     {
+      "id": "catalog:orders.total:stats",
+      "url": null,
+      "title": "pg_stats for orders.total"
+     },
+     {
+      "id": "pg18:functions-datetime#functions-datetime:3",
+      "url": "https://www.postgresql.org/docs/18/functions-datetime.html#FUNCTIONS-DATETIME",
+      "title": "9.9. Date/Time Functions and Operators"
+     },
+     {
+      "id": "pg18:functions-datetime#functions-datetime:2",
+      "url": "https://www.postgresql.org/docs/18/functions-datetime.html#FUNCTIONS-DATETIME",
+      "title": "9.9. Date/Time Functions and Operators"
+     },
+     {
+      "id": "catalog:orders:columns",
+      "url": null,
+      "title": "Columns of orders"
+     }
+    ],
+    "queries": [
+     "PostgreSQL 18 covering index INCLUDE clause",
+     "PostgreSQL index-only scan multicolumn index order range query",
+     "PostgreSQL 18 BRIN index vs B-tree for low correlation timestamp"
+    ],
+    "diagnosis": "The query performs a sequential scan on the 3M-row orders table, filtering by a date range on created_at (selecting ~13.8% of rows) and grouping by ship_region. No index exists on created_at or ship_region, forcing a full table scan. The low correlation of created_at (0.01) indicates the table is not physically ordered by date, so an index would drastically reduce I/O. A covering B-tree index on (ship_region, created_at) INCLUDE (total) would enable an index-only scan, avoid the final sort (since ship_region leads), and work for any date-range parameter values.",
+    "catalog_facts": [
+     "catalog:orders.created_at:stats",
+     "catalog:orders.ship_region:stats",
+     "catalog:orders:indexes"
+    ]
+   }
+  },
+  {
+   "id": 198,
+   "ts": "2026-11-30T01:19:44.079861+00:00",
+   "seq": 6,
+   "kind": "retrieval",
+   "node": "grade",
+   "title": "Evidence sufficient: documentation directly supports the fix",
+   "detail": {
+    "grades": [
+     {
+      "id": "catalog:orders:indexes",
+      "why": "Shows only primary key exists, confirming no index on created_at or ship_region",
+      "relevance": 1
+     },
+     {
+      "id": "catalog:orders.created_at:stats",
+      "why": "Low correlation (0.01) proves table not physically ordered by date, so index would drastically reduce I/O",
+      "relevance": 2
+     },
+     {
+      "id": "catalog:orders.ship_region:stats",
+      "why": "Shows low cardinality (5 distinct) and moderate correlation, background for grouping column",
+      "relevance": 1
+     },
+     {
+      "id": "pg18:sql-select#sql-for-update-share:5",
+      "why": "Irrelevant: discusses sub-SELECT alias rules",
+      "relevance": 0
+     },
+     {
+      "id": "pg18:sql-select#sql-for-update-share:6",
+      "why": "Irrelevant: discusses ORDER BY/GROUP BY standard compliance",
+      "relevance": 0
+     },
+     {
+      "id": "catalog:server",
+      "why": "Irrelevant: server version and timezone settings",
+      "relevance": 0
+     },
+     {
+      "id": "pg18:indexes-ordering#indexes-ordering:1",
+      "why": "PostgreSQL documentation directly states B-tree indexes can deliver sorted output and avoid explicit sort step",
+      "relevance": 2
+     },
+     {
+      "id": "pg18:queries-order#queries-order:1",
+      "why": "Background on ORDER BY clause but not index-specific",
+      "relevance": 1
+     },
+     {
+      "id": "catalog:orders.total:stats",
+      "why": "Irrelevant: statistics on total column",
+      "relevance": 0
+     },
+     {
+      "id": "pg18:functions-datetime#functions-datetime:3",
+      "why": "Irrelevant: date/time function reference",
+      "relevance": 0
+     },
+     {
+      "id": "pg18:functions-datetime#functions-datetime:2",
+      "why": "Irrelevant: date/time operator reference",
+      "relevance": 0
+     },
+     {
+      "id": "catalog:orders:columns",
+      "why": "Confirms column definitions and NOT NULL constraints for index columns",
+      "relevance": 1
+     }
+    ],
+    "missing": "",
+    "doc_support": [
+     "pg18:indexes-ordering#indexes-ordering:1"
+    ],
+    "next_queries": [],
+    "useful_items": 6,
+    "model_said_sufficient": true
+   }
+  },
+  {
+   "id": 199,
+   "ts": "2026-11-30T01:20:27.177656+00:00",
+   "seq": 7,
+   "kind": "step",
+   "node": "plan",
+   "title": "Attempt 1: The query performs a sequential scan of 3M rows to filter by created_at date range (selecting ~413k rows), then aggregates by ship_region (only 5 distinct value",
+   "detail": {
+    "attempt": 1,
+    "indexes": [
+     "CREATE INDEX qp_orders_created_at_ship_region_total ON public.orders (created_at, ship_region) INCLUDE (total)"
+    ],
+    "rewrite": null,
+    "expected": {
+     "plan_node": "Index Only Scan",
+     "uses_index": "qp_orders_created_at_ship_region_total",
+     "min_speedup": 5.0
+    },
+    "citations": [
+     {
+      "id": "catalog:orders:indexes",
+      "claim": "Only index on orders is the primary key on id; no index exists on created_at or ship_region."
+     },
+     {
+      "id": "catalog:orders.created_at:stats",
+      "claim": "created_at has null_frac 0.0, n_distinct -0.967889 (high cardinality), correlation 0.01 (random physical order), making an index essential for range filtering."
+     },
+     {
+      "id": "catalog:orders.ship_region:stats",
+      "claim": "ship_region has only 5 distinct values (n_distinct 5.0) with low correlation 0.2, so grouping produces few groups."
+     },
+     {
+      "id": "pg18:indexes-ordering#indexes-ordering:1",
+      "claim": "B-tree indexes can deliver rows in sorted order, allowing ORDER BY to be satisfied without a separate sort step when the index matches."
+     }
+    ],
+    "diagnosis_of_previous_failure": ""
+   }
+  },
+  {
+   "id": 200,
+   "ts": "2026-11-30T01:20:27.231488+00:00",
+   "seq": 8,
+   "kind": "warn",
+   "node": "check",
+   "title": "1 citation(s) removed by verification",
+   "detail": {
+    "dropped": [
+     {
+      "id": "catalog:orders:indexes",
+      "claim": "Only index on orders is the primary key on id; no index exists on created_at or ship_region.",
+      "reason": "claim not supported by the cited text (shared terms: ['orders'])"
+     }
+    ]
+   }
+  },
+  {
+   "id": 201,
+   "ts": "2026-11-30T01:20:27.250511+00:00",
+   "seq": 9,
+   "kind": "step",
+   "node": "check",
+   "title": "Candidate passed validation; citations verified",
+   "detail": {
+    "citations_kept": [
+     {
+      "id": "catalog:orders.created_at:stats",
+      "url": null,
+      "kind": "catalog",
+      "claim": "created_at has null_frac 0.0, n_distinct -0.967889 (high cardinality), correlation 0.01 (random physical order), making an index essential for range filtering.",
+      "title": "pg_stats for orders.created_at",
+      "support_terms": [
+       "correlation",
+       "created_at",
+       "n_distinct",
+       "null_frac"
+      ]
+     },
+     {
+      "id": "catalog:orders.ship_region:stats",
+      "url": null,
+      "kind": "catalog",
+      "claim": "ship_region has only 5 distinct values (n_distinct 5.0) with low correlation 0.2, so grouping produces few groups.",
+      "title": "pg_stats for orders.ship_region",
+      "support_terms": [
+       "correlation",
+       "n_distinct",
+       "ship_region",
+       "values"
+      ]
+     },
+     {
+      "id": "pg18:indexes-ordering#indexes-ordering:1",
+      "url": "https://www.postgresql.org/docs/18/indexes-ordering.html#INDEXES-ORDERING",
+      "kind": "doc",
+      "claim": "B-tree indexes can deliver rows in sorted order, allowing ORDER BY to be satisfied without a separate sort step when the index matches.",
+      "title": "11.4. Indexes and ORDER BY",
+      "support_terms": [
+       "deliver",
+       "matches",
+       "order",
+       "separate",
+       "sort",
+       "sorted",
+       "step",
+       "tree"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": 202,
+   "ts": "2026-11-30T01:20:38.661407+00:00",
+   "seq": 10,
+   "kind": "step",
+   "node": "test",
+   "title": "Sandbox baseline: 812.849 ms (fresh clone, 1 warm-up discarded, median of 5)",
+   "detail": {
+    "plan": [
+     "Sort (est rows=5, actual rows=5.0) Sort Key: ship_region",
+     "  Aggregate (est rows=5, actual rows=5.0)",
+     "    Seq Scan on orders (est rows=412564, actual rows=413366.0) Filter: ((created_at >= '2026-07-01'::date) AND (created_at < '2026-10-01'::date)) rows removed by filter=2586999",
+     "Planning 0.09 ms, execution 796.36 ms"
+    ],
+    "samples_ms": [
+     796.451,
+     949.037,
+     958.413,
+     812.849,
+     801.456
+    ]
+   }
+  },
+  {
+   "id": 203,
+   "ts": "2026-11-30T01:20:49.797577+00:00",
+   "seq": 11,
+   "kind": "pass",
+   "node": "test",
+   "title": "Attempt 1 PASSED in sandbox: 5.23x, results identical",
+   "detail": {
+    "checks": {
+     "speedup": {
+      "ok": true,
+      "detail": "median 812.85 ms -> 155.52 ms = 5.23x (threshold 2.5x)"
+     },
+     "executes": {
+      "ok": true,
+      "detail": "candidate ran without errors"
+     },
+     "guardrails": {
+      "ok": true,
+      "detail": "all statements validated"
+     },
+     "results_match": {
+      "ok": true,
+      "detail": "5 rows identical in the same order"
+     },
+     "plan_uses_change": {
+      "ok": true,
+      "detail": "plan uses qp_orders_created_at_ship_region_total"
+     }
+    },
+    "speedup": 5.23,
+    "baseline_ms": 812.849,
+    "candidate_ms": 155.522,
+    "candidate_plan": [
+     "Sort (est rows=5, actual rows=5.0) Sort Key: ship_region",
+     "  Aggregate (est rows=5, actual rows=5.0)",
+     "    Index Only Scan using qp_orders_created_at_ship_region_total on orders (est rows=416614, actual rows=413366.0) Index Cond: ((created_at >= '2026-07-01'::date) AND (created_at < '2026-10-01'::date))",
+     "Planning 0.11 ms, execution 156.74 ms"
+    ],
+    "expectation_check": {
+     "index_used": true,
+     "plan_node_seen": true,
+     "speedup_vs_expected": "5.23x observed vs 5.0x expected"
+    },
+    "expectation_mismatch": []
+   }
+  },
+  {
+   "id": 204,
+   "ts": "2026-11-30T01:20:49.885088+00:00",
+   "seq": 12,
+   "kind": "approval",
+   "node": "request_approval",
+   "title": "Waiting for human approval #13: nothing touches the target until then",
+   "detail": {
+    "change": {
+     "indexes": [
+      "CREATE INDEX qp_orders_created_at_ship_region_total ON public.orders (created_at, ship_region) INCLUDE (total)"
+     ],
+     "rewrite": null
+    },
+    "speedup": 5.23,
+    "approval_id": 13
+   }
+  },
+  {
+   "id": 205,
+   "ts": "2026-11-30T01:20:49.971171+00:00",
+   "seq": 13,
+   "kind": "warn",
+   "node": "execute",
+   "title": "Executor: rejected (rejected; target unchanged)",
+   "detail": {
+    "applied": null,
+    "reviewer": "probe",
+    "approval_id": 13,
+    "new_version": null
+   }
+  },
+  {
+   "id": 206,
+   "ts": "2026-11-30T01:20:50.049779+00:00",
+   "seq": 14,
+   "kind": "done",
+   "node": "finish",
+   "title": "Run finished: rejected",
+   "detail": {
+    "error": null,
+    "usage": {
+     "calls": 3,
+     "llm_ms": 107923,
+     "prompt_tokens": 6211,
+     "completion_tokens": 4925
+    },
+    "status": "rejected",
+    "attempts": 1,
+    "decision": {
+     "reason": "rejected; target unchanged",
+     "status": "rejected",
+     "applied": null,
+     "reviewer": "probe",
+     "new_version": null
+    },
+    "best_speedup": 5.23,
+    "retrieval_rounds": 1
+   }
+  }
+ ]
+}

@@ -1,0 +1,1387 @@
+{
+ "run": {
+  "run_id": "QP-1130-001814-000c",
+  "query_key": "customers-email-prefix",
+  "query_version": 1,
+  "sql_text": "SELECT id, name, region\nFROM customers\nWHERE email LIKE 'shared31%'\nORDER BY id",
+  "status": "awaiting_approval",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "config": {
+   "namespace": "app",
+   "threshold": 2.5,
+   "max_attempts": 3,
+   "llm_calls_per_run": 16,
+   "max_retrieval_rounds": 3
+  },
+  "summary": {},
+  "approval_id": 4,
+  "created_at": "2026-11-30 00:18:14.984074+00:00",
+  "finished_at": null
+ },
+ "state": {
+  "status": "awaiting_approval",
+  "attempts": [
+   {
+    "n": 1,
+    "candidate": {
+     "diagnosis_of_previous_failure": "",
+     "hypothesis": "The query performs a sequential scan because there is no index on the email column. The WHERE clause uses a left-anchored LIKE pattern ('shared31%'), which a B-tree index can support. However, the database uses a non-C locale (en_US.utf8), so the index must be created with the text_pattern_ops operator class to enable pattern matching. Adding such an index will allow an Index Scan (or Index Only Scan) to quickly locate the ~52 matching rows, eliminating the sequential scan of 200k rows. The ORDER BY id will still require a Sort node, but sorting 52 rows is negligible.",
+     "indexes": [
+      "CREATE INDEX qp_customers_email_prefix ON customers (email text_pattern_ops);"
+     ],
+     "rewrite": null,
+     "expected": {
+      "uses_index": "qp_customers_email_prefix",
+      "plan_node": "Index Scan",
+      "min_speedup": 10.0
+     },
+     "citations": [
+      {
+       "id": "pg18:indexes-types#indexes-types-btree:1",
+       "claim": "B-tree indexes can be used for LIKE queries with a constant left-anchored pattern, but a non-C locale requires a special operator class (text_pattern_ops) for pattern matching."
+      },
+      {
+       "id": "pg18:indexes-ordering#indexes-ordering:1",
+       "claim": "An index can deliver rows in sorted order to satisfy ORDER BY, but only B-tree indexes produce sorted output; the planner may still choose an explicit sort if the index order does not match."
+      },
+      {
+       "id": "catalog:customers:indexes",
+       "claim": "The only existing index on customers is the primary key on id; there is no index on email."
+      },
+      {
+       "id": "catalog:customers:columns",
+       "claim": "The email column is of type text NOT NULL, making it suitable for a B-tree index with text_pattern_ops."
+      }
+     ],
+     "citations_verified": [
+      {
+       "id": "pg18:indexes-types#indexes-types-btree:1",
+       "claim": "B-tree indexes can be used for LIKE queries with a constant left-anchored pattern, but a non-C locale requires a special operator class (text_pattern_ops) for pattern matching.",
+       "title": "11.2.1. B-Tree",
+       "url": "https://www.postgresql.org/docs/18/indexes-types.html#INDEXES-TYPES-BTREE",
+       "kind": "doc",
+       "support_terms": [
+        "anchored",
+        "class",
+        "constant",
+        "like",
+        "locale",
+        "matching",
+        "operator",
+        "pattern"
+       ]
+      },
+      {
+       "id": "pg18:indexes-ordering#indexes-ordering:1",
+       "claim": "An index can deliver rows in sorted order to satisfy ORDER BY, but only B-tree indexes produce sorted output; the planner may still choose an explicit sort if the index order does not match.",
+       "title": "11.4. Indexes and ORDER BY",
+       "url": "https://www.postgresql.org/docs/18/indexes-ordering.html#INDEXES-ORDERING",
+       "kind": "doc",
+       "support_terms": [
+        "deliver",
+        "explicit",
+        "order",
+        "output",
+        "planner",
+        "produce",
+        "sort",
+        "sorted"
+       ]
+      },
+      {
+       "id": "catalog:customers:indexes",
+       "claim": "The only existing index on customers is the primary key on id; there is no index on email.",
+       "title": "Indexes on customers",
+       "url": null,
+       "kind": "catalog",
+       "support_terms": [
+        "customers",
+        "existing"
+       ]
+      },
+      {
+       "id": "catalog:customers:columns",
+       "claim": "The email column is of type text NOT NULL, making it suitable for a B-tree index with text_pattern_ops.",
+       "title": "Columns of customers",
+       "url": null,
+       "kind": "catalog",
+       "support_terms": [
+        "email",
+        "null",
+        "text"
+       ]
+      }
+     ],
+     "citations_dropped": [],
+     "blocked": false
+    },
+    "checks": {
+     "guardrails": {
+      "ok": true,
+      "detail": "all statements validated"
+     },
+     "executes": {
+      "ok": true,
+      "detail": "candidate ran without errors"
+     },
+     "results_match": {
+      "ok": true,
+      "detail": "52 rows identical in the same order"
+     },
+     "speedup": {
+      "ok": true,
+      "detail": "median 21.59 ms -> 3.35 ms = 6.44x (threshold 2.5x)"
+     },
+     "plan_uses_change": {
+      "ok": true,
+      "detail": "plan uses qp_customers_email_prefix"
+     }
+    },
+    "failed_checks": [],
+    "passed": true,
+    "speedup": 6.44,
+    "threshold": 2.5,
+    "error": null,
+    "baseline_ms": 21.592,
+    "candidate_ms": 3.354,
+    "candidate_samples_ms": [
+     2.303,
+     10.471,
+     0.382,
+     3.354,
+     4.278
+    ],
+    "baseline_samples_ms": [
+     21.592,
+     22.073,
+     21.865,
+     20.308,
+     20.459
+    ],
+    "candidate_plan": [
+     "Sort (est rows=20, actual rows=52.0) Sort Key: id",
+     "  Index Scan using qp_customers_email_prefix on customers (est rows=20, actual rows=52.0) Index Cond: ((email ~>=~ 'shared31'::text) AND (email ~<~ 'shared32'::text)) Filter: (email ~~ 'shared31%'::text)",
+     "Planning 0.37 ms, execution 1.93 ms"
+    ],
+    "baseline_plan": [
+     "Sort (est rows=20, actual rows=52.0) Sort Key: id",
+     "  Seq Scan on customers (est rows=20, actual rows=52.0) Filter: (email ~~ 'shared31%'::text) rows removed by filter=199948",
+     "Planning 0.10 ms, execution 21.50 ms"
+    ],
+    "rows": 52,
+    "expectation_check": {
+     "index_used": true,
+     "plan_node_seen": true,
+     "speedup_vs_expected": "6.44x observed vs 10.0x expected"
+    },
+    "elapsed_s": 11.09
+   }
+  ],
+  "retrieval": {
+   "rounds": 3,
+   "items": {
+    "catalog:server": {
+     "chunk_id": "catalog:server",
+     "kind": "catalog",
+     "version": 18,
+     "title": "Server settings",
+     "body": "PostgreSQL server_version_num 180007; database time zone America/Los_Angeles (fixed at the database level for every session); database collation en_US.utf8 (LC_COLLATE).",
+     "url": null,
+     "page": null,
+     "rank": null
+    },
+    "catalog:customers:columns": {
+     "chunk_id": "catalog:customers:columns",
+     "kind": "catalog",
+     "version": 18,
+     "title": "Columns of customers",
+     "body": "Table customers (~200000 rows) columns: id bigint NOT NULL, email text NOT NULL, name text NOT NULL, region text NOT NULL, referred_by bigint, created_at timestamp with time zone NOT NULL. Unique keys: [['id']].",
+     "url": null,
+     "page": null,
+     "rank": null
+    },
+    "catalog:customers:indexes": {
+     "chunk_id": "catalog:customers:indexes",
+     "kind": "catalog",
+     "version": 18,
+     "title": "Indexes on customers",
+     "body": "Existing indexes on customers: CREATE UNIQUE INDEX customers_pkey ON public.customers USING btree (id).",
+     "url": null,
+     "page": null,
+     "rank": null
+    },
+    "pg18:sql-select#sql-for-update-share:5": {
+     "chunk_id": "pg18:sql-select#sql-for-update-share:5",
+     "kind": "doc",
+     "version": 18,
+     "title": "Caution",
+     "body": "According to the SQL standard, a sub-SELECT in the FROM list must have an alias. In PostgreSQL, this alias may be omitted.   ONLY and Inheritance \nThe SQL standard requires parentheses around the table name when writing ONLY, for example SELECT * FROM ONLY (tab1), ONLY (tab2) WHERE .... PostgreSQL considers these parentheses to be optional. \nPostgreSQL allows a trailing * to be written to explicitly specify the non-ONLY behavior of including child tables. The standard does not allow this. \n(These points apply equally to all SQL commands supporting the ONLY option.)   TABLESAMPLE Clause Restrictions \nThe TABLESAMPLE clause is currently accepted only on regular tables and materialized views. According to the SQL standard it should be possible to apply it to any FROM item.   Function Calls in FROM \nPostgreSQL allows a function call to be written directly as a member of the FROM list. In the SQL standard it would be necessary to wrap such a function call in a sub-SELECT; that is, the syntax FROM func(...) alias is approximately equivalent to FROM LATERAL (SELECT func(...)) alias. Note that LATERAL is considered to be implicit; this is because the standard requires LATERAL semantics for an UNNEST() item in FROM. PostgreSQL treats UNNEST() the same as other set-returning functions.   Namespace Available to GROUP BY and ORDER BY \nIn the SQL-92 standard, an ORDER BY clause can only use output column names or numbers, while a GROUP BY clause can only use expressions based on input column names. PostgreSQL extends each of these clauses to allow the other choice as well (but it uses the standard's interpretation if there is ambiguity). PostgreSQL also allows both clauses to specify arbitrary expressions. Note that names appearing in an expression will always be taken as input-column names, not as output-column names. ",
+     "url": "https://www.postgresql.org/docs/18/sql-select.html#SQL-FOR-UPDATE-SHARE",
+     "page": "sql-select",
+     "rank": 0.7
+    },
+    "pg18:runtime-config-client#runtime-config-client-other:1": {
+     "chunk_id": "pg18:runtime-config-client#runtime-config-client-other:1",
+     "kind": "doc",
+     "version": 18,
+     "title": "19.11.4. Other Defaults",
+     "body": "dynamic_library_path (string)   # \nIf a dynamically loadable module needs to be opened and the file name specified in the CREATE FUNCTION or LOAD command does not have a directory component (i.e., the name does not contain a slash), the system will search this path for the required file. \nThe value for dynamic_library_path must be a list of absolute directory paths separated by colons (or semi-colons on Windows). If a list element starts with the special string $libdir, the compiled-in PostgreSQL package library directory is substituted for $libdir; this is where the modules provided by the standard PostgreSQL distribution are installed. (Use pg_config --pkglibdir to find out the name of this directory.) For example: \ndynamic_library_path = '/usr/local/lib/postgresql:/home/my_project/lib:$libdir'\nor, in a Windows environment: \ndynamic_library_path = 'C:\\tools\\postgresql;H:\\my_project\\lib;$libdir'\nThe default value for this parameter is '$libdir'. If the value is set to an empty string, the automatic path search is turned off. \nThis parameter can be changed at run time by superusers and users with the appropriate SET privilege, but a setting done that way will only persist until the end of the client connection, so this method should be reserved for development purposes. The recommended way to set this parameter is in the postgresql.conf configuration file.  \nextension_control_path (string)  # \nA path to search for extensions, specifically extension control files (name.control). The remaining extension script and secondary control files are then loaded from the same directory where the primary control file was found. See Section 36.17.1 for details. \nThe value for extension_control_path must be a list of absolute directory paths separated by colons (or semi-colons on Windows). If a list element starts with the special string $system, the compiled-in PostgreSQL extension directory is substituted for $system; this is where the extensions provided by the standard PostgreSQL distribution are installed. (Use pg_config --sharedir to find out the name of this directory.) For example: \nextension_control_path = '/usr/local/share/postgresql:/home/my_project/share:$system'\nor, in a Windows environment: \nextension_control_path = 'C:\\tools\\postgresql;H:\\my_project\\share;$system'",
+     "url": "https://www.postgresql.org/docs/18/runtime-config-client.html#RUNTIME-CONFIG-CLIENT-OTHER",
+     "page": "runtime-config-client",
+     "rank": 0.6
+    },
+    "pg18:queries-order#queries-order:1": {
+     "chunk_id": "pg18:queries-order#queries-order:1",
+     "kind": "doc",
+     "version": 18,
+     "title": "7.5. Sorting Rows (ORDER BY)",
+     "body": "After a query has produced an output table (after the select list has been processed) it can optionally be sorted. If sorting is not chosen, the rows will be returned in an unspecified order. The actual order in that case will depend on the scan and join plan types and the order on disk, but it must not be relied on. A particular output ordering can only be guaranteed if the sort step is explicitly chosen. \nThe ORDER BY clause specifies the sort order: \nSELECT select_list\n    FROM table_expression\n    ORDER BY sort_expression1 [ASC | DESC] [NULLS { FIRST | LAST }]\n             [, sort_expression2 [ASC | DESC] [NULLS { FIRST | LAST }] ...]\nThe sort expression(s) can be any expression that would be valid in the query's select list. An example is: \nSELECT a, b FROM table1 ORDER BY a + b, c;\nWhen more than one expression is specified, the later values are used to sort rows that are equal according to the earlier values. Each expression can be followed by an optional ASC or DESC keyword to set the sort direction to ascending or descending. ASC order is the default. Ascending order puts smaller values first, where \u201csmaller\u201d is defined in terms of the < operator. Similarly, descending order is determined with the > operator. [6] \nThe NULLS FIRST and NULLS LAST options can be used to determine whether nulls appear before or after non-null values in the sort ordering. By default, null values sort as if larger than any non-null value; that is, NULLS FIRST is the default for DESC order, and NULLS LAST otherwise. \nNote that the ordering options are considered independently for each sort column. For example ORDER BY x, y DESC means ORDER BY x ASC, y DESC, which is not the same as ORDER BY x DESC, y DESC. ",
+     "url": "https://www.postgresql.org/docs/18/queries-order.html#QUERIES-ORDER",
+     "page": "queries-order",
+     "rank": 1.8
+    },
+    "pg18:indexes-ordering#indexes-ordering:1": {
+     "chunk_id": "pg18:indexes-ordering#indexes-ordering:1",
+     "kind": "doc",
+     "version": 18,
+     "title": "11.4. Indexes and ORDER BY",
+     "body": "In addition to simply finding the rows to be returned by a query, an index may be able to deliver them in a specific sorted order. This allows a query's ORDER BY specification to be honored without a separate sorting step. Of the index types currently supported by PostgreSQL, only B-tree can produce sorted output \u2014 the other index types return matching rows in an unspecified, implementation-dependent order. \nThe planner will consider satisfying an ORDER BY specification either by scanning an available index that matches the specification, or by scanning the table in physical order and doing an explicit sort. For a query that requires scanning a large fraction of the table, an explicit sort is likely to be faster than using an index because it requires less disk I/O due to following a sequential access pattern. Indexes are more useful when only a few rows need be fetched. An important special case is ORDER BY in combination with LIMIT n: an explicit sort will have to process all the data to identify the first n rows, but if there is an index matching the ORDER BY, the first n rows can be retrieved directly, without scanning the remainder at all. \nBy default, B-tree indexes store their entries in ascending order with nulls last (table TID is treated as a tiebreaker column among otherwise equal entries). This means that a forward scan of an index on column x produces output satisfying ORDER BY x (or more verbosely, ORDER BY x ASC NULLS LAST). The index can also be scanned backward, producing output satisfying ORDER BY x DESC (or more verbosely, ORDER BY x DESC NULLS FIRST, since NULLS FIRST is the default for ORDER BY DESC). \nYou can adjust the ordering of a B-tree index by including the options ASC, DESC, NULLS FIRST, and/or NULLS LAST when creating the index; for example: \nCREATE INDEX test2_info_nulls_low ON test2 (info NULLS FIRST);",
+     "url": "https://www.postgresql.org/docs/18/indexes-ordering.html#INDEXES-ORDERING",
+     "page": "indexes-ordering",
+     "rank": 1.6
+    },
+    "pg18:indexes-index-only-scans#indexes-index-only-scans:4": {
+     "chunk_id": "pg18:indexes-index-only-scans#indexes-index-only-scans:4",
+     "kind": "doc",
+     "version": 18,
+     "title": "11.9. Index-Only Scans and Covering Indexes",
+     "body": "It's wise to be conservative about adding non-key payload columns to an index, especially wide columns. If an index tuple exceeds the maximum size allowed for the index type, data insertion will fail. In any case, non-key columns duplicate data from the index's table and bloat the size of the index, thus potentially slowing searches. And remember that there is little point in including payload columns in an index unless the table changes slowly enough that an index-only scan is likely to not need to access the heap. If the heap tuple must be visited anyway, it costs nothing more to get the column's value from there. Other restrictions are that expressions are not currently supported as included columns, and that only B-tree, GiST and SP-GiST indexes currently support included columns. \nBefore PostgreSQL had the INCLUDE feature, people sometimes made covering indexes by writing the payload columns as ordinary index columns, that is writing \nCREATE INDEX tab_x_y ON tab(x, y);\neven though they had no intention of ever using y as part of a WHERE clause. This works fine as long as the extra columns are trailing columns; making them be leading columns is unwise for the reasons explained in Section 11.3. However, this method doesn't support the case where you want the index to enforce uniqueness on the key column(s). \nSuffix truncation always removes non-key columns from upper B-Tree levels. As payload columns, they are never used to guide index scans. The truncation process also removes one or more trailing key column(s) when the remaining prefix of key column(s) happens to be sufficient to describe tuples on the lowest B-Tree level. In practice, covering indexes without an INCLUDE clause often avoid storing columns that are effectively payload in the upper levels. However, explicitly defining payload columns as non-key columns reliably keeps the tuples in upper levels small. ",
+     "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html#INDEXES-INDEX-ONLY-SCANS",
+     "page": "indexes-index-only-scans",
+     "rank": 0.0005
+    },
+    "pg18:sql-createindex#sql-createindex-storage-parameters:4": {
+     "chunk_id": "pg18:sql-createindex#sql-createindex-storage-parameters:4",
+     "kind": "doc",
+     "version": 18,
+     "title": "Note",
+     "body": "Concurrent builds for indexes on partitioned tables are currently not supported. However, you may concurrently build the index on each partition individually and then finally create the partitioned index non-concurrently in order to reduce the time where writes to the partitioned table will be locked out. In this case, building the partitioned index is a metadata only operation.    Notes \nSee Chapter 11 for information about when indexes can be used, when they are not used, and in which particular situations they can be useful. \nCurrently, only the B-tree, GiST, GIN, and BRIN index methods support multiple-key-column indexes. Whether there can be multiple key columns is independent of whether INCLUDE columns can be added to the index. Indexes can have up to 32 columns, including INCLUDE columns. (This limit can be altered when building PostgreSQL.) Only B-tree currently supports unique indexes. \nAn operator class with optional parameters can be specified for each column of an index. The operator class identifies the operators to be used by the index for that column. For example, a B-tree index on four-byte integers would use the int4_ops class; this operator class includes comparison functions for four-byte integers. In practice the default operator class for the column's data type is usually sufficient. The main point of having operator classes is that for some data types, there could be more than one meaningful ordering. For example, we might want to sort a complex-number data type either by absolute value or by real part. We could do this by defining two operator classes for the data type and then selecting the proper class when creating an index. More information about operator classes is in Section 11.10 and in Section 36.16. ",
+     "url": "https://www.postgresql.org/docs/18/sql-createindex.html#SQL-CREATEINDEX-STORAGE-PARAMETERS",
+     "page": "sql-createindex",
+     "rank": 1.9
+    },
+    "pg18:functions-comparisons#composite-type-comparison:1": {
+     "chunk_id": "pg18:functions-comparisons#composite-type-comparison:1",
+     "kind": "doc",
+     "version": 18,
+     "title": "9.25.6. Composite Type Comparison",
+     "body": "record operator record\nThe SQL specification requires row-wise comparison to return NULL if the result depends on comparing two NULL values or a NULL and a non-NULL. PostgreSQL does this only when comparing the results of two row constructors (as in Section 9.25.5) or comparing a row constructor to the output of a subquery (as in Section 9.24). In other contexts where two composite-type values are compared, two NULL field values are considered equal, and a NULL is considered larger than a non-NULL. This is necessary in order to have consistent sorting and indexing behavior for composite types. \nEach side is evaluated and they are compared row-wise. Composite type comparisons are allowed when the operator is =, <>, <, <=, > or >=, or has semantics similar to one of these. (To be specific, an operator can be a row comparison operator if it is a member of a B-tree operator class, or is the negator of the = member of a B-tree operator class.) The default behavior of the above operators is the same as for IS [ NOT ] DISTINCT FROM for row constructors (see Section 9.25.5). \nTo support matching of rows which include elements without a default B-tree operator class, the following operators are defined for composite type comparison: *=, *<>, *<, *<=, *>, and *>=. These operators compare the internal binary representation of the two rows. Two rows might have a different binary representation even though comparisons of the two rows with the equality operator is true. The ordering of rows under these comparison operators is deterministic but not otherwise meaningful. These operators are used internally for materialized views and might be useful for other specialized purposes such as replication and B-Tree deduplication (see Section 65.1.4.3). They are not intended to be generally useful for writing queries, though.      Submit correction ",
+     "url": "https://www.postgresql.org/docs/18/functions-comparisons.html#COMPOSITE-TYPE-COMPARISON",
+     "page": "functions-comparisons",
+     "rank": 1.7
+    },
+    "pg18:indexes-types#indexes-types-btree:1": {
+     "chunk_id": "pg18:indexes-types#indexes-types-btree:1",
+     "kind": "doc",
+     "version": 18,
+     "title": "11.2.1. B-Tree",
+     "body": "B-trees can handle equality and range queries on data that can be sorted into some ordering. In particular, the PostgreSQL query planner will consider using a B-tree index whenever an indexed column is involved in a comparison using one of these operators: \n<   <=   =   >=   >\nConstructs equivalent to combinations of these operators, such as BETWEEN and IN, can also be implemented with a B-tree index search. Also, an IS NULL or IS NOT NULL condition on an index column can be used with a B-tree index. \nThe optimizer can also use a B-tree index for queries involving the pattern matching operators LIKE and ~ if the pattern is a constant and is anchored to the beginning of the string \u2014 for example, col LIKE 'foo%' or col ~ '^foo', but not col LIKE '%bar'. However, if your database does not use the C locale you will need to create the index with a special operator class to support indexing of pattern-matching queries; see Section 11.10 below. It is also possible to use B-tree indexes for ILIKE and ~*, but only if the pattern starts with non-alphabetic characters, i.e., characters that are not affected by upper/lower case conversion. \nB-tree indexes can also be used to retrieve data in sorted order. This is not always faster than a simple scan and sort, but it is often helpful.",
+     "url": "https://www.postgresql.org/docs/18/indexes-types.html#INDEXES-TYPES-BTREE",
+     "page": "indexes-types",
+     "rank": 1.0
+    },
+    "pg18:datatype-datetime#datatype-interval-output:1": {
+     "chunk_id": "pg18:datatype-datetime#datatype-interval-output:1",
+     "kind": "doc",
+     "version": 18,
+     "title": "8.5.5. Interval Output",
+     "body": "As previously explained, PostgreSQL stores interval values as months, days, and microseconds. For output, the months field is converted to years and months by dividing by 12. The days field is shown as-is. The microseconds field is converted to hours, minutes, seconds, and fractional seconds. Thus months, minutes, and seconds will never be shown as exceeding the ranges 0\u201311, 0\u201359, and 0\u201359 respectively, while the displayed years, days, and hours fields can be quite large. (The justify_days and justify_hours functions can be used if it is desirable to transpose large days or hours values into the next higher field.) \nThe output format of the interval type can be set to one of the four styles sql_standard, postgres, postgres_verbose, or iso_8601, using the command SET intervalstyle. The default is the postgres format. Table 8.18 shows examples of each output style. \nThe sql_standard style produces output that conforms to the SQL standard's specification for interval literal strings, if the interval value meets the standard's restrictions (either year-month only or day-time only, with no mixing of positive and negative components). Otherwise the output looks like a standard year-month literal string followed by a day-time literal string, with explicit signs added to disambiguate mixed-sign intervals. \nThe output of the postgres style matches the output of PostgreSQL releases prior to 8.4 when the DateStyle parameter was set to ISO. \nThe output of the postgres_verbose style matches the output of PostgreSQL releases prior to 8.4 when the DateStyle parameter was set to non-ISO output. \nThe output of the iso_8601 style matches the \u201cformat with designators\u201d described in section 4.4.3.2 of the ISO 8601 standard.  \nTable 8.18. Interval Output Style Examples          \n Style Specification Year-Month Interval Day-Time Interval Mixed Interval    \n sql_standard 1-2 3 4:05:06 -1-2 +3 -4:05:06  \n postgres 1 year 2 mons 3 days 04:05:06 -1 year -2 mons +3 days -04:05:06  ",
+     "url": "https://www.postgresql.org/docs/18/datatype-datetime.html#DATATYPE-INTERVAL-OUTPUT",
+     "page": "datatype-datetime",
+     "rank": 0.7
+    },
+    "pg18:indexes-types#indexes-type-gist:1": {
+     "chunk_id": "pg18:indexes-types#indexes-type-gist:1",
+     "kind": "doc",
+     "version": 18,
+     "title": "11.2.3. GiST",
+     "body": "GiST indexes are not a single kind of index, but rather an infrastructure within which many different indexing strategies can be implemented. Accordingly, the particular operators with which a GiST index can be used vary depending on the indexing strategy (the operator class). As an example, the standard distribution of PostgreSQL includes GiST operator classes for several two-dimensional geometric data types, which support indexed queries using these operators: \n<<   &<   &>   >>   <<|   &<|   |&>   |>>   @>   <@   ~=   &&\n(See Section 9.11 for the meaning of these operators.) The GiST operator classes included in the standard distribution are documented in Table 65.1. Many other GiST operator classes are available in the contrib collection or as separate projects. For more information see Section 65.2. \nGiST indexes are also capable of optimizing \u201cnearest-neighbor\u201d searches, such as \nSELECT * FROM places ORDER BY location <-> point '(101,456)' LIMIT 10;\nwhich finds the ten places closest to a given target point. The ability to do this is again dependent on the particular operator class being used. In Table 65.1, operators that can be used in this way are listed in the column \u201cOrdering Operators\u201d.",
+     "url": "https://www.postgresql.org/docs/18/indexes-types.html#INDEXES-TYPE-GIST",
+     "page": "indexes-types",
+     "rank": 1.6
+    },
+    "pg18:indexes-types#indexes-type-spgist:1": {
+     "chunk_id": "pg18:indexes-types#indexes-type-spgist:1",
+     "kind": "doc",
+     "version": 18,
+     "title": "11.2.4. SP-GiST",
+     "body": "SP-GiST indexes, like GiST indexes, offer an infrastructure that supports various kinds of searches. SP-GiST permits implementation of a wide range of different non-balanced disk-based data structures, such as quadtrees, k-d trees, and radix trees (tries). As an example, the standard distribution of PostgreSQL includes SP-GiST operator classes for two-dimensional points, which support indexed queries using these operators: \n<<   >>   ~=   <@   <<|   |>>\n(See Section 9.11 for the meaning of these operators.) The SP-GiST operator classes included in the standard distribution are documented in Table 65.2. For more information see Section 65.3. \nLike GiST, SP-GiST supports \u201cnearest-neighbor\u201d searches. For SP-GiST operator classes that support distance ordering, the corresponding operator is listed in the \u201cOrdering Operators\u201d column in Table 65.2.",
+     "url": "https://www.postgresql.org/docs/18/indexes-types.html#INDEXES-TYPE-SPGIST",
+     "page": "indexes-types",
+     "rank": 1.3
+    },
+    "pg18:indexes-types#indexes-types-gin:1": {
+     "chunk_id": "pg18:indexes-types#indexes-types-gin:1",
+     "kind": "doc",
+     "version": 18,
+     "title": "11.2.5. GIN",
+     "body": "GIN indexes are \u201cinverted indexes\u201d which are appropriate for data values that contain multiple component values, such as arrays. An inverted index contains a separate entry for each component value, and can efficiently handle queries that test for the presence of specific component values. \nLike GiST and SP-GiST, GIN can support many different user-defined indexing strategies, and the particular operators with which a GIN index can be used vary depending on the indexing strategy. As an example, the standard distribution of PostgreSQL includes a GIN operator class for arrays, which supports indexed queries using these operators: \n<@   @>   =   &&\n(See Section 9.19 for the meaning of these operators.) The GIN operator classes included in the standard distribution are documented in Table 65.3. Many other GIN operator classes are available in the contrib collection or as separate projects. For more information see Section 65.4.",
+     "url": "https://www.postgresql.org/docs/18/indexes-types.html#INDEXES-TYPES-GIN",
+     "page": "indexes-types",
+     "rank": 1.2
+    },
+    "pg18:indexes-intro#indexes-intro:2": {
+     "chunk_id": "pg18:indexes-intro#indexes-intro:2",
+     "kind": "doc",
+     "version": 18,
+     "title": "11.1. Introduction",
+     "body": "Once an index is created, no further intervention is required: the system will update the index when the table is modified, and it will use the index in queries when it thinks doing so would be more efficient than a sequential table scan. But you might have to run the ANALYZE command regularly to update statistics to allow the query planner to make educated decisions. See Chapter 14 for information about how to find out whether an index is used and when and why the planner might choose not to use an index. \nIndexes can also benefit UPDATE and DELETE commands with search conditions. Indexes can moreover be used in join searches. Thus, an index defined on a column that is part of a join condition can also significantly speed up queries with joins. \nIn general, PostgreSQL indexes can be used to optimize queries that contain one or more WHERE or JOIN clauses of the form \nindexed-column indexable-operator comparison-value\nHere, the indexed-column is whatever column or expression the index has been defined on. The indexable-operator is an operator that is a member of the index's operator class for the indexed column. (More details about that appear below.) And the comparison-value can be any expression that is not volatile and does not reference the index's table. \nIn some cases the query planner can extract an indexable clause of this form from another SQL construct. A simple example is that if the original clause was \ncomparison-value operator indexed-column\nthen it can be flipped around into indexable form if the original operator has a commutator operator that is a member of the index's operator class. ",
+     "url": "https://www.postgresql.org/docs/18/indexes-intro.html#INDEXES-INTRO",
+     "page": "indexes-intro",
+     "rank": 1.1
+    },
+    "pg18:sql-createindex#id-1.9.3.69.7:1": {
+     "chunk_id": "pg18:sql-createindex#id-1.9.3.69.7:1",
+     "kind": "doc",
+     "version": 18,
+     "title": "Tip",
+     "body": "You might want to reset parallel_workers after setting it as part of tuning an index build. This avoids inadvertent changes to query plans, since parallel_workers affects all parallel table scans.  \nWhile CREATE INDEX with the CONCURRENTLY option supports parallel builds without special restrictions, only the first table scan is actually performed in parallel. \nUse DROP INDEX to remove an index. \nLike any long-running transaction, CREATE INDEX on a table can affect which tuples can be removed by concurrent VACUUM on any other table. \nPrior releases of PostgreSQL also had an R-tree index method. This method has been removed because it had no significant advantages over the GiST method. If USING rtree is specified, CREATE INDEX will interpret it as USING gist, to simplify conversion of old databases to GiST. \nEach backend running CREATE INDEX will report its progress in the pg_stat_progress_create_index view. See Section 27.4.4 for details.   Examples \nTo create a unique B-tree index on the column title in the table films: \nCREATE UNIQUE INDEX title_idx ON films (title);\nTo create a unique B-tree index on the column title with included columns director and rating in the table films: \nCREATE UNIQUE INDEX title_idx ON films (title) INCLUDE (director, rating);\nTo create a B-Tree index with deduplication disabled: \nCREATE INDEX title_idx ON films (title) WITH (deduplicate_items = off);\nTo create an index on the expression lower(title), allowing efficient case-insensitive searches: \nCREATE INDEX ON films ((lower(title)));\n(In this example we have chosen to omit the index name, so the system will choose a name, typically films_lower_idx.) \nTo create an index with non-default collation: \nCREATE INDEX title_idx_german ON films (title COLLATE \"de_DE\");\nTo create an index with non-default sort ordering of nulls: \nCREATE INDEX title_idx_nulls_low ON films (title NULLS FIRST);\nTo create an index with non-default fill factor: \nCREATE UNIQUE INDEX title_idx ON films (title) WITH (fillfactor = 70);\nTo create a GIN index with fast updates disabled: ",
+     "url": "https://www.postgresql.org/docs/18/sql-createindex.html#id-1.9.3.69.7",
+     "page": "sql-createindex",
+     "rank": 2.1
+    },
+    "pg18:sql-createindex#id-1.9.3.69.7:2": {
+     "chunk_id": "pg18:sql-createindex#id-1.9.3.69.7:2",
+     "kind": "doc",
+     "version": 18,
+     "title": "Tip",
+     "body": "CREATE INDEX gin_idx ON documents_table USING GIN (locations) WITH (fastupdate = off);\nTo create an index on the column code in the table films and have the index reside in the tablespace indexspace: \nCREATE INDEX code_idx ON films (code) TABLESPACE indexspace;\nTo create a GiST index on a point attribute so that we can efficiently use box operators on the result of the conversion function: \nCREATE INDEX pointloc\n    ON points USING gist (box(location,location));\nSELECT * FROM points\n    WHERE box(location,location) && '(0,0),(1,1)'::box;\nTo create an index without locking out writes to the table: \nCREATE INDEX CONCURRENTLY sales_quantity_index ON sales_table (quantity);\n   Compatibility \nCREATE INDEX is a PostgreSQL language extension. There are no provisions for indexes in the SQL standard.   See AlsoALTER INDEX, DROP INDEX, REINDEX, Section 27.4.4      Submit correction \n If you see anything in the documentation that is not correct, does not match your experience with the particular feature or requires further clarification, please use this form to report a documentation issue.           Policies | Code of Conduct | About PostgreSQL | Contact\nCopyright \u00a9 1996-2026 The PostgreSQL Global Development Group",
+     "url": "https://www.postgresql.org/docs/18/sql-createindex.html#id-1.9.3.69.7",
+     "page": "sql-createindex",
+     "rank": 1.3
+    },
+    "pg18:sql-select#sql-for-update-share:6": {
+     "chunk_id": "pg18:sql-select#sql-for-update-share:6",
+     "kind": "doc",
+     "version": 18,
+     "title": "Caution",
+     "body": "SQL:1999 and later use a slightly different definition which is not entirely upward compatible with SQL-92. In most cases, however, PostgreSQL will interpret an ORDER BY or GROUP BY expression the same way SQL:1999 does.   Functional Dependencies \nPostgreSQL recognizes functional dependency (allowing columns to be omitted from GROUP BY) only when a table's primary key is included in the GROUP BY list. The SQL standard specifies additional conditions that should be recognized.   LIMIT and OFFSET \nThe clauses LIMIT and OFFSET are PostgreSQL-specific syntax, also used by MySQL. The SQL:2008 standard has introduced the clauses OFFSET ... FETCH {FIRST|NEXT} ... for the same functionality, as shown above in LIMIT Clause. This syntax is also used by IBM DB2. (Applications written for Oracle frequently use a workaround involving the automatically generated rownum column, which is not available in PostgreSQL, to implement the effects of these clauses.)   FOR NO KEY UPDATE, FOR UPDATE, FOR SHARE, FOR KEY SHARE \nAlthough FOR UPDATE appears in the SQL standard, the standard allows it only as an option of DECLARE CURSOR. PostgreSQL allows it in any SELECT query as well as in sub-SELECTs, but this is an extension. The FOR NO KEY UPDATE, FOR SHARE and FOR KEY SHARE variants, as well as the NOWAIT and SKIP LOCKED options, do not appear in the standard.   Data-Modifying Statements in WITH \nPostgreSQL allows INSERT, UPDATE, DELETE, and MERGE to be used as WITH queries. This is not found in the SQL standard.   Nonstandard Clauses \nDISTINCT ON ( ... ) is an extension of the SQL standard. \nROWS FROM( ... ) is an extension of the SQL standard. \nThe MATERIALIZED and NOT MATERIALIZED options of WITH are extensions of the SQL standard.       Submit correction ",
+     "url": "https://www.postgresql.org/docs/18/sql-select.html#SQL-FOR-UPDATE-SHARE",
+     "page": "sql-select",
+     "rank": 0.6
+    },
+    "pg18:indexes-bitmap-scans#indexes-bitmap-scans:1": {
+     "chunk_id": "pg18:indexes-bitmap-scans#indexes-bitmap-scans:1",
+     "kind": "doc",
+     "version": 18,
+     "title": "11.5. Combining Multiple Indexes",
+     "body": "A single index scan can only use query clauses that use the index's columns with operators of its operator class and are joined with AND. For example, given an index on (a, b) a query condition like WHERE a = 5 AND b = 6 could use the index, but a query like WHERE a = 5 OR b = 6 could not directly use the index. \nFortunately, PostgreSQL has the ability to combine multiple indexes (including multiple uses of the same index) to handle cases that cannot be implemented by single index scans. The system can form AND and OR conditions across several index scans. For example, a query like WHERE x = 42 OR x = 47 OR x = 53 OR x = 99 could be broken down into four separate scans of an index on x, each scan using one of the query clauses. The results of these scans are then ORed together to produce the result. Another example is that if we have separate indexes on x and y, one possible implementation of a query like WHERE x = 5 AND y = 6 is to use each index with the appropriate query clause and then AND together the index results to identify the result rows. ",
+     "url": "https://www.postgresql.org/docs/18/indexes-bitmap-scans.html#INDEXES-BITMAP-SCANS",
+     "page": "indexes-bitmap-scans",
+     "rank": 0.5
+    }
+   },
+   "graded": {
+    "catalog:server": 2,
+    "catalog:customers:columns": 2,
+    "catalog:customers:indexes": 2,
+    "pg18:sql-select#sql-for-update-share:5": 0,
+    "pg18:runtime-config-client#runtime-config-client-other:1": 0,
+    "pg18:queries-order#queries-order:1": 1,
+    "pg18:indexes-ordering#indexes-ordering:1": 2,
+    "pg18:indexes-index-only-scans#indexes-index-only-scans:4": 1,
+    "pg18:sql-createindex#sql-createindex-storage-parameters:4": 0,
+    "pg18:functions-comparisons#composite-type-comparison:1": 0,
+    "pg18:indexes-types#indexes-types-btree:1": 2,
+    "pg18:datatype-datetime#datatype-interval-output:1": 0,
+    "pg18:indexes-types#indexes-type-gist:1": 0,
+    "pg18:indexes-types#indexes-type-spgist:1": 0,
+    "pg18:indexes-types#indexes-types-gin:1": 0,
+    "pg18:indexes-intro#indexes-intro:2": 1,
+    "pg18:sql-createindex#id-1.9.3.69.7:1": 0,
+    "pg18:sql-createindex#id-1.9.3.69.7:2": 0,
+    "pg18:sql-select#sql-for-update-share:6": 0,
+    "pg18:indexes-bitmap-scans#indexes-bitmap-scans:1": 0
+   },
+   "log": [
+    {
+     "round": 1,
+     "queries": [
+      "PostgreSQL LIKE index text_pattern_ops",
+      "PostgreSQL composite index order by optimization",
+      "PostgreSQL B-tree index for prefix search"
+     ],
+     "facts": [
+      "catalog:customers:columns",
+      "catalog:customers:indexes",
+      "catalog:server"
+     ],
+     "new": [
+      "catalog:server",
+      "catalog:customers:columns",
+      "catalog:customers:indexes",
+      "pg18:sql-select#sql-for-update-share:5",
+      "pg18:runtime-config-client#runtime-config-client-other:1",
+      "pg18:queries-order#queries-order:1",
+      "pg18:indexes-ordering#indexes-ordering:1",
+      "pg18:indexes-index-only-scans#indexes-index-only-scans:4"
+     ]
+    },
+    {
+     "round": 2,
+     "queries": [
+      "PostgreSQL text_pattern_ops operator class LIKE",
+      "PostgreSQL index for LIKE pattern matching collation",
+      "PostgreSQL B-tree operator classes text_pattern_ops"
+     ],
+     "facts": [],
+     "new": [
+      "pg18:sql-createindex#sql-createindex-storage-parameters:4",
+      "pg18:functions-comparisons#composite-type-comparison:1",
+      "pg18:indexes-types#indexes-types-btree:1",
+      "pg18:datatype-datetime#datatype-interval-output:1",
+      "pg18:indexes-types#indexes-type-gist:1",
+      "pg18:indexes-types#indexes-type-spgist:1"
+     ]
+    },
+    {
+     "round": 3,
+     "queries": [
+      "PostgreSQL documentation text_pattern_ops operator class LIKE",
+      "PostgreSQL CREATE INDEX operator class pattern matching",
+      "PostgreSQL collation impact on LIKE index usage"
+     ],
+     "facts": [],
+     "new": [
+      "pg18:indexes-types#indexes-types-gin:1",
+      "pg18:indexes-intro#indexes-intro:2",
+      "pg18:sql-createindex#id-1.9.3.69.7:1",
+      "pg18:sql-createindex#id-1.9.3.69.7:2",
+      "pg18:sql-select#sql-for-update-share:6",
+      "pg18:indexes-bitmap-scans#indexes-bitmap-scans:1"
+     ]
+    }
+   ],
+   "pending_queries": [
+    "PostgreSQL text_pattern_ops operator class LIKE index",
+    "B-tree index operator classes pattern matching LIKE"
+   ],
+   "diagnosis": "The query performs a sequential scan on the 200k-row customers table because there is no index supporting the left-anchored LIKE predicate on email. The filter is selective (52 rows), so an index scan would be far faster. Additionally, the ORDER BY id requires a sort after the scan. A composite B-tree index on (email, id) with email using the text_pattern_ops operator class would allow an index scan that returns rows in id order, eliminating both the sequential scan and the sort. The database collation is en_US.utf8, so a default B-tree index cannot be used for LIKE; text_pattern_ops (or C collation) is required.",
+   "last_new": [
+    "pg18:indexes-types#indexes-types-gin:1",
+    "pg18:indexes-intro#indexes-intro:2",
+    "pg18:sql-createindex#id-1.9.3.69.7:1",
+    "pg18:sql-createindex#id-1.9.3.69.7:2",
+    "pg18:sql-select#sql-for-update-share:6",
+    "pg18:indexes-bitmap-scans#indexes-bitmap-scans:1"
+   ],
+   "sufficient": false,
+   "missing": "No documentation snippet explains that a B-tree index with the text_pattern_ops operator class (or C collation) enables index scans for left-anchored LIKE patterns and can satisfy ORDER BY on a second column."
+  },
+  "approval_id": 4,
+  "best": {
+   "n": 1,
+   "candidate": {
+    "diagnosis_of_previous_failure": "",
+    "hypothesis": "The query performs a sequential scan because there is no index on the email column. The WHERE clause uses a left-anchored LIKE pattern ('shared31%'), which a B-tree index can support. However, the database uses a non-C locale (en_US.utf8), so the index must be created with the text_pattern_ops operator class to enable pattern matching. Adding such an index will allow an Index Scan (or Index Only Scan) to quickly locate the ~52 matching rows, eliminating the sequential scan of 200k rows. The ORDER BY id will still require a Sort node, but sorting 52 rows is negligible.",
+    "indexes": [
+     "CREATE INDEX qp_customers_email_prefix ON customers (email text_pattern_ops);"
+    ],
+    "rewrite": null,
+    "expected": {
+     "uses_index": "qp_customers_email_prefix",
+     "plan_node": "Index Scan",
+     "min_speedup": 10.0
+    },
+    "citations": [
+     {
+      "id": "pg18:indexes-types#indexes-types-btree:1",
+      "claim": "B-tree indexes can be used for LIKE queries with a constant left-anchored pattern, but a non-C locale requires a special operator class (text_pattern_ops) for pattern matching."
+     },
+     {
+      "id": "pg18:indexes-ordering#indexes-ordering:1",
+      "claim": "An index can deliver rows in sorted order to satisfy ORDER BY, but only B-tree indexes produce sorted output; the planner may still choose an explicit sort if the index order does not match."
+     },
+     {
+      "id": "catalog:customers:indexes",
+      "claim": "The only existing index on customers is the primary key on id; there is no index on email."
+     },
+     {
+      "id": "catalog:customers:columns",
+      "claim": "The email column is of type text NOT NULL, making it suitable for a B-tree index with text_pattern_ops."
+     }
+    ],
+    "citations_verified": [
+     {
+      "id": "pg18:indexes-types#indexes-types-btree:1",
+      "claim": "B-tree indexes can be used for LIKE queries with a constant left-anchored pattern, but a non-C locale requires a special operator class (text_pattern_ops) for pattern matching.",
+      "title": "11.2.1. B-Tree",
+      "url": "https://www.postgresql.org/docs/18/indexes-types.html#INDEXES-TYPES-BTREE",
+      "kind": "doc",
+      "support_terms": [
+       "anchored",
+       "class",
+       "constant",
+       "like",
+       "locale",
+       "matching",
+       "operator",
+       "pattern"
+      ]
+     },
+     {
+      "id": "pg18:indexes-ordering#indexes-ordering:1",
+      "claim": "An index can deliver rows in sorted order to satisfy ORDER BY, but only B-tree indexes produce sorted output; the planner may still choose an explicit sort if the index order does not match.",
+      "title": "11.4. Indexes and ORDER BY",
+      "url": "https://www.postgresql.org/docs/18/indexes-ordering.html#INDEXES-ORDERING",
+      "kind": "doc",
+      "support_terms": [
+       "deliver",
+       "explicit",
+       "order",
+       "output",
+       "planner",
+       "produce",
+       "sort",
+       "sorted"
+      ]
+     },
+     {
+      "id": "catalog:customers:indexes",
+      "claim": "The only existing index on customers is the primary key on id; there is no index on email.",
+      "title": "Indexes on customers",
+      "url": null,
+      "kind": "catalog",
+      "support_terms": [
+       "customers",
+       "existing"
+      ]
+     },
+     {
+      "id": "catalog:customers:columns",
+      "claim": "The email column is of type text NOT NULL, making it suitable for a B-tree index with text_pattern_ops.",
+      "title": "Columns of customers",
+      "url": null,
+      "kind": "catalog",
+      "support_terms": [
+       "email",
+       "null",
+       "text"
+      ]
+     }
+    ],
+    "citations_dropped": [],
+    "blocked": false
+   },
+   "checks": {
+    "guardrails": {
+     "ok": true,
+     "detail": "all statements validated"
+    },
+    "executes": {
+     "ok": true,
+     "detail": "candidate ran without errors"
+    },
+    "results_match": {
+     "ok": true,
+     "detail": "52 rows identical in the same order"
+    },
+    "speedup": {
+     "ok": true,
+     "detail": "median 21.59 ms -> 3.35 ms = 6.44x (threshold 2.5x)"
+    },
+    "plan_uses_change": {
+     "ok": true,
+     "detail": "plan uses qp_customers_email_prefix"
+    }
+   },
+   "failed_checks": [],
+   "passed": true,
+   "speedup": 6.44,
+   "threshold": 2.5,
+   "error": null,
+   "baseline_ms": 21.592,
+   "candidate_ms": 3.354,
+   "candidate_samples_ms": [
+    2.303,
+    10.471,
+    0.382,
+    3.354,
+    4.278
+   ],
+   "baseline_samples_ms": [
+    21.592,
+    22.073,
+    21.865,
+    20.308,
+    20.459
+   ],
+   "candidate_plan": [
+    "Sort (est rows=20, actual rows=52.0) Sort Key: id",
+    "  Index Scan using qp_customers_email_prefix on customers (est rows=20, actual rows=52.0) Index Cond: ((email ~>=~ 'shared31'::text) AND (email ~<~ 'shared32'::text)) Filter: (email ~~ 'shared31%'::text)",
+    "Planning 0.37 ms, execution 1.93 ms"
+   ],
+   "baseline_plan": [
+    "Sort (est rows=20, actual rows=52.0) Sort Key: id",
+    "  Seq Scan on customers (est rows=20, actual rows=52.0) Filter: (email ~~ 'shared31%'::text) rows removed by filter=199948",
+    "Planning 0.10 ms, execution 21.50 ms"
+   ],
+   "rows": 52,
+   "expectation_check": {
+    "index_used": true,
+    "plan_node_seen": true,
+    "speedup_vs_expected": "6.44x observed vs 10.0x expected"
+   },
+   "elapsed_s": 11.09
+  },
+  "decision": null,
+  "target_after": null,
+  "memory_hits": [],
+  "error": null,
+  "inspection": {
+   "plan_lines": [
+    "Sort (est rows=20, actual rows=52.0, time=100.2 ms) Sort Key: id",
+    "  Seq Scan on customers (est rows=20, actual rows=52.0, time=100.1 ms) Filter: (email ~~ 'shared31%'::text) rows removed by filter=199948",
+    "Planning 0.21 ms, execution 100.19 ms"
+   ],
+   "target_timing": {
+    "median_ms": 19.9,
+    "samples_ms": [
+     20.15,
+     19.81,
+     19.9
+    ]
+   },
+   "stats": [
+    {
+     "table": "customers",
+     "column": "email",
+     "null_frac": 0.0,
+     "n_distinct": -0.9706,
+     "correlation": -0.382,
+     "avg_width": 27,
+     "mcv_count": 0,
+     "top_mcv_freq": null,
+     "mcv_for_query_literals": {},
+     "histogram": "present (values withheld)"
+    },
+    {
+     "table": "customers",
+     "column": "id",
+     "null_frac": 0.0,
+     "n_distinct": -1.0,
+     "correlation": 1.0,
+     "avg_width": 8,
+     "mcv_count": 0,
+     "top_mcv_freq": null,
+     "mcv_for_query_literals": {},
+     "histogram": "present (values withheld)"
+    },
+    {
+     "table": "customers",
+     "column": "name",
+     "null_frac": 0.0,
+     "n_distinct": -1.0,
+     "correlation": -0.39,
+     "avg_width": 15,
+     "mcv_count": 0,
+     "top_mcv_freq": null,
+     "mcv_for_query_literals": {},
+     "histogram": "present (values withheld)"
+    },
+    {
+     "table": "customers",
+     "column": "region",
+     "null_frac": 0.0,
+     "n_distinct": 5.0,
+     "correlation": 0.2,
+     "avg_width": 6,
+     "mcv_count": 5,
+     "top_mcv_freq": 0.2025,
+     "mcv_for_query_literals": {},
+     "histogram": "none"
+    }
+   ],
+   "tables": [
+    "customers"
+   ],
+   "server_version_num": 180007,
+   "timezone": "America/Los_Angeles",
+   "schema": {
+    "customers": {
+     "rows": 200000,
+     "columns": {
+      "id": "bigint NOT NULL",
+      "email": "text NOT NULL",
+      "name": "text NOT NULL",
+      "region": "text NOT NULL",
+      "referred_by": "bigint",
+      "created_at": "timestamp with time zone NOT NULL"
+     },
+     "indexes": {
+      "customers_pkey": "CREATE UNIQUE INDEX customers_pkey ON public.customers USING btree (id)"
+     },
+     "unique_keys": [
+      [
+       "id"
+      ]
+     ],
+     "fingerprint": "7d9844fdcc46cd0e89b56d2c2ee643288ce7a7877fc659d2b9486f3be1aa6cb0"
+    }
+   }
+  },
+  "waiting_for_approval": true
+ },
+ "usage": {
+  "calls": 5,
+  "prompt_tokens": 9885,
+  "completion_tokens": 8745,
+  "llm_ms": 145150,
+  "cloud_calls": 5,
+  "local_calls": 0,
+  "failed_calls": 0,
+  "cloud_tokens": 18630,
+  "local_tokens": 0,
+  "local_ms": 0
+ },
+ "events": [
+  {
+   "id": 63,
+   "ts": "2026-11-30T00:18:15.001488+00:00",
+   "seq": 1,
+   "kind": "step",
+   "node": "start",
+   "title": "Run started: customers-email-prefix v1",
+   "detail": {
+    "sql": "SELECT id, name, region\nFROM customers\nWHERE email LIKE 'shared31%'\nORDER BY id",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "title": "Customers whose email starts with a prefix"
+   }
+  },
+  {
+   "id": 64,
+   "ts": "2026-11-30T00:18:15.082952+00:00",
+   "seq": 2,
+   "kind": "step",
+   "node": "validate_input",
+   "title": "Validated: one read-only SELECT",
+   "detail": {
+    "parser": "pglast 8 (PostgreSQL 18 grammar)",
+    "tables": [
+     "customers"
+    ]
+   }
+  },
+  {
+   "id": 65,
+   "ts": "2026-11-30T00:18:15.349999+00:00",
+   "seq": 3,
+   "kind": "step",
+   "node": "inspect",
+   "title": "Baseline on target: 19.9 ms (EXPLAIN ANALYZE, read-only role)",
+   "detail": {
+    "plan": [
+     "Sort (est rows=20, actual rows=52.0, time=100.2 ms) Sort Key: id",
+     "  Seq Scan on customers (est rows=20, actual rows=52.0, time=100.1 ms) Filter: (email ~~ 'shared31%'::text) rows removed by filter=199948",
+     "Planning 0.21 ms, execution 100.19 ms"
+    ],
+    "stats": [
+     {
+      "table": "customers",
+      "column": "email",
+      "avg_width": 27,
+      "histogram": "present (values withheld)",
+      "mcv_count": 0,
+      "null_frac": 0.0,
+      "n_distinct": -0.9706,
+      "correlation": -0.382,
+      "top_mcv_freq": null,
+      "mcv_for_query_literals": {}
+     },
+     {
+      "table": "customers",
+      "column": "id",
+      "avg_width": 8,
+      "histogram": "present (values withheld)",
+      "mcv_count": 0,
+      "null_frac": 0.0,
+      "n_distinct": -1.0,
+      "correlation": 1.0,
+      "top_mcv_freq": null,
+      "mcv_for_query_literals": {}
+     },
+     {
+      "table": "customers",
+      "column": "name",
+      "avg_width": 15,
+      "histogram": "present (values withheld)",
+      "mcv_count": 0,
+      "null_frac": 0.0,
+      "n_distinct": -1.0,
+      "correlation": -0.39,
+      "top_mcv_freq": null,
+      "mcv_for_query_literals": {}
+     },
+     {
+      "table": "customers",
+      "column": "region",
+      "avg_width": 6,
+      "histogram": "none",
+      "mcv_count": 5,
+      "null_frac": 0.0,
+      "n_distinct": 5.0,
+      "correlation": 0.2,
+      "top_mcv_freq": 0.2025,
+      "mcv_for_query_literals": {}
+     }
+    ],
+    "tables": [
+     "customers"
+    ],
+    "timing": {
+     "median_ms": 19.9,
+     "samples_ms": [
+      20.15,
+      19.81,
+      19.9
+     ]
+    },
+    "timezone": "America/Los_Angeles",
+    "server_version_num": 180007
+   }
+  },
+  {
+   "id": 66,
+   "ts": "2026-11-30T00:18:15.39083+00:00",
+   "seq": 4,
+   "kind": "memory",
+   "node": "recall",
+   "title": "No past outcomes for these tables",
+   "detail": {
+    "hits": []
+   }
+  },
+  {
+   "id": 67,
+   "ts": "2026-11-30T00:19:06.282987+00:00",
+   "seq": 5,
+   "kind": "retrieval",
+   "node": "retrieve",
+   "title": "Retrieval round 1/3: 8 new item(s)",
+   "detail": {
+    "items": [
+     {
+      "id": "catalog:server",
+      "url": null,
+      "title": "Server settings"
+     },
+     {
+      "id": "catalog:customers:columns",
+      "url": null,
+      "title": "Columns of customers"
+     },
+     {
+      "id": "catalog:customers:indexes",
+      "url": null,
+      "title": "Indexes on customers"
+     },
+     {
+      "id": "pg18:sql-select#sql-for-update-share:5",
+      "url": "https://www.postgresql.org/docs/18/sql-select.html#SQL-FOR-UPDATE-SHARE",
+      "title": "Caution"
+     },
+     {
+      "id": "pg18:runtime-config-client#runtime-config-client-other:1",
+      "url": "https://www.postgresql.org/docs/18/runtime-config-client.html#RUNTIME-CONFIG-CLIENT-OTHER",
+      "title": "19.11.4. Other Defaults"
+     },
+     {
+      "id": "pg18:queries-order#queries-order:1",
+      "url": "https://www.postgresql.org/docs/18/queries-order.html#QUERIES-ORDER",
+      "title": "7.5. Sorting Rows (ORDER BY)"
+     },
+     {
+      "id": "pg18:indexes-ordering#indexes-ordering:1",
+      "url": "https://www.postgresql.org/docs/18/indexes-ordering.html#INDEXES-ORDERING",
+      "title": "11.4. Indexes and ORDER BY"
+     },
+     {
+      "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:4",
+      "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html#INDEXES-INDEX-ONLY-SCANS",
+      "title": "11.9. Index-Only Scans and Covering Indexes"
+     }
+    ],
+    "queries": [
+     "PostgreSQL LIKE index text_pattern_ops",
+     "PostgreSQL composite index order by optimization",
+     "PostgreSQL B-tree index for prefix search"
+    ],
+    "diagnosis": "The query performs a sequential scan on the 200k-row customers table because there is no index supporting the left-anchored LIKE predicate on email. The filter is selective (52 rows), so an index scan would be far faster. Additionally, the ORDER BY id requires a sort after the scan. A composite B-tree index on (email, id) with email using the text_pattern_ops operator class would allow an index scan that returns rows in id order, eliminating both the sequential scan and the sort. The database collation is en_US.utf8, so a default B-tree index cannot be used for LIKE; text_pattern_ops (or C collation) is required.",
+    "catalog_facts": [
+     "catalog:customers:columns",
+     "catalog:customers:indexes",
+     "catalog:server"
+    ]
+   }
+  },
+  {
+   "id": 68,
+   "ts": "2026-11-30T00:19:27.910799+00:00",
+   "seq": 6,
+   "kind": "retrieval",
+   "node": "grade",
+   "title": "Evidence graded weak: fetching again",
+   "detail": {
+    "grades": [
+     {
+      "id": "catalog:server",
+      "why": "Shows database collation is en_US.utf8, which requires text_pattern_ops for LIKE optimization.",
+      "relevance": 2
+     },
+     {
+      "id": "catalog:customers:columns",
+      "why": "Lists columns and unique keys; confirms id is unique and email is text.",
+      "relevance": 2
+     },
+     {
+      "id": "catalog:customers:indexes",
+      "why": "Shows only primary key on id exists; no index on email.",
+      "relevance": 2
+     },
+     {
+      "id": "pg18:sql-select#sql-for-update-share:5",
+      "why": "Irrelevant to index creation or LIKE optimization.",
+      "relevance": 0
+     },
+     {
+      "id": "pg18:runtime-config-client#runtime-config-client-other:1",
+      "why": "Irrelevant configuration parameter.",
+      "relevance": 0
+     },
+     {
+      "id": "pg18:queries-order#queries-order:1",
+      "why": "Background on ORDER BY behavior.",
+      "relevance": 1
+     },
+     {
+      "id": "pg18:indexes-ordering#indexes-ordering:1",
+      "why": "Directly supports using a B-tree index to avoid a sort for ORDER BY.",
+      "relevance": 2
+     },
+     {
+      "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:4",
+      "why": "Background on covering indexes; not directly required for this fix.",
+      "relevance": 1
+     }
+    ],
+    "missing": "PostgreSQL documentation on text_pattern_ops operator class for LIKE with non-C collation, and that a default B-tree index cannot be used for left-anchored LIKE patterns under en_US.utf8.",
+    "doc_support": [
+     "pg18:indexes-ordering#indexes-ordering:1"
+    ],
+    "next_queries": [
+     "PostgreSQL text_pattern_ops operator class LIKE",
+     "PostgreSQL index for LIKE pattern matching collation",
+     "PostgreSQL B-tree operator classes text_pattern_ops"
+    ],
+    "useful_items": 6,
+    "model_said_sufficient": false
+   }
+  },
+  {
+   "id": 69,
+   "ts": "2026-11-30T00:19:28.00863+00:00",
+   "seq": 7,
+   "kind": "retrieval",
+   "node": "retrieve",
+   "title": "Retrieval round 2/3: 6 new item(s)",
+   "detail": {
+    "items": [
+     {
+      "id": "pg18:sql-createindex#sql-createindex-storage-parameters:4",
+      "url": "https://www.postgresql.org/docs/18/sql-createindex.html#SQL-CREATEINDEX-STORAGE-PARAMETERS",
+      "title": "Note"
+     },
+     {
+      "id": "pg18:functions-comparisons#composite-type-comparison:1",
+      "url": "https://www.postgresql.org/docs/18/functions-comparisons.html#COMPOSITE-TYPE-COMPARISON",
+      "title": "9.25.6. Composite Type Comparison"
+     },
+     {
+      "id": "pg18:indexes-types#indexes-types-btree:1",
+      "url": "https://www.postgresql.org/docs/18/indexes-types.html#INDEXES-TYPES-BTREE",
+      "title": "11.2.1. B-Tree"
+     },
+     {
+      "id": "pg18:datatype-datetime#datatype-interval-output:1",
+      "url": "https://www.postgresql.org/docs/18/datatype-datetime.html#DATATYPE-INTERVAL-OUTPUT",
+      "title": "8.5.5. Interval Output"
+     },
+     {
+      "id": "pg18:indexes-types#indexes-type-gist:1",
+      "url": "https://www.postgresql.org/docs/18/indexes-types.html#INDEXES-TYPE-GIST",
+      "title": "11.2.3. GiST"
+     },
+     {
+      "id": "pg18:indexes-types#indexes-type-spgist:1",
+      "url": "https://www.postgresql.org/docs/18/indexes-types.html#INDEXES-TYPE-SPGIST",
+      "title": "11.2.4. SP-GiST"
+     }
+    ],
+    "queries": [
+     "PostgreSQL text_pattern_ops operator class LIKE",
+     "PostgreSQL index for LIKE pattern matching collation",
+     "PostgreSQL B-tree operator classes text_pattern_ops"
+    ],
+    "diagnosis": "The query performs a sequential scan on the 200k-row customers table because there is no index supporting the left-anchored LIKE predicate on email. The filter is selective (52 rows), so an index scan would be far faster. Additionally, the ORDER BY id requires a sort after the scan. A composite B-tree index on (email, id) with email using the text_pattern_ops operator class would allow an index scan that returns rows in id order, eliminating both the sequential scan and the sort. The database collation is en_US.utf8, so a default B-tree index cannot be used for LIKE; text_pattern_ops (or C collation) is required.",
+    "catalog_facts": []
+   }
+  },
+  {
+   "id": 70,
+   "ts": "2026-11-30T00:19:51.15065+00:00",
+   "seq": 8,
+   "kind": "retrieval",
+   "node": "grade",
+   "title": "Evidence graded weak: fetching again",
+   "detail": {
+    "grades": [
+     {
+      "id": "pg18:sql-createindex#sql-createindex-storage-parameters:4",
+      "why": "Discusses concurrent index builds on partitioned tables, unrelated to LIKE optimization.",
+      "relevance": 0
+     },
+     {
+      "id": "pg18:functions-comparisons#composite-type-comparison:1",
+      "why": "Covers composite type comparison rules, not relevant to email LIKE predicate.",
+      "relevance": 0
+     },
+     {
+      "id": "pg18:indexes-types#indexes-types-btree:1",
+      "why": "Directly states B-tree indexes can be used for left-anchored LIKE patterns, supporting the core index technique.",
+      "relevance": 2
+     },
+     {
+      "id": "pg18:datatype-datetime#datatype-interval-output:1",
+      "why": "Describes interval output formatting, completely unrelated.",
+      "relevance": 0
+     },
+     {
+      "id": "pg18:indexes-types#indexes-type-gist:1",
+      "why": "Explains GiST index infrastructure, not applicable to B-tree LIKE optimization.",
+      "relevance": 0
+     },
+     {
+      "id": "pg18:indexes-types#indexes-type-spgist:1",
+      "why": "Covers SP-GiST index types, irrelevant for this B-tree use case.",
+      "relevance": 0
+     }
+    ],
+    "missing": "Documentation on text_pattern_ops operator class (or C collation) required for non-C collations to enable B-tree index usage with LIKE.",
+    "doc_support": [
+     "pg18:indexes-ordering#indexes-ordering:1",
+     "pg18:indexes-types#indexes-types-btree:1"
+    ],
+    "next_queries": [
+     "PostgreSQL documentation text_pattern_ops operator class LIKE",
+     "PostgreSQL CREATE INDEX operator class pattern matching",
+     "PostgreSQL collation impact on LIKE index usage"
+    ],
+    "useful_items": 7,
+    "model_said_sufficient": false
+   }
+  },
+  {
+   "id": 71,
+   "ts": "2026-11-30T00:19:51.251726+00:00",
+   "seq": 9,
+   "kind": "retrieval",
+   "node": "retrieve",
+   "title": "Retrieval round 3/3: 6 new item(s)",
+   "detail": {
+    "items": [
+     {
+      "id": "pg18:indexes-types#indexes-types-gin:1",
+      "url": "https://www.postgresql.org/docs/18/indexes-types.html#INDEXES-TYPES-GIN",
+      "title": "11.2.5. GIN"
+     },
+     {
+      "id": "pg18:indexes-intro#indexes-intro:2",
+      "url": "https://www.postgresql.org/docs/18/indexes-intro.html#INDEXES-INTRO",
+      "title": "11.1. Introduction"
+     },
+     {
+      "id": "pg18:sql-createindex#id-1.9.3.69.7:1",
+      "url": "https://www.postgresql.org/docs/18/sql-createindex.html#id-1.9.3.69.7",
+      "title": "Tip"
+     },
+     {
+      "id": "pg18:sql-createindex#id-1.9.3.69.7:2",
+      "url": "https://www.postgresql.org/docs/18/sql-createindex.html#id-1.9.3.69.7",
+      "title": "Tip"
+     },
+     {
+      "id": "pg18:sql-select#sql-for-update-share:6",
+      "url": "https://www.postgresql.org/docs/18/sql-select.html#SQL-FOR-UPDATE-SHARE",
+      "title": "Caution"
+     },
+     {
+      "id": "pg18:indexes-bitmap-scans#indexes-bitmap-scans:1",
+      "url": "https://www.postgresql.org/docs/18/indexes-bitmap-scans.html#INDEXES-BITMAP-SCANS",
+      "title": "11.5. Combining Multiple Indexes"
+     }
+    ],
+    "queries": [
+     "PostgreSQL documentation text_pattern_ops operator class LIKE",
+     "PostgreSQL CREATE INDEX operator class pattern matching",
+     "PostgreSQL collation impact on LIKE index usage"
+    ],
+    "diagnosis": "The query performs a sequential scan on the 200k-row customers table because there is no index supporting the left-anchored LIKE predicate on email. The filter is selective (52 rows), so an index scan would be far faster. Additionally, the ORDER BY id requires a sort after the scan. A composite B-tree index on (email, id) with email using the text_pattern_ops operator class would allow an index scan that returns rows in id order, eliminating both the sequential scan and the sort. The database collation is en_US.utf8, so a default B-tree index cannot be used for LIKE; text_pattern_ops (or C collation) is required.",
+    "catalog_facts": []
+   }
+  },
+  {
+   "id": 72,
+   "ts": "2026-11-30T00:20:08.789574+00:00",
+   "seq": 10,
+   "kind": "retrieval",
+   "node": "grade",
+   "title": "Evidence still thin; round limit reached",
+   "detail": {
+    "grades": [
+     {
+      "id": "pg18:indexes-types#indexes-types-gin:1",
+      "why": "Discusses GIN indexes, not B-tree or text_pattern_ops for LIKE.",
+      "relevance": 0
+     },
+     {
+      "id": "pg18:indexes-intro#indexes-intro:2",
+      "why": "General index background; does not cover operator classes for pattern matching.",
+      "relevance": 1
+     },
+     {
+      "id": "pg18:sql-createindex#id-1.9.3.69.7:1",
+      "why": "Tips on parallel index builds, unrelated to LIKE optimization.",
+      "relevance": 0
+     },
+     {
+      "id": "pg18:sql-createindex#id-1.9.3.69.7:2",
+      "why": "Examples for GIN/GiST indexes, not B-tree with text_pattern_ops.",
+      "relevance": 0
+     },
+     {
+      "id": "pg18:sql-select#sql-for-update-share:6",
+      "why": "Covers ORDER BY/GROUP BY semantics, not index usage for LIKE.",
+      "relevance": 0
+     },
+     {
+      "id": "pg18:indexes-bitmap-scans#indexes-bitmap-scans:1",
+      "why": "Explains combining multiple indexes, not single composite index for LIKE.",
+      "relevance": 0
+     }
+    ],
+    "missing": "No documentation snippet explains that a B-tree index with the text_pattern_ops operator class (or C collation) enables index scans for left-anchored LIKE patterns and can satisfy ORDER BY on a second column.",
+    "doc_support": [
+     "pg18:indexes-ordering#indexes-ordering:1",
+     "pg18:indexes-types#indexes-types-btree:1"
+    ],
+    "next_queries": [],
+    "useful_items": 8,
+    "model_said_sufficient": false
+   }
+  },
+  {
+   "id": 73,
+   "ts": "2026-11-30T00:20:41.251961+00:00",
+   "seq": 11,
+   "kind": "step",
+   "node": "plan",
+   "title": "Attempt 1: The query performs a sequential scan because there is no index on the email column. The WHERE clause uses a left-anchored LIKE pattern ('shared31%'), which a B-",
+   "detail": {
+    "attempt": 1,
+    "indexes": [
+     "CREATE INDEX qp_customers_email_prefix ON customers (email text_pattern_ops);"
+    ],
+    "rewrite": null,
+    "expected": {
+     "plan_node": "Index Scan",
+     "uses_index": "qp_customers_email_prefix",
+     "min_speedup": 10.0
+    },
+    "citations": [
+     {
+      "id": "pg18:indexes-types#indexes-types-btree:1",
+      "claim": "B-tree indexes can be used for LIKE queries with a constant left-anchored pattern, but a non-C locale requires a special operator class (text_pattern_ops) for pattern matching."
+     },
+     {
+      "id": "pg18:indexes-ordering#indexes-ordering:1",
+      "claim": "An index can deliver rows in sorted order to satisfy ORDER BY, but only B-tree indexes produce sorted output; the planner may still choose an explicit sort if the index order does not match."
+     },
+     {
+      "id": "catalog:customers:indexes",
+      "claim": "The only existing index on customers is the primary key on id; there is no index on email."
+     },
+     {
+      "id": "catalog:customers:columns",
+      "claim": "The email column is of type text NOT NULL, making it suitable for a B-tree index with text_pattern_ops."
+     }
+    ],
+    "diagnosis_of_previous_failure": ""
+   }
+  },
+  {
+   "id": 74,
+   "ts": "2026-11-30T00:20:41.327349+00:00",
+   "seq": 12,
+   "kind": "step",
+   "node": "check",
+   "title": "Candidate passed validation; citations verified",
+   "detail": {
+    "citations_kept": [
+     {
+      "id": "pg18:indexes-types#indexes-types-btree:1",
+      "url": "https://www.postgresql.org/docs/18/indexes-types.html#INDEXES-TYPES-BTREE",
+      "kind": "doc",
+      "claim": "B-tree indexes can be used for LIKE queries with a constant left-anchored pattern, but a non-C locale requires a special operator class (text_pattern_ops) for pattern matching.",
+      "title": "11.2.1. B-Tree",
+      "support_terms": [
+       "anchored",
+       "class",
+       "constant",
+       "like",
+       "locale",
+       "matching",
+       "operator",
+       "pattern"
+      ]
+     },
+     {
+      "id": "pg18:indexes-ordering#indexes-ordering:1",
+      "url": "https://www.postgresql.org/docs/18/indexes-ordering.html#INDEXES-ORDERING",
+      "kind": "doc",
+      "claim": "An index can deliver rows in sorted order to satisfy ORDER BY, but only B-tree indexes produce sorted output; the planner may still choose an explicit sort if the index order does not match.",
+      "title": "11.4. Indexes and ORDER BY",
+      "support_terms": [
+       "deliver",
+       "explicit",
+       "order",
+       "output",
+       "planner",
+       "produce",
+       "sort",
+       "sorted"
+      ]
+     },
+     {
+      "id": "catalog:customers:indexes",
+      "url": null,
+      "kind": "catalog",
+      "claim": "The only existing index on customers is the primary key on id; there is no index on email.",
+      "title": "Indexes on customers",
+      "support_terms": [
+       "customers",
+       "existing"
+      ]
+     },
+     {
+      "id": "catalog:customers:columns",
+      "url": null,
+      "kind": "catalog",
+      "claim": "The email column is of type text NOT NULL, making it suitable for a B-tree index with text_pattern_ops.",
+      "title": "Columns of customers",
+      "support_terms": [
+       "email",
+       "null",
+       "text"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": 75,
+   "ts": "2026-11-30T00:20:48.511473+00:00",
+   "seq": 13,
+   "kind": "step",
+   "node": "test",
+   "title": "Sandbox baseline: 21.592 ms (fresh clone, 1 warm-up discarded, median of 5)",
+   "detail": {
+    "plan": [
+     "Sort (est rows=20, actual rows=52.0) Sort Key: id",
+     "  Seq Scan on customers (est rows=20, actual rows=52.0) Filter: (email ~~ 'shared31%'::text) rows removed by filter=199948",
+     "Planning 0.10 ms, execution 21.50 ms"
+    ],
+    "samples_ms": [
+     21.592,
+     22.073,
+     21.865,
+     20.308,
+     20.459
+    ]
+   }
+  },
+  {
+   "id": 76,
+   "ts": "2026-11-30T00:20:59.72234+00:00",
+   "seq": 14,
+   "kind": "pass",
+   "node": "test",
+   "title": "Attempt 1 PASSED in sandbox: 6.44x, results identical",
+   "detail": {
+    "checks": {
+     "speedup": {
+      "ok": true,
+      "detail": "median 21.59 ms -> 3.35 ms = 6.44x (threshold 2.5x)"
+     },
+     "executes": {
+      "ok": true,
+      "detail": "candidate ran without errors"
+     },
+     "guardrails": {
+      "ok": true,
+      "detail": "all statements validated"
+     },
+     "results_match": {
+      "ok": true,
+      "detail": "52 rows identical in the same order"
+     },
+     "plan_uses_change": {
+      "ok": true,
+      "detail": "plan uses qp_customers_email_prefix"
+     }
+    },
+    "speedup": 6.44,
+    "baseline_ms": 21.592,
+    "candidate_ms": 3.354,
+    "candidate_plan": [
+     "Sort (est rows=20, actual rows=52.0) Sort Key: id",
+     "  Index Scan using qp_customers_email_prefix on customers (est rows=20, actual rows=52.0) Index Cond: ((email ~>=~ 'shared31'::text) AND (email ~<~ 'shared32'::text)) Filter: (email ~~ 'shared31%'::text)",
+     "Planning 0.37 ms, execution 1.93 ms"
+    ],
+    "expectation_check": {
+     "index_used": true,
+     "plan_node_seen": true,
+     "speedup_vs_expected": "6.44x observed vs 10.0x expected"
+    },
+    "expectation_mismatch": []
+   }
+  },
+  {
+   "id": 77,
+   "ts": "2026-11-30T00:21:00.295519+00:00",
+   "seq": 15,
+   "kind": "approval",
+   "node": "request_approval",
+   "title": "Waiting for human approval #4: nothing touches the target until then",
+   "detail": {
+    "change": {
+     "indexes": [
+      "CREATE INDEX qp_customers_email_prefix ON customers (email text_pattern_ops);"
+     ],
+     "rewrite": null
+    },
+    "speedup": 6.44,
+    "approval_id": 4
+   }
+  }
+ ]
+}

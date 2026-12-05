@@ -1,0 +1,1194 @@
+{
+ "run": {
+  "run_id": "QP-1130-011328-e85c",
+  "query_key": "orders-quarter-region-revenue",
+  "query_version": 1,
+  "sql_text": "SELECT ship_region, count(*) AS orders, sum(total) AS revenue\nFROM orders\nWHERE created_at >= DATE '2026-07-01' AND created_at < DATE '2026-10-01'\nGROUP BY ship_region\nORDER BY ship_region",
+  "status": "rejected",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "config": {
+   "namespace": "probe-0113-orders-quart-1",
+   "threshold": 2.5,
+   "max_attempts": 3,
+   "llm_calls_per_run": 16,
+   "max_retrieval_rounds": 3
+  },
+  "summary": {
+   "error": null,
+   "usage": {
+    "calls": 3,
+    "llm_ms": 114202,
+    "prompt_tokens": 6608,
+    "completion_tokens": 4579
+   },
+   "status": "rejected",
+   "attempts": 1,
+   "decision": {
+    "reason": "rejected; target unchanged",
+    "status": "rejected",
+    "applied": null,
+    "reviewer": "probe",
+    "new_version": null
+   },
+   "best_speedup": 5.74,
+   "retrieval_rounds": 1
+  },
+  "approval_id": 11,
+  "created_at": "2026-11-30 01:13:28.513391+00:00",
+  "finished_at": "2026-11-30 01:15:49.256982+00:00"
+ },
+ "state": {
+  "status": "rejected",
+  "attempts": [
+   {
+    "n": 1,
+    "candidate": {
+     "diagnosis_of_previous_failure": "",
+     "hypothesis": "The query performs a sequential scan over 3M rows to find ~413k rows in a date range, then aggregates by ship_region. Creating a covering B-tree index on created_at with INCLUDE (ship_region, total) allows an index-only scan for the date range, avoiding heap access and reading only the necessary index entries. Since the index contains all columns referenced in the query (created_at for filtering, ship_region for grouping, total for summation), the planner can satisfy the query entirely from the index. The low correlation of created_at (0.01) means the table is not physically ordered by date, so an index range scan will be much more efficient than a sequential scan with a filter.",
+     "indexes": [
+      "CREATE INDEX qp_orders_created_at_cover ON public.orders (created_at) INCLUDE (ship_region, total)"
+     ],
+     "rewrite": null,
+     "expected": {
+      "uses_index": "qp_orders_created_at_cover",
+      "plan_node": "Index Only Scan",
+      "min_speedup": 5.0
+     },
+     "citations": [
+      {
+       "id": "catalog:orders:columns",
+       "claim": "Table orders has columns created_at (timestamptz), ship_region (text), total (numeric) and no existing index on created_at."
+      },
+      {
+       "id": "catalog:orders.created_at:stats",
+       "claim": "created_at has null_frac 0.0, n_distinct -0.967889, correlation 0.01, indicating low physical correlation with date order."
+      },
+      {
+       "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:1",
+       "claim": "Index-only scans can answer queries from an index without accessing the heap, avoiding random I/O."
+      },
+      {
+       "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:3",
+       "claim": "Covering indexes with INCLUDE clause allow extra payload columns to be stored in the index, enabling index-only scans for queries that need those columns."
+      },
+      {
+       "id": "pg18:indexes-types#indexes-types-btree:1",
+       "claim": "B-tree indexes support range queries using operators >= and <, which matches the date range filter in the query."
+      }
+     ],
+     "citations_verified": [
+      {
+       "id": "catalog:orders:columns",
+       "claim": "Table orders has columns created_at (timestamptz), ship_region (text), total (numeric) and no existing index on created_at.",
+       "title": "Columns of orders",
+       "url": null,
+       "kind": "catalog",
+       "support_terms": [
+        "created_at",
+        "numeric",
+        "orders",
+        "ship_region",
+        "text",
+        "total"
+       ]
+      },
+      {
+       "id": "catalog:orders.created_at:stats",
+       "claim": "created_at has null_frac 0.0, n_distinct -0.967889, correlation 0.01, indicating low physical correlation with date order.",
+       "title": "pg_stats for orders.created_at",
+       "url": null,
+       "kind": "catalog",
+       "support_terms": [
+        "correlation",
+        "created_at",
+        "n_distinct",
+        "null_frac"
+       ]
+      },
+      {
+       "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:1",
+       "claim": "Index-only scans can answer queries from an index without accessing the heap, avoiding random I/O.",
+       "title": "11.9. Index-Only Scans and Covering Indexes",
+       "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html#INDEXES-INDEX-ONLY-SCANS",
+       "kind": "doc",
+       "support_terms": [
+        "answer",
+        "heap",
+        "random",
+        "scans"
+       ]
+      },
+      {
+       "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:3",
+       "claim": "Covering indexes with INCLUDE clause allow extra payload columns to be stored in the index, enabling index-only scans for queries that need those columns.",
+       "title": "11.9. Index-Only Scans and Covering Indexes",
+       "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html#INDEXES-INDEX-ONLY-SCANS",
+       "kind": "doc",
+       "support_terms": [
+        "clause",
+        "covering",
+        "extra",
+        "include",
+        "need",
+        "payload",
+        "scans",
+        "stored"
+       ]
+      },
+      {
+       "id": "pg18:indexes-types#indexes-types-btree:1",
+       "claim": "B-tree indexes support range queries using operators >= and <, which matches the date range filter in the query.",
+       "title": "11.2.1. B-Tree",
+       "url": "https://www.postgresql.org/docs/18/indexes-types.html#INDEXES-TYPES-BTREE",
+       "kind": "doc",
+       "support_terms": [
+        "operators",
+        "range",
+        "support",
+        "tree"
+       ]
+      }
+     ],
+     "citations_dropped": [],
+     "blocked": false
+    },
+    "checks": {
+     "guardrails": {
+      "ok": true,
+      "detail": "all statements validated"
+     },
+     "executes": {
+      "ok": true,
+      "detail": "candidate ran without errors"
+     },
+     "results_match": {
+      "ok": true,
+      "detail": "5 rows identical in the same order"
+     },
+     "speedup": {
+      "ok": true,
+      "detail": "median 900.02 ms -> 156.79 ms = 5.74x (threshold 2.5x)"
+     },
+     "plan_uses_change": {
+      "ok": true,
+      "detail": "plan uses qp_orders_created_at_cover"
+     }
+    },
+    "failed_checks": [],
+    "passed": true,
+    "speedup": 5.74,
+    "threshold": 2.5,
+    "error": null,
+    "baseline_ms": 900.019,
+    "candidate_ms": 156.79,
+    "candidate_samples_ms": [
+     290.366,
+     226.536,
+     155.78,
+     156.79,
+     155.848
+    ],
+    "baseline_samples_ms": [
+     832.713,
+     824.48,
+     912.594,
+     900.019,
+     900.084
+    ],
+    "candidate_plan": [
+     "Sort (est rows=5, actual rows=5.0) Sort Key: ship_region",
+     "  Aggregate (est rows=5, actual rows=5.0)",
+     "    Index Only Scan using qp_orders_created_at_cover on orders (est rows=414363, actual rows=413366.0) Index Cond: ((created_at >= '2026-07-01'::date) AND (created_at < '2026-10-01'::date))",
+     "Planning 0.14 ms, execution 290.23 ms"
+    ],
+    "baseline_plan": [
+     "Sort (est rows=5, actual rows=5.0) Sort Key: ship_region",
+     "  Aggregate (est rows=5, actual rows=5.0)",
+     "    Seq Scan on orders (est rows=412564, actual rows=413366.0) Filter: ((created_at >= '2026-07-01'::date) AND (created_at < '2026-10-01'::date)) rows removed by filter=2586999",
+     "Planning 0.10 ms, execution 832.61 ms"
+    ],
+    "rows": 5,
+    "expectation_check": {
+     "index_used": true,
+     "plan_node_seen": true,
+     "speedup_vs_expected": "5.74x observed vs 5.0x expected"
+    },
+    "elapsed_s": 10.99
+   }
+  ],
+  "retrieval": {
+   "rounds": 1,
+   "items": {
+    "catalog:orders:columns": {
+     "chunk_id": "catalog:orders:columns",
+     "kind": "catalog",
+     "version": 18,
+     "title": "Columns of orders",
+     "body": "Table orders (~3000393 rows) columns: id bigint NOT NULL, customer_id bigint, status text NOT NULL, total numeric(12,2) NOT NULL, created_at timestamp with time zone NOT NULL, ship_region text NOT NULL, coupon_code text. Unique keys: [['id']].",
+     "url": null,
+     "page": null,
+     "rank": null
+    },
+    "catalog:orders:indexes": {
+     "chunk_id": "catalog:orders:indexes",
+     "kind": "catalog",
+     "version": 18,
+     "title": "Indexes on orders",
+     "body": "Existing indexes on orders: CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id).",
+     "url": null,
+     "page": null,
+     "rank": null
+    },
+    "catalog:orders.created_at:stats": {
+     "chunk_id": "catalog:orders.created_at:stats",
+     "kind": "catalog",
+     "version": 18,
+     "title": "pg_stats for orders.created_at",
+     "body": "pg_stats orders.created_at: null_frac 0.0, n_distinct -0.967889, correlation 0.01, most-common-values count 0, top MCV frequency None.",
+     "url": null,
+     "page": null,
+     "rank": null
+    },
+    "catalog:orders.ship_region:stats": {
+     "chunk_id": "catalog:orders.ship_region:stats",
+     "kind": "catalog",
+     "version": 18,
+     "title": "pg_stats for orders.ship_region",
+     "body": "pg_stats orders.ship_region: null_frac 0.0, n_distinct 5.0, correlation 0.2, most-common-values count 5, top MCV frequency 0.2018.",
+     "url": null,
+     "page": null,
+     "rank": null
+    },
+    "catalog:orders.total:stats": {
+     "chunk_id": "catalog:orders.total:stats",
+     "kind": "catalog",
+     "version": 18,
+     "title": "pg_stats for orders.total",
+     "body": "pg_stats orders.total: null_frac 0.0, n_distinct 49414.0, correlation -0.001, most-common-values count 1, top MCV frequency 0.0002.",
+     "url": null,
+     "page": null,
+     "rank": null
+    },
+    "pg18:indexes-index-only-scans#indexes-index-only-scans:3": {
+     "chunk_id": "pg18:indexes-index-only-scans#indexes-index-only-scans:3",
+     "kind": "doc",
+     "version": 18,
+     "title": "11.9. Index-Only Scans and Covering Indexes",
+     "body": "In short, while an index-only scan is possible given the two fundamental requirements, it will be a win only if a significant fraction of the table's heap pages have their all-visible map bits set. But tables in which a large fraction of the rows are unchanging are common enough to make this type of scan very useful in practice. \n To make effective use of the index-only scan feature, you might choose to create a covering index, which is an index specifically designed to include the columns needed by a particular type of query that you run frequently. Since queries typically need to retrieve more columns than just the ones they search on, PostgreSQL allows you to create an index in which some columns are just \u201cpayload\u201d and are not part of the search key. This is done by adding an INCLUDE clause listing the extra columns. For example, if you commonly run queries like \nSELECT y FROM tab WHERE x = 'key';\nthe traditional approach to speeding up such queries would be to create an index on x only. However, an index defined as \nCREATE INDEX tab_x_y ON tab(x) INCLUDE (y);\ncould handle these queries as index-only scans, because y can be obtained from the index without visiting the heap. \nBecause column y is not part of the index's search key, it does not have to be of a data type that the index can handle; it's merely stored in the index and is not interpreted by the index machinery. Also, if the index is a unique index, that is \nCREATE UNIQUE INDEX tab_x_y ON tab(x) INCLUDE (y);\nthe uniqueness condition applies to just column x, not to the combination of x and y. (An INCLUDE clause can also be written in UNIQUE and PRIMARY KEY constraints, providing alternative syntax for setting up an index like this.) ",
+     "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html#INDEXES-INDEX-ONLY-SCANS",
+     "page": "indexes-index-only-scans",
+     "rank": 0.0053
+    },
+    "pg18:indexes-index-only-scans#indexes-index-only-scans:4": {
+     "chunk_id": "pg18:indexes-index-only-scans#indexes-index-only-scans:4",
+     "kind": "doc",
+     "version": 18,
+     "title": "11.9. Index-Only Scans and Covering Indexes",
+     "body": "It's wise to be conservative about adding non-key payload columns to an index, especially wide columns. If an index tuple exceeds the maximum size allowed for the index type, data insertion will fail. In any case, non-key columns duplicate data from the index's table and bloat the size of the index, thus potentially slowing searches. And remember that there is little point in including payload columns in an index unless the table changes slowly enough that an index-only scan is likely to not need to access the heap. If the heap tuple must be visited anyway, it costs nothing more to get the column's value from there. Other restrictions are that expressions are not currently supported as included columns, and that only B-tree, GiST and SP-GiST indexes currently support included columns. \nBefore PostgreSQL had the INCLUDE feature, people sometimes made covering indexes by writing the payload columns as ordinary index columns, that is writing \nCREATE INDEX tab_x_y ON tab(x, y);\neven though they had no intention of ever using y as part of a WHERE clause. This works fine as long as the extra columns are trailing columns; making them be leading columns is unwise for the reasons explained in Section 11.3. However, this method doesn't support the case where you want the index to enforce uniqueness on the key column(s). \nSuffix truncation always removes non-key columns from upper B-Tree levels. As payload columns, they are never used to guide index scans. The truncation process also removes one or more trailing key column(s) when the remaining prefix of key column(s) happens to be sufficient to describe tuples on the lowest B-Tree level. In practice, covering indexes without an INCLUDE clause often avoid storing columns that are effectively payload in the upper levels. However, explicitly defining payload columns as non-key columns reliably keeps the tuples in upper levels small. ",
+     "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html#INDEXES-INDEX-ONLY-SCANS",
+     "page": "indexes-index-only-scans",
+     "rank": 0.0053
+    },
+    "catalog:server": {
+     "chunk_id": "catalog:server",
+     "kind": "catalog",
+     "version": 18,
+     "title": "Server settings",
+     "body": "PostgreSQL server_version_num 180007; database time zone America/Los_Angeles (fixed at the database level for every session); database collation en_US.utf8 (LC_COLLATE).",
+     "url": null,
+     "page": null,
+     "rank": 1
+    },
+    "pg18:indexes-index-only-scans#indexes-index-only-scans:1": {
+     "chunk_id": "pg18:indexes-index-only-scans#indexes-index-only-scans:1",
+     "kind": "doc",
+     "version": 18,
+     "title": "11.9. Index-Only Scans and Covering Indexes",
+     "body": "All indexes in PostgreSQL are secondary indexes, meaning that each index is stored separately from the table's main data area (which is called the table's heap in PostgreSQL terminology). This means that in an ordinary index scan, each row retrieval requires fetching data from both the index and the heap. Furthermore, while the index entries that match a given indexable WHERE condition are usually close together in the index, the table rows they reference might be anywhere in the heap. The heap-access portion of an index scan thus involves a lot of random access into the heap, which can be slow, particularly on traditional rotating media. (As described in Section 11.5, bitmap scans try to alleviate this cost by doing the heap accesses in sorted order, but that only goes so far.) \nTo solve this performance problem, PostgreSQL supports index-only scans, which can answer queries from an index alone without any heap access. The basic idea is to return values directly out of each index entry instead of consulting the associated heap entry. There are two fundamental restrictions on when this method can be used:   \nThe index type must support index-only scans. B-tree indexes always do. GiST and SP-GiST indexes support index-only scans for some operator classes but not others. Other index types have no support. The underlying requirement is that the index must physically store, or else be able to reconstruct, the original data value for each index entry. As a counterexample, GIN indexes cannot support index-only scans because each index entry typically holds only part of the original data value.  \nThe query must reference only columns stored in the index. For example, given an index on columns x and y of a table that also has a column z, these queries could use index-only scans: \nSELECT x, y FROM tab WHERE x = 'key';\nSELECT x FROM tab WHERE x = 'key' AND y < 42;",
+     "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html#INDEXES-INDEX-ONLY-SCANS",
+     "page": "indexes-index-only-scans",
+     "rank": 0.0538
+    },
+    "pg18:indexes-index-only-scans#indexes-index-only-scans:5": {
+     "chunk_id": "pg18:indexes-index-only-scans#indexes-index-only-scans:5",
+     "kind": "doc",
+     "version": 18,
+     "title": "11.9. Index-Only Scans and Covering Indexes",
+     "body": "In principle, index-only scans can be used with expression indexes. For example, given an index on f(x) where x is a table column, it should be possible to execute \nSELECT f(x) FROM tab WHERE f(x) < 1;\nas an index-only scan; and this is very attractive if f() is an expensive-to-compute function. However, PostgreSQL's planner is currently not very smart about such cases. It considers a query to be potentially executable by index-only scan only when all columns needed by the query are available from the index. In this example, x is not needed except in the context f(x), but the planner does not notice that and concludes that an index-only scan is not possible. If an index-only scan seems sufficiently worthwhile, this can be worked around by adding x as an included column, for example \nCREATE INDEX tab_f_x ON tab (f(x)) INCLUDE (x);\nAn additional caveat, if the goal is to avoid recalculating f(x), is that the planner won't necessarily match uses of f(x) that aren't in indexable WHERE clauses to the index column. It will usually get this right in simple queries such as shown above, but not in queries that involve joins. These deficiencies may be remedied in future versions of PostgreSQL. \nPartial indexes also have interesting interactions with index-only scans. Consider the partial index shown in Example 11.3: \nCREATE UNIQUE INDEX tests_success_constraint ON tests (subject, target)\n    WHERE success;\nIn principle, we could do an index-only scan on this index to satisfy a query like \nSELECT target FROM tests WHERE subject = 'some-subject' AND success;",
+     "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html#INDEXES-INDEX-ONLY-SCANS",
+     "page": "indexes-index-only-scans",
+     "rank": 0.0281
+    },
+    "pg18:indexes-types#indexes-types-btree:1": {
+     "chunk_id": "pg18:indexes-types#indexes-types-btree:1",
+     "kind": "doc",
+     "version": 18,
+     "title": "11.2.1. B-Tree",
+     "body": "B-trees can handle equality and range queries on data that can be sorted into some ordering. In particular, the PostgreSQL query planner will consider using a B-tree index whenever an indexed column is involved in a comparison using one of these operators: \n<   <=   =   >=   >\nConstructs equivalent to combinations of these operators, such as BETWEEN and IN, can also be implemented with a B-tree index search. Also, an IS NULL or IS NOT NULL condition on an index column can be used with a B-tree index. \nThe optimizer can also use a B-tree index for queries involving the pattern matching operators LIKE and ~ if the pattern is a constant and is anchored to the beginning of the string \u2014 for example, col LIKE 'foo%' or col ~ '^foo', but not col LIKE '%bar'. However, if your database does not use the C locale you will need to create the index with a special operator class to support indexing of pattern-matching queries; see Section 11.10 below. It is also possible to use B-tree indexes for ILIKE and ~*, but only if the pattern starts with non-alphabetic characters, i.e., characters that are not affected by upper/lower case conversion. \nB-tree indexes can also be used to retrieve data in sorted order. This is not always faster than a simple scan and sort, but it is often helpful.",
+     "url": "https://www.postgresql.org/docs/18/indexes-types.html#INDEXES-TYPES-BTREE",
+     "page": "indexes-types",
+     "rank": 0.0005
+    }
+   },
+   "graded": {
+    "catalog:orders:columns": 1,
+    "catalog:orders:indexes": 1,
+    "catalog:orders.created_at:stats": 2,
+    "catalog:orders.ship_region:stats": 1,
+    "catalog:orders.total:stats": 1,
+    "pg18:indexes-index-only-scans#indexes-index-only-scans:3": 2,
+    "pg18:indexes-index-only-scans#indexes-index-only-scans:4": 1,
+    "catalog:server": 1,
+    "pg18:indexes-index-only-scans#indexes-index-only-scans:1": 1,
+    "pg18:indexes-index-only-scans#indexes-index-only-scans:5": 1,
+    "pg18:indexes-types#indexes-types-btree:1": 2
+   },
+   "log": [
+    {
+     "round": 1,
+     "queries": [
+      "CREATE INDEX covering index PostgreSQL",
+      "index-only scan PostgreSQL",
+      "B-tree index range scan"
+     ],
+     "facts": [
+      "catalog:orders.created_at:stats",
+      "catalog:orders.ship_region:stats",
+      "catalog:orders.total:stats",
+      "catalog:orders:columns",
+      "catalog:orders:indexes"
+     ],
+     "new": [
+      "catalog:orders:columns",
+      "catalog:orders:indexes",
+      "catalog:orders.created_at:stats",
+      "catalog:orders.ship_region:stats",
+      "catalog:orders.total:stats",
+      "pg18:indexes-index-only-scans#indexes-index-only-scans:3",
+      "pg18:indexes-index-only-scans#indexes-index-only-scans:4",
+      "catalog:server",
+      "pg18:indexes-index-only-scans#indexes-index-only-scans:1",
+      "pg18:indexes-index-only-scans#indexes-index-only-scans:5",
+      "pg18:indexes-types#indexes-types-btree:1"
+     ]
+    }
+   ],
+   "pending_queries": [],
+   "diagnosis": "The query performs a sequential scan on the 3M-row orders table because there is no index on created_at. The filter selects ~413k rows (13.8% of table) for a three-month window. With low correlation (0.01) on created_at, an index on created_at would allow efficient range scan. Adding ship_region and total as included columns would enable an index-only scan, avoiding heap fetches for the aggregation. The GROUP BY ship_region has only 5 distinct values, so the aggregation is cheap once rows are retrieved. The ORDER BY ship_region is already satisfied by the GROUP BY order.",
+   "last_new": [
+    "catalog:orders:columns",
+    "catalog:orders:indexes",
+    "catalog:orders.created_at:stats",
+    "catalog:orders.ship_region:stats",
+    "catalog:orders.total:stats",
+    "pg18:indexes-index-only-scans#indexes-index-only-scans:3",
+    "pg18:indexes-index-only-scans#indexes-index-only-scans:4",
+    "catalog:server",
+    "pg18:indexes-index-only-scans#indexes-index-only-scans:1",
+    "pg18:indexes-index-only-scans#indexes-index-only-scans:5",
+    "pg18:indexes-types#indexes-types-btree:1"
+   ],
+   "sufficient": true,
+   "missing": ""
+  },
+  "approval_id": 11,
+  "best": {
+   "n": 1,
+   "candidate": {
+    "diagnosis_of_previous_failure": "",
+    "hypothesis": "The query performs a sequential scan over 3M rows to find ~413k rows in a date range, then aggregates by ship_region. Creating a covering B-tree index on created_at with INCLUDE (ship_region, total) allows an index-only scan for the date range, avoiding heap access and reading only the necessary index entries. Since the index contains all columns referenced in the query (created_at for filtering, ship_region for grouping, total for summation), the planner can satisfy the query entirely from the index. The low correlation of created_at (0.01) means the table is not physically ordered by date, so an index range scan will be much more efficient than a sequential scan with a filter.",
+    "indexes": [
+     "CREATE INDEX qp_orders_created_at_cover ON public.orders (created_at) INCLUDE (ship_region, total)"
+    ],
+    "rewrite": null,
+    "expected": {
+     "uses_index": "qp_orders_created_at_cover",
+     "plan_node": "Index Only Scan",
+     "min_speedup": 5.0
+    },
+    "citations": [
+     {
+      "id": "catalog:orders:columns",
+      "claim": "Table orders has columns created_at (timestamptz), ship_region (text), total (numeric) and no existing index on created_at."
+     },
+     {
+      "id": "catalog:orders.created_at:stats",
+      "claim": "created_at has null_frac 0.0, n_distinct -0.967889, correlation 0.01, indicating low physical correlation with date order."
+     },
+     {
+      "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:1",
+      "claim": "Index-only scans can answer queries from an index without accessing the heap, avoiding random I/O."
+     },
+     {
+      "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:3",
+      "claim": "Covering indexes with INCLUDE clause allow extra payload columns to be stored in the index, enabling index-only scans for queries that need those columns."
+     },
+     {
+      "id": "pg18:indexes-types#indexes-types-btree:1",
+      "claim": "B-tree indexes support range queries using operators >= and <, which matches the date range filter in the query."
+     }
+    ],
+    "citations_verified": [
+     {
+      "id": "catalog:orders:columns",
+      "claim": "Table orders has columns created_at (timestamptz), ship_region (text), total (numeric) and no existing index on created_at.",
+      "title": "Columns of orders",
+      "url": null,
+      "kind": "catalog",
+      "support_terms": [
+       "created_at",
+       "numeric",
+       "orders",
+       "ship_region",
+       "text",
+       "total"
+      ]
+     },
+     {
+      "id": "catalog:orders.created_at:stats",
+      "claim": "created_at has null_frac 0.0, n_distinct -0.967889, correlation 0.01, indicating low physical correlation with date order.",
+      "title": "pg_stats for orders.created_at",
+      "url": null,
+      "kind": "catalog",
+      "support_terms": [
+       "correlation",
+       "created_at",
+       "n_distinct",
+       "null_frac"
+      ]
+     },
+     {
+      "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:1",
+      "claim": "Index-only scans can answer queries from an index without accessing the heap, avoiding random I/O.",
+      "title": "11.9. Index-Only Scans and Covering Indexes",
+      "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html#INDEXES-INDEX-ONLY-SCANS",
+      "kind": "doc",
+      "support_terms": [
+       "answer",
+       "heap",
+       "random",
+       "scans"
+      ]
+     },
+     {
+      "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:3",
+      "claim": "Covering indexes with INCLUDE clause allow extra payload columns to be stored in the index, enabling index-only scans for queries that need those columns.",
+      "title": "11.9. Index-Only Scans and Covering Indexes",
+      "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html#INDEXES-INDEX-ONLY-SCANS",
+      "kind": "doc",
+      "support_terms": [
+       "clause",
+       "covering",
+       "extra",
+       "include",
+       "need",
+       "payload",
+       "scans",
+       "stored"
+      ]
+     },
+     {
+      "id": "pg18:indexes-types#indexes-types-btree:1",
+      "claim": "B-tree indexes support range queries using operators >= and <, which matches the date range filter in the query.",
+      "title": "11.2.1. B-Tree",
+      "url": "https://www.postgresql.org/docs/18/indexes-types.html#INDEXES-TYPES-BTREE",
+      "kind": "doc",
+      "support_terms": [
+       "operators",
+       "range",
+       "support",
+       "tree"
+      ]
+     }
+    ],
+    "citations_dropped": [],
+    "blocked": false
+   },
+   "checks": {
+    "guardrails": {
+     "ok": true,
+     "detail": "all statements validated"
+    },
+    "executes": {
+     "ok": true,
+     "detail": "candidate ran without errors"
+    },
+    "results_match": {
+     "ok": true,
+     "detail": "5 rows identical in the same order"
+    },
+    "speedup": {
+     "ok": true,
+     "detail": "median 900.02 ms -> 156.79 ms = 5.74x (threshold 2.5x)"
+    },
+    "plan_uses_change": {
+     "ok": true,
+     "detail": "plan uses qp_orders_created_at_cover"
+    }
+   },
+   "failed_checks": [],
+   "passed": true,
+   "speedup": 5.74,
+   "threshold": 2.5,
+   "error": null,
+   "baseline_ms": 900.019,
+   "candidate_ms": 156.79,
+   "candidate_samples_ms": [
+    290.366,
+    226.536,
+    155.78,
+    156.79,
+    155.848
+   ],
+   "baseline_samples_ms": [
+    832.713,
+    824.48,
+    912.594,
+    900.019,
+    900.084
+   ],
+   "candidate_plan": [
+    "Sort (est rows=5, actual rows=5.0) Sort Key: ship_region",
+    "  Aggregate (est rows=5, actual rows=5.0)",
+    "    Index Only Scan using qp_orders_created_at_cover on orders (est rows=414363, actual rows=413366.0) Index Cond: ((created_at >= '2026-07-01'::date) AND (created_at < '2026-10-01'::date))",
+    "Planning 0.14 ms, execution 290.23 ms"
+   ],
+   "baseline_plan": [
+    "Sort (est rows=5, actual rows=5.0) Sort Key: ship_region",
+    "  Aggregate (est rows=5, actual rows=5.0)",
+    "    Seq Scan on orders (est rows=412564, actual rows=413366.0) Filter: ((created_at >= '2026-07-01'::date) AND (created_at < '2026-10-01'::date)) rows removed by filter=2586999",
+    "Planning 0.10 ms, execution 832.61 ms"
+   ],
+   "rows": 5,
+   "expectation_check": {
+    "index_used": true,
+    "plan_node_seen": true,
+    "speedup_vs_expected": "5.74x observed vs 5.0x expected"
+   },
+   "elapsed_s": 10.99
+  },
+  "decision": {
+   "status": "rejected",
+   "reason": "rejected; target unchanged",
+   "applied": null,
+   "new_version": null,
+   "reviewer": "probe"
+  },
+  "target_after": null,
+  "memory_hits": [],
+  "error": null,
+  "inspection": {
+   "plan_lines": [
+    "Sort (est rows=5, actual rows=5.0, time=638.8 ms) Sort Key: ship_region",
+    "  Aggregate (est rows=5, actual rows=5.0, time=638.8 ms)",
+    "    Seq Scan on orders (est rows=414505, actual rows=413366.0, time=515.0 ms) Filter: ((created_at >= '2026-07-01'::date) AND (created_at < '2026-10-01'::date)) rows removed by filter=2586999",
+    "Planning 0.28 ms, execution 638.86 ms"
+   ],
+   "target_timing": {
+    "median_ms": 598.98,
+    "samples_ms": [
+     598.98,
+     597.98,
+     603.36
+    ]
+   },
+   "stats": [
+    {
+     "table": "orders",
+     "column": "created_at",
+     "null_frac": 0.0,
+     "n_distinct": -0.967889,
+     "correlation": 0.01,
+     "avg_width": 8,
+     "mcv_count": 0,
+     "top_mcv_freq": null,
+     "mcv_for_query_literals": {},
+     "histogram": "present (values withheld)"
+    },
+    {
+     "table": "orders",
+     "column": "ship_region",
+     "null_frac": 0.0,
+     "n_distinct": 5.0,
+     "correlation": 0.2,
+     "avg_width": 5,
+     "mcv_count": 5,
+     "top_mcv_freq": 0.2018,
+     "mcv_for_query_literals": {},
+     "histogram": "none"
+    },
+    {
+     "table": "orders",
+     "column": "total",
+     "null_frac": 0.0,
+     "n_distinct": 49414.0,
+     "correlation": -0.001,
+     "avg_width": 6,
+     "mcv_count": 1,
+     "top_mcv_freq": 0.0002,
+     "mcv_for_query_literals": {},
+     "histogram": "present (values withheld)"
+    }
+   ],
+   "tables": [
+    "orders"
+   ],
+   "server_version_num": 180007,
+   "timezone": "America/Los_Angeles",
+   "schema": {
+    "orders": {
+     "rows": 3000393,
+     "columns": {
+      "id": "bigint NOT NULL",
+      "customer_id": "bigint",
+      "status": "text NOT NULL",
+      "total": "numeric(12,2) NOT NULL",
+      "created_at": "timestamp with time zone NOT NULL",
+      "ship_region": "text NOT NULL",
+      "coupon_code": "text"
+     },
+     "indexes": {
+      "orders_pkey": "CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id)"
+     },
+     "unique_keys": [
+      [
+       "id"
+      ]
+     ],
+     "fingerprint": "174296d3f5468264348e5222dc97ed10c1328bb6bd916509e136c37efde66565"
+    }
+   }
+  },
+  "waiting_for_approval": false
+ },
+ "usage": {
+  "calls": 3,
+  "prompt_tokens": 6608,
+  "completion_tokens": 4579,
+  "llm_ms": 114202,
+  "cloud_calls": 3,
+  "local_calls": 0,
+  "failed_calls": 0,
+  "cloud_tokens": 11187,
+  "local_tokens": 0,
+  "local_ms": 0
+ },
+ "events": [
+  {
+   "id": 167,
+   "ts": "2026-11-30T01:13:28.541395+00:00",
+   "seq": 1,
+   "kind": "step",
+   "node": "start",
+   "title": "Run started: orders-quarter-region-revenue v1",
+   "detail": {
+    "sql": "SELECT ship_region, count(*) AS orders, sum(total) AS revenue\nFROM orders\nWHERE created_at >= DATE '2026-07-01' AND created_at < DATE '2026-10-01'\nGROUP BY ship_region\nORDER BY ship_region",
+    "model": "nvidia/nemotron-3-ultra-550b-a55b",
+    "title": "Orders and revenue per shipping region for one quarter"
+   }
+  },
+  {
+   "id": 168,
+   "ts": "2026-11-30T01:13:28.737709+00:00",
+   "seq": 2,
+   "kind": "step",
+   "node": "validate_input",
+   "title": "Validated: one read-only SELECT",
+   "detail": {
+    "parser": "pglast 8 (PostgreSQL 18 grammar)",
+    "tables": [
+     "orders"
+    ]
+   }
+  },
+  {
+   "id": 169,
+   "ts": "2026-11-30T01:13:31.877975+00:00",
+   "seq": 3,
+   "kind": "step",
+   "node": "inspect",
+   "title": "Baseline on target: 598.98 ms (EXPLAIN ANALYZE, read-only role)",
+   "detail": {
+    "plan": [
+     "Sort (est rows=5, actual rows=5.0, time=638.8 ms) Sort Key: ship_region",
+     "  Aggregate (est rows=5, actual rows=5.0, time=638.8 ms)",
+     "    Seq Scan on orders (est rows=414505, actual rows=413366.0, time=515.0 ms) Filter: ((created_at >= '2026-07-01'::date) AND (created_at < '2026-10-01'::date)) rows removed by filter=2586999",
+     "Planning 0.28 ms, execution 638.86 ms"
+    ],
+    "stats": [
+     {
+      "table": "orders",
+      "column": "created_at",
+      "avg_width": 8,
+      "histogram": "present (values withheld)",
+      "mcv_count": 0,
+      "null_frac": 0.0,
+      "n_distinct": -0.967889,
+      "correlation": 0.01,
+      "top_mcv_freq": null,
+      "mcv_for_query_literals": {}
+     },
+     {
+      "table": "orders",
+      "column": "ship_region",
+      "avg_width": 5,
+      "histogram": "none",
+      "mcv_count": 5,
+      "null_frac": 0.0,
+      "n_distinct": 5.0,
+      "correlation": 0.2,
+      "top_mcv_freq": 0.2018,
+      "mcv_for_query_literals": {}
+     },
+     {
+      "table": "orders",
+      "column": "total",
+      "avg_width": 6,
+      "histogram": "present (values withheld)",
+      "mcv_count": 1,
+      "null_frac": 0.0,
+      "n_distinct": 49414.0,
+      "correlation": -0.001,
+      "top_mcv_freq": 0.0002,
+      "mcv_for_query_literals": {}
+     }
+    ],
+    "tables": [
+     "orders"
+    ],
+    "timing": {
+     "median_ms": 598.98,
+     "samples_ms": [
+      598.98,
+      597.98,
+      603.36
+     ]
+    },
+    "timezone": "America/Los_Angeles",
+    "server_version_num": 180007
+   }
+  },
+  {
+   "id": 170,
+   "ts": "2026-11-30T01:13:31.9197+00:00",
+   "seq": 4,
+   "kind": "memory",
+   "node": "recall",
+   "title": "No past outcomes for these tables",
+   "detail": {
+    "hits": []
+   }
+  },
+  {
+   "id": 171,
+   "ts": "2026-11-30T01:13:52.612708+00:00",
+   "seq": 5,
+   "kind": "retrieval",
+   "node": "retrieve",
+   "title": "Retrieval round 1/3: 11 new item(s)",
+   "detail": {
+    "items": [
+     {
+      "id": "catalog:orders:columns",
+      "url": null,
+      "title": "Columns of orders"
+     },
+     {
+      "id": "catalog:orders:indexes",
+      "url": null,
+      "title": "Indexes on orders"
+     },
+     {
+      "id": "catalog:orders.created_at:stats",
+      "url": null,
+      "title": "pg_stats for orders.created_at"
+     },
+     {
+      "id": "catalog:orders.ship_region:stats",
+      "url": null,
+      "title": "pg_stats for orders.ship_region"
+     },
+     {
+      "id": "catalog:orders.total:stats",
+      "url": null,
+      "title": "pg_stats for orders.total"
+     },
+     {
+      "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:3",
+      "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html#INDEXES-INDEX-ONLY-SCANS",
+      "title": "11.9. Index-Only Scans and Covering Indexes"
+     },
+     {
+      "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:4",
+      "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html#INDEXES-INDEX-ONLY-SCANS",
+      "title": "11.9. Index-Only Scans and Covering Indexes"
+     },
+     {
+      "id": "catalog:server",
+      "url": null,
+      "title": "Server settings"
+     },
+     {
+      "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:1",
+      "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html#INDEXES-INDEX-ONLY-SCANS",
+      "title": "11.9. Index-Only Scans and Covering Indexes"
+     },
+     {
+      "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:5",
+      "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html#INDEXES-INDEX-ONLY-SCANS",
+      "title": "11.9. Index-Only Scans and Covering Indexes"
+     },
+     {
+      "id": "pg18:indexes-types#indexes-types-btree:1",
+      "url": "https://www.postgresql.org/docs/18/indexes-types.html#INDEXES-TYPES-BTREE",
+      "title": "11.2.1. B-Tree"
+     }
+    ],
+    "queries": [
+     "CREATE INDEX covering index PostgreSQL",
+     "index-only scan PostgreSQL",
+     "B-tree index range scan"
+    ],
+    "diagnosis": "The query performs a sequential scan on the 3M-row orders table because there is no index on created_at. The filter selects ~413k rows (13.8% of table) for a three-month window. With low correlation (0.01) on created_at, an index on created_at would allow efficient range scan. Adding ship_region and total as included columns would enable an index-only scan, avoiding heap fetches for the aggregation. The GROUP BY ship_region has only 5 distinct values, so the aggregation is cheap once rows are retrieved. The ORDER BY ship_region is already satisfied by the GROUP BY order.",
+    "catalog_facts": [
+     "catalog:orders.created_at:stats",
+     "catalog:orders.ship_region:stats",
+     "catalog:orders.total:stats",
+     "catalog:orders:columns",
+     "catalog:orders:indexes"
+    ]
+   }
+  },
+  {
+   "id": 172,
+   "ts": "2026-11-30T01:14:23.797383+00:00",
+   "seq": 6,
+   "kind": "retrieval",
+   "node": "grade",
+   "title": "Evidence sufficient: documentation directly supports the fix",
+   "detail": {
+    "grades": [
+     {
+      "id": "catalog:orders:columns",
+      "why": "Shows table columns but does not directly support index creation technique",
+      "relevance": 1
+     },
+     {
+      "id": "catalog:orders:indexes",
+      "why": "Lists existing indexes, background only",
+      "relevance": 1
+     },
+     {
+      "id": "catalog:orders.created_at:stats",
+      "why": "Low correlation (0.01) directly supports using a B-tree index for range scan",
+      "relevance": 2
+     },
+     {
+      "id": "catalog:orders.ship_region:stats",
+      "why": "Shows low cardinality (5 values) but not directly about index technique",
+      "relevance": 1
+     },
+     {
+      "id": "catalog:orders.total:stats",
+      "why": "High distinct count, background only",
+      "relevance": 1
+     },
+     {
+      "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:3",
+      "why": "Directly documents covering indexes for index-only scans, the core fix technique",
+      "relevance": 2
+     },
+     {
+      "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:4",
+      "why": "Caveats about covering indexes, background",
+      "relevance": 1
+     },
+     {
+      "id": "catalog:server",
+      "why": "Server version and timezone, background",
+      "relevance": 1
+     },
+     {
+      "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:1",
+      "why": "Explains index-only scan basics, background",
+      "relevance": 1
+     },
+     {
+      "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:5",
+      "why": "Expression indexes, not directly relevant",
+      "relevance": 1
+     },
+     {
+      "id": "pg18:indexes-types#indexes-types-btree:1",
+      "why": "Confirms B-tree supports range queries used in the WHERE clause",
+      "relevance": 2
+     }
+    ],
+    "missing": "",
+    "doc_support": [
+     "pg18:indexes-index-only-scans#indexes-index-only-scans:3",
+     "pg18:indexes-types#indexes-types-btree:1"
+    ],
+    "next_queries": [],
+    "useful_items": 11,
+    "model_said_sufficient": true
+   }
+  },
+  {
+   "id": 173,
+   "ts": "2026-11-30T01:15:26.415313+00:00",
+   "seq": 7,
+   "kind": "step",
+   "node": "plan",
+   "title": "Attempt 1: The query performs a sequential scan over 3M rows to find ~413k rows in a date range, then aggregates by ship_region. Creating a covering B-tree index on create",
+   "detail": {
+    "attempt": 1,
+    "indexes": [
+     "CREATE INDEX qp_orders_created_at_cover ON public.orders (created_at) INCLUDE (ship_region, total)"
+    ],
+    "rewrite": null,
+    "expected": {
+     "plan_node": "Index Only Scan",
+     "uses_index": "qp_orders_created_at_cover",
+     "min_speedup": 5.0
+    },
+    "citations": [
+     {
+      "id": "catalog:orders:columns",
+      "claim": "Table orders has columns created_at (timestamptz), ship_region (text), total (numeric) and no existing index on created_at."
+     },
+     {
+      "id": "catalog:orders.created_at:stats",
+      "claim": "created_at has null_frac 0.0, n_distinct -0.967889, correlation 0.01, indicating low physical correlation with date order."
+     },
+     {
+      "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:1",
+      "claim": "Index-only scans can answer queries from an index without accessing the heap, avoiding random I/O."
+     },
+     {
+      "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:3",
+      "claim": "Covering indexes with INCLUDE clause allow extra payload columns to be stored in the index, enabling index-only scans for queries that need those columns."
+     },
+     {
+      "id": "pg18:indexes-types#indexes-types-btree:1",
+      "claim": "B-tree indexes support range queries using operators >= and <, which matches the date range filter in the query."
+     }
+    ],
+    "diagnosis_of_previous_failure": ""
+   }
+  },
+  {
+   "id": 174,
+   "ts": "2026-11-30T01:15:26.473465+00:00",
+   "seq": 8,
+   "kind": "step",
+   "node": "check",
+   "title": "Candidate passed validation; citations verified",
+   "detail": {
+    "citations_kept": [
+     {
+      "id": "catalog:orders:columns",
+      "url": null,
+      "kind": "catalog",
+      "claim": "Table orders has columns created_at (timestamptz), ship_region (text), total (numeric) and no existing index on created_at.",
+      "title": "Columns of orders",
+      "support_terms": [
+       "created_at",
+       "numeric",
+       "orders",
+       "ship_region",
+       "text",
+       "total"
+      ]
+     },
+     {
+      "id": "catalog:orders.created_at:stats",
+      "url": null,
+      "kind": "catalog",
+      "claim": "created_at has null_frac 0.0, n_distinct -0.967889, correlation 0.01, indicating low physical correlation with date order.",
+      "title": "pg_stats for orders.created_at",
+      "support_terms": [
+       "correlation",
+       "created_at",
+       "n_distinct",
+       "null_frac"
+      ]
+     },
+     {
+      "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:1",
+      "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html#INDEXES-INDEX-ONLY-SCANS",
+      "kind": "doc",
+      "claim": "Index-only scans can answer queries from an index without accessing the heap, avoiding random I/O.",
+      "title": "11.9. Index-Only Scans and Covering Indexes",
+      "support_terms": [
+       "answer",
+       "heap",
+       "random",
+       "scans"
+      ]
+     },
+     {
+      "id": "pg18:indexes-index-only-scans#indexes-index-only-scans:3",
+      "url": "https://www.postgresql.org/docs/18/indexes-index-only-scans.html#INDEXES-INDEX-ONLY-SCANS",
+      "kind": "doc",
+      "claim": "Covering indexes with INCLUDE clause allow extra payload columns to be stored in the index, enabling index-only scans for queries that need those columns.",
+      "title": "11.9. Index-Only Scans and Covering Indexes",
+      "support_terms": [
+       "clause",
+       "covering",
+       "extra",
+       "include",
+       "need",
+       "payload",
+       "scans",
+       "stored"
+      ]
+     },
+     {
+      "id": "pg18:indexes-types#indexes-types-btree:1",
+      "url": "https://www.postgresql.org/docs/18/indexes-types.html#INDEXES-TYPES-BTREE",
+      "kind": "doc",
+      "claim": "B-tree indexes support range queries using operators >= and <, which matches the date range filter in the query.",
+      "title": "11.2.1. B-Tree",
+      "support_terms": [
+       "operators",
+       "range",
+       "support",
+       "tree"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": 175,
+   "ts": "2026-11-30T01:15:38.008208+00:00",
+   "seq": 9,
+   "kind": "step",
+   "node": "test",
+   "title": "Sandbox baseline: 900.019 ms (fresh clone, 1 warm-up discarded, median of 5)",
+   "detail": {
+    "plan": [
+     "Sort (est rows=5, actual rows=5.0) Sort Key: ship_region",
+     "  Aggregate (est rows=5, actual rows=5.0)",
+     "    Seq Scan on orders (est rows=412564, actual rows=413366.0) Filter: ((created_at >= '2026-07-01'::date) AND (created_at < '2026-10-01'::date)) rows removed by filter=2586999",
+     "Planning 0.10 ms, execution 832.61 ms"
+    ],
+    "samples_ms": [
+     832.713,
+     824.48,
+     912.594,
+     900.019,
+     900.084
+    ]
+   }
+  },
+  {
+   "id": 176,
+   "ts": "2026-11-30T01:15:49.016483+00:00",
+   "seq": 10,
+   "kind": "pass",
+   "node": "test",
+   "title": "Attempt 1 PASSED in sandbox: 5.74x, results identical",
+   "detail": {
+    "checks": {
+     "speedup": {
+      "ok": true,
+      "detail": "median 900.02 ms -> 156.79 ms = 5.74x (threshold 2.5x)"
+     },
+     "executes": {
+      "ok": true,
+      "detail": "candidate ran without errors"
+     },
+     "guardrails": {
+      "ok": true,
+      "detail": "all statements validated"
+     },
+     "results_match": {
+      "ok": true,
+      "detail": "5 rows identical in the same order"
+     },
+     "plan_uses_change": {
+      "ok": true,
+      "detail": "plan uses qp_orders_created_at_cover"
+     }
+    },
+    "speedup": 5.74,
+    "baseline_ms": 900.019,
+    "candidate_ms": 156.79,
+    "candidate_plan": [
+     "Sort (est rows=5, actual rows=5.0) Sort Key: ship_region",
+     "  Aggregate (est rows=5, actual rows=5.0)",
+     "    Index Only Scan using qp_orders_created_at_cover on orders (est rows=414363, actual rows=413366.0) Index Cond: ((created_at >= '2026-07-01'::date) AND (created_at < '2026-10-01'::date))",
+     "Planning 0.14 ms, execution 290.23 ms"
+    ],
+    "expectation_check": {
+     "index_used": true,
+     "plan_node_seen": true,
+     "speedup_vs_expected": "5.74x observed vs 5.0x expected"
+    },
+    "expectation_mismatch": []
+   }
+  },
+  {
+   "id": 177,
+   "ts": "2026-11-30T01:15:49.106324+00:00",
+   "seq": 11,
+   "kind": "approval",
+   "node": "request_approval",
+   "title": "Waiting for human approval #11: nothing touches the target until then",
+   "detail": {
+    "change": {
+     "indexes": [
+      "CREATE INDEX qp_orders_created_at_cover ON public.orders (created_at) INCLUDE (ship_region, total)"
+     ],
+     "rewrite": null
+    },
+    "speedup": 5.74,
+    "approval_id": 11
+   }
+  },
+  {
+   "id": 178,
+   "ts": "2026-11-30T01:15:49.198594+00:00",
+   "seq": 12,
+   "kind": "warn",
+   "node": "execute",
+   "title": "Executor: rejected (rejected; target unchanged)",
+   "detail": {
+    "applied": null,
+    "reviewer": "probe",
+    "approval_id": 11,
+    "new_version": null
+   }
+  },
+  {
+   "id": 179,
+   "ts": "2026-11-30T01:15:49.27554+00:00",
+   "seq": 13,
+   "kind": "done",
+   "node": "finish",
+   "title": "Run finished: rejected",
+   "detail": {
+    "error": null,
+    "usage": {
+     "calls": 3,
+     "llm_ms": 114202,
+     "prompt_tokens": 6608,
+     "completion_tokens": 4579
+    },
+    "status": "rejected",
+    "attempts": 1,
+    "decision": {
+     "reason": "rejected; target unchanged",
+     "status": "rejected",
+     "applied": null,
+     "reviewer": "probe",
+     "new_version": null
+    },
+    "best_speedup": 5.74,
+    "retrieval_rounds": 1
+   }
+  }
+ ]
+}
