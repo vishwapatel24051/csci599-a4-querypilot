@@ -44,6 +44,7 @@ class Settings:
     llm_rpm: int
     llm_calls_per_run: int
     max_attempts: int
+    skip_below_ms: float        # a query already faster than this on the target is not tuned (0 = off)
     max_retrieval_rounds: int
     timing_runs: int
     warmup_runs: int
@@ -96,7 +97,8 @@ def get_settings() -> Settings:
         nim_model=e("NIM_MODEL", ""),
         llm_rpm=int(e("QP_LLM_RPM", "30")),
         llm_calls_per_run=int(e("QP_LLM_CALLS_PER_RUN", "16")),
-        max_attempts=int(e("QP_MAX_ATTEMPTS", "3")),
+        max_attempts=int(e("QP_MAX_ATTEMPTS", "2")),             # the evaluation harness sets 3 explicitly
+        skip_below_ms=float(e("QP_SKIP_BELOW_MS", "2")),         # the evaluation harness sets 0 (off)
         max_retrieval_rounds=int(e("QP_MAX_RETRIEVAL_ROUNDS", "3")),
         timing_runs=int(e("QP_TIMING_RUNS", "5")),
         warmup_runs=int(e("QP_WARMUP_RUNS", "1")),

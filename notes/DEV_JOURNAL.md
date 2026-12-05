@@ -162,3 +162,16 @@ Fixes: JSON mode on by default; max_tokens x2.5 for reasoning models; repair tur
   Records + screenshots in evals/results/real_ui_run/. Demo reset after each run.
 - Also found: test_graph_flow_integration had been failing since the routing feature (FakeLLM lacked `routing=`) and
   since plan_uses_change (attempt 1 now also fails that check). Fixed; full suite 98 passed.
+
+## 2026-12-05 afternoon: user testing, speed defaults
+- User ran eval-e10 through the UI and approved: sandbox 138.9 → 0.64 ms (216.72x), real DB 108.15 → 0.75 ms (144x).
+  The plan text said "301 ms": that is the first (cold-cache) EXPLAIN ANALYZE on the target; the timed runs were ~108 ms.
+- Re-run of the same query after the approval: 0.44 ms on the target, memory recalled "Approved and applied (same
+  schema)". 3 attempts, all below 2.5x (1.99x, 1.59x, 1.63x; attempts 2-3 proposed an index identical to
+  order_items_pkey, which only the threshold caught), 18 LLM calls incl. 5 cloud timeouts, 23.6 min → no_passing_candidate.
+- User approved two free speed-ups: QP_SKIP_BELOW_MS (default 2: a query under 2 ms on the target ends as
+  `already_fast` after inspect, no LLM call; re-run of eval-e10 now ends in 1 s) and QP_MAX_ATTEMPTS default 3 → 2.
+  The harness sets 3 attempts and skip 0 explicitly, so the evaluation protocol is unchanged. UI explains
+  already_fast / no_passing_candidate in the recommendation box. Tests: 101 passed (new unit + integration test).
+- Fixed: the Run history badge only refreshed on page load.
+- Possible improvement (not done): reject a candidate index identical to an existing one before the sandbox trial.

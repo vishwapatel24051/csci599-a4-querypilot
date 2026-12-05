@@ -130,7 +130,14 @@ def inspect(state: RunState):
     if comments:
         store.emit(state["run_id"], "inspect", "warn", "Catalog comments present: passed to the model as untrusted data",
                    {"comments": comments})
-    return {"inspection": _serializable_inspection(ins)}
+    out = {"inspection": _serializable_inspection(ins)}
+    floor, ms = get_settings().skip_below_ms, ins["target_timing"]["median_ms"]
+    if floor > 0 and ms < floor:            # nothing worth tuning: stop before any LLM call or sandbox work
+        store.emit(state["run_id"], "inspect", "pass",
+                   f"Already fast: {ms} ms on the real database (under {floor:g} ms); nothing to tune, no LLM call made",
+                   {"median_ms": ms, "skip_below_ms": floor})
+        out["status"] = "already_fast"
+    return out
 
 
 @node("recall")
@@ -507,6 +514,10 @@ def _route_after_validate(state):
     return "finish" if state.get("error") else "inspect"
 
 
+def _route_after_inspect(state):
+    return "finish" if state.get("error") or state.get("status") == "already_fast" else "recall"
+
+
 def _route_after_grade(state):
     if state.get("error"):
         return "finish"
@@ -553,7 +564,7 @@ def build_graph(checkpointer):
     g.add_node("finish", _finish_impl)
     g.add_edge(START, "validate_input")
     g.add_conditional_edges("validate_input", _route_after_validate, ["inspect", "finish"])
-    g.add_conditional_edges("inspect", _route_simple("recall"), ["recall", "finish"])
+    g.add_conditional_edges("inspect", _route_after_inspect, ["recall", "finish"])
     g.add_conditional_edges("recall", _route_simple("retrieve"), ["retrieve", "finish"])
     g.add_conditional_edges("retrieve", _route_simple("grade"), ["grade", "finish"])
     g.add_conditional_edges("grade", _route_after_grade, ["retrieve", "plan", "finish"])

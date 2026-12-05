@@ -297,7 +297,13 @@ $('planTab').onclick = () => { S.tab = 'plan'; S.detail && renderComparison(S.de
 function changeText(c){ return [...(c.indexes || []), c.rewrite ? `-- rewrite (${c.rewrite.kind}): new saved-query version\n${c.rewrite.sql}` : ''].filter(Boolean).join('\n\n'); }
 function renderRecommendation(st){
   const best = st.best, dec = st.decision;
-  if (!best){ $('approvalStatus').className = 'tag gray'; $('approvalStatus').textContent = (st.attempts || []).length ? 'No passing candidate' : 'None'; return; }
+  if (!best){ $('approvalStatus').className = 'tag ' + (st.status === 'already_fast' ? 'green' : 'gray');
+    $('approvalStatus').textContent = st.status === 'already_fast' ? 'Already fast' : (st.attempts || []).length ? 'No passing candidate' : 'None';
+    const ms = ((st.inspection || {}).target_timing || {}).median_ms, n = (st.attempts || []).length;
+    const msg = st.status === 'already_fast' ? `Already fast: ${fmtMs(ms)} ms on the real database. Nothing to tune, so no fix was tried and the database is unchanged.`
+      : n && st.status !== 'running' ? `No fix reached the ${S.threshold ?? 2.5}x threshold in ${n} attempt${n > 1 ? 's' : ''}. Nothing to approve; the database is unchanged.`
+      : 'The target stays locked until a candidate passes and you approve it.';
+    $('recommendation').innerHTML = `<div class="empty"><p>${esc(msg)}</p></div>`; return; }
   const status = dec ? dec.status : (S.detail.state.waiting_for_approval ? 'awaiting approval' : S.detail.run.status);
   $('approvalStatus').className = 'tag ' + (status === 'applied' ? 'green' : status === 'awaiting approval' ? 'amber' : 'red');
   $('approvalStatus').textContent = status;
@@ -367,7 +373,7 @@ $('rejectButton').onclick = () => decide('reject');
 async function loadHistory(){
   const runs = await api('/api/runs');
   $('historyCount').textContent = runs.length;
-  $('historyBody').innerHTML = runs.map(r => `<tr class="clickable" data-run="${esc(r.run_id)}"><td><strong>${esc(r.run_id)}</strong><small>${esc(r.model || '')}</small></td><td>${esc(r.query_key)} v${r.query_version}</td><td><span class="tag ${r.status === 'applied' ? 'green' : r.status === 'awaiting_approval' ? 'amber' : r.status === 'rejected' ? 'gray' : 'red'}">${esc(r.status)}</span></td><td>${(r.summary || {}).attempts ?? ''}</td><td>${(r.summary || {}).best_speedup ?? '—'}${(r.summary || {}).best_speedup ? 'x' : ''}</td><td>${(+r.tokens || 0).toLocaleString()}</td><td>${new Date(r.created_at).toLocaleString()}</td></tr>`).join('') || '<tr><td colspan="7">No runs yet.</td></tr>';
+  $('historyBody').innerHTML = runs.map(r => `<tr class="clickable" data-run="${esc(r.run_id)}"><td><strong>${esc(r.run_id)}</strong><small>${esc(r.model || '')}</small></td><td>${esc(r.query_key)} v${r.query_version}</td><td><span class="tag ${r.status === 'applied' || r.status === 'already_fast' ? 'green' : r.status === 'awaiting_approval' ? 'amber' : r.status === 'rejected' ? 'gray' : 'red'}">${esc(r.status)}</span></td><td>${(r.summary || {}).attempts ?? ''}</td><td>${(r.summary || {}).best_speedup ?? '—'}${(r.summary || {}).best_speedup ? 'x' : ''}</td><td>${(+r.tokens || 0).toLocaleString()}</td><td>${new Date(r.created_at).toLocaleString()}</td></tr>`).join('') || '<tr><td colspan="7">No runs yet.</td></tr>';
   document.querySelectorAll('[data-run]').forEach(tr => tr.onclick = () => openRun(tr.dataset.run, false));
   const aps = await api('/api/approvals');
   $('approvalHistoryBody').innerHTML = aps.map(a => `<tr class="clickable" data-approval="${a.id}"><td>#${a.id}</td><td>${esc(a.run_id)}</td><td>${esc(a.change_kind)} · ${esc(a.query_key)} v${a.base_version}</td><td><span class="tag ${a.status === 'applied' ? 'green' : a.status === 'pending' ? 'amber' : 'gray'}">${esc(a.status)}</span></td><td>${esc(a.decided_by || '')}</td><td>${a.used_at ? new Date(a.used_at).toLocaleString() : ''}</td></tr>`).join('') || '<tr><td colspan="6">No approvals yet.</td></tr>';

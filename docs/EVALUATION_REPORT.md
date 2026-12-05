@@ -1,6 +1,6 @@
 # QueryPilot: Evaluation Report
 
-CSCI 599 Assignment 4 · generated 2026-12-05 01:53 PST from the result files in `evals/results/` by `scripts/make_report.py`
+CSCI 599 Assignment 4 · generated 2026-12-05 13:57 PST from the result files in `evals/results/` by `scripts/make_report.py`
 (numbers are not typed by hand). Model: `nvidia/nemotron-3-ultra-550b-a55b` via NVIDIA NIM developer endpoint. Hardware: MacBook Pro M1 Pro,
 16 GB, Docker Desktop 8 GB / 10 CPUs. PostgreSQL 18.7.
 
@@ -65,7 +65,10 @@ sandbox. Parallel query is off (`max_parallel_workers_per_gather = 0`) and JIT i
 
 **Harness** (`evals/harness.py`). Each task runs through the whole agent; the harness then *rejects* the approval so
 the target schema is identical for every task and repeat. Each repeat gets its own memory namespace (repeats are
-independent; memory accumulates across tasks inside a repeat). 3 repeats.
+independent; memory accumulates across tasks inside a repeat). 3 repeats. Harness runs allow 3 attempts
+(except the 1-attempt ablations) and tune every task. After the evaluation the app's defaults were changed for speed (2 attempts; a query
+already under 2 ms on the target is not tuned); the harness sets 3 attempts and no skip explicitly, so all numbers
+below use the protocol described here.
 
 ## 3. Results
 Run `main`: 2026-11-29T00:02:22-08:00 → 2026-11-29T01:05:50-08:00, model `nvidia/nemotron-3-ultra-550b-a55b`, threshold 2.5×, sample size 13 tasks × 3 repeats.

@@ -115,3 +115,26 @@ def test_fail_reflect_pass_interrupt_reject(monkeypatch, isolated_memory):
     lessons = [h["lesson"] for h in store.recall({"orders": "x"}) if h["run_id"] == run_id]
     assert any("range rewrite" in l for l in lessons)
     assert service.apply(aid, token, "pytest").status == "refused"     # replay after reject
+
+
+def test_already_fast_query_stops_before_any_llm_call(monkeypatch, isolated_memory):
+    """With the skip floor above the query's target time, the run ends after inspect: no LLM call, no sandbox trial,
+    nothing remembered. (Floor raised to 1e9 ms so the real 'orders-on-day' query counts as already fast.)"""
+    store.migrate()
+    os.environ["QP_SKIP_BELOW_MS"] = "1000000000"
+    get_settings.cache_clear()
+    try:
+        FakeLLM.script = []                      # any LLM call would pop from an empty list and fail the run
+        monkeypatch.setattr(G, "LLM", FakeLLM)
+        run_id = runner.start_run("orders-on-day", 1, background=False)
+        st = runner.state(run_id)
+        assert st["status"] == "already_fast", st.get("error")
+        assert not st.get("attempts") and not runner.waiting_for_approval(run_id)
+        assert store.get_run(run_id)["status"] == "already_fast"
+        titles = [e["title"] for e in store.events_since(run_id)]
+        assert any(t.startswith("Already fast:") for t in titles)
+        assert store.run_usage(run_id)["calls"] == 0
+        assert not [h for h in store.recall({"orders": "x"}) if h["run_id"] == run_id]
+    finally:
+        os.environ.pop("QP_SKIP_BELOW_MS", None)
+        get_settings.cache_clear()

@@ -38,7 +38,10 @@ sandbox. Parallel query is off (`max_parallel_workers_per_gather = 0`) and JIT i
 
 **Harness** (`evals/harness.py`). Each task runs through the whole agent; the harness then *rejects* the approval so
 the target schema is identical for every task and repeat. Each repeat gets its own memory namespace (repeats are
-independent; memory accumulates across tasks inside a repeat). {{REPEATS}} repeats.
+independent; memory accumulates across tasks inside a repeat). {{REPEATS}} repeats. Harness runs allow 3 attempts
+(except the 1-attempt ablations) and tune every task. After the evaluation the app's defaults were changed for speed (2 attempts; a query
+already under 2 ms on the target is not tuned); the harness sets 3 attempts and no skip explicitly, so all numbers
+below use the protocol described here.
 
 ## 3. Results
 {{MAIN_RESULTS}}

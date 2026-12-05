@@ -130,6 +130,10 @@ Done, committed and pushed:
   no request failed; the timer does not count sleep.
   Still to do before recording: `deploy/gce/vm.sh start` + `deploy/gce/push.sh` (VM still runs pre-routing code), then
   stop the VM. Optional (user's call): re-run local-only + drill on 01aa4a4 (~2 h, free) for numbers without the bug.
+* 2026-12-05 afternoon: app defaults for speed (QP_MAX_ATTEMPTS 2, QP_SKIP_BELOW_MS 2; harness keeps 3 / 0), README
+  "Using the app" / "Your own query" / "Testing", Run history badge fix. Deck version 1796507898-3f05 (graph and
+  f-selfcorrect say "2 in the app, 3 in the evaluation"). The user's approved eval-e10 index
+  (qp_orders_customer_id_id) is still on the target: run scripts/reset_demo.sh --yes before recording.
 
 Open (needs the user):
 1. Video: `docs/DEMO_SCRIPT.md` records on the cloud VM; self-correction take uses `customers-email-ci-prefix`

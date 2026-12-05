@@ -58,7 +58,7 @@ def build() -> str:
                  ("Reflection", py_range(f"{PKG}/agent/schemas.py", "Reflection")))]),
          "`plan`, `test`, `reflect`, `run_trial`",
          "Each candidate states its expected plan/speedup; the sandbox verifies results + speedup; expected-vs-observed "
-         "mismatch and the failed check feed `reflect` and the next plan (max 3 attempts)."),
+         "mismatch and the failed check feed `reflect` and the next plan (max 2 attempts in the app, 3 in the evaluation harness)."),
         ("Advanced Feature 2", "Long-term memory with cross-session persistence",
          "<br>".join([
              ref(f"{PKG}/memory/store.py", ("SCHEMA", py_assign(f"{PKG}/memory/store.py", "SCHEMA")),

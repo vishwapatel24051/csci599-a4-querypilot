@@ -37,6 +37,7 @@ def _configure(namespace: str, max_attempts: int | None, routing: str = "cloud",
         os.environ["NIM_BASE_URL"] = "http://127.0.0.1:9/v1"
     if max_attempts:
         os.environ["QP_MAX_ATTEMPTS"] = str(max_attempts)
+    os.environ["QP_SKIP_BELOW_MS"] = "0"    # evaluation protocol: every task is tuned (the app skips queries under 2 ms)
     from querypilot.config import get_settings
     get_settings.cache_clear()
 
@@ -144,7 +145,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--label", required=True)
     ap.add_argument("--repeats", type=int, default=3)
-    ap.add_argument("--max-attempts", type=int)
+    ap.add_argument("--max-attempts", type=int, default=3)   # evaluation protocol (the app default is 2)
     ap.add_argument("--tasks", help="comma-separated task ids (default: all tasks + traps)")
     ap.add_argument("--warm", action="store_true", help="re-run the same tasks once more with memory from the first pass")
     ap.add_argument("--routing", default="cloud", choices=["cloud", "hybrid", "local"],
