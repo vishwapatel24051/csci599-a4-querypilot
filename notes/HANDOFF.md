@@ -112,6 +112,16 @@ Done, committed and pushed:
   `python3 scripts/check_routing.py`, write `routing_note` in docs/report_narrative.json, regenerate the report
   (section 4.5), commit. Then the final pass on slides/report must cover feature 5.
 
+* 2026-12-04 late: live timing in the UI (1109d3a, d1d7a12: per-sample cards, real-database re-measure after
+  approval). Report: real GCE cost (fb17bce), deployment limitation (e540680). Deck updated (version 1796456203-8e30):
+  cover, why, architecture (+Ollama box), f-selfcorrect (smaller-model evidence), f-memory (unverified sentence removed),
+  cost ($1.70/week VM), limits, future. NOT yet in the deck: slide `f-routing` (draft with {{placeholders}} in the
+  session scratchpad artifact-files/.../project/slides/f-routing.html; add it after f-memory in deck.json `order`, and
+  change section s3 to "five advanced features") and the real-database line on f-hitl. Mac slept 22:04-23:12 (lid
+  closed on battery): the routing eval resumed by itself; E07 repeat 2 wall time includes a cloud timeout after wake.
+  After the eval: real UI run + approval on orders-on-day (scratchpad cdp_real_run.mjs), reset_demo.sh --yes,
+  check_routing.py, routing_note, make_report.py, commit; then fill f-routing and publish.
+
 Open (needs the user):
 1. Video: `docs/DEMO_SCRIPT.md` records on the cloud VM; self-correction take uses `customers-email-ci-prefix`
    (expect several takes; reset between takes).
