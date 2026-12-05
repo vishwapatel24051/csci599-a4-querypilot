@@ -185,3 +185,22 @@ def test_validator_explains_bare_index_name(catalog):
     from querypilot.guardrails.validator import validate_index
     v = validate_index("qp_idx_customers_lower_email", catalog)
     assert not v and "only an index name" in v.errors[0] and "parse error" in v.errors[0]
+
+
+# ------------------------------------------------------------------ JSON extraction
+def test_extract_json_takes_the_first_complete_object():
+    from querypilot.agent.llm import _extract_json
+    one = '{"items": [], "sufficient": true, "missing": "", "next_queries": []}'
+    assert _extract_json(one) == one
+    assert _extract_json(one + "\n" + one.replace("true", "false")) == one          # a second object after the first
+    assert _extract_json("Here it is:\n```json\n" + one + "\n```") == one
+    assert _extract_json('{"a": "x}"} trailing') == '{"a": "x}"}'                   # a brace inside a string
+    cut = '{"items": [], "sufficient": tr'
+    assert _extract_json(cut) == cut                                                # incomplete: left to the schema check
+
+
+def test_second_object_no_longer_fails_the_call(settings, monkeypatch):
+    settings("local")
+    c = llm_mod.LLM(None)
+    monkeypatch.setattr(c, "_local_chat", lambda *a, **k: (GOOD + "\n" + GOOD, "length", USAGE))
+    assert c.structured("grade", "sys", "user", Grade).sufficient

@@ -65,7 +65,13 @@ def _extract_json(text: str) -> str:
     if fence:
         return fence.group(1)
     start, end = text.find("{"), text.rfind("}")
-    return text[start:end + 1] if start != -1 and end > start else text
+    if start == -1 or end <= start:
+        return text
+    try:                    # the FIRST complete object: a model may write a second one after it (seen with gemma4:e4b)
+        _, stop = json.JSONDecoder().raw_decode(text, start)
+        return text[start:stop]
+    except ValueError:      # not one complete object: hand the whole span to the schema check, which reports it
+        return text[start:end + 1]
 
 
 class LLM:
