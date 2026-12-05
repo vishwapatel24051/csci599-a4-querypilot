@@ -4,6 +4,7 @@ Inputs: app/config/threshold.json, evals/tasks.json, evals/results/task_screen.j
         evals/results/harness/<label>_*.json (latest per label: main, ablation-1attempt, memory),
         evals/results/harness_extra/<label>_*.json (smaller-model runs; section 4.4 only),
         evals/results/plan_recheck.json (scripts/recheck_plans.py),
+        evals/results/harness_routing/<label>_*.json + evals/results/routing_check.json (hybrid routing, section 4.5),
         evals/results/self_correction_traces.json (scripts/export_recoveries.py),
         evals/results/adversarial_summary.json + evals/results/adversarial/*.json,
         docs/report_narrative.json (written analysis: failure modes, mitigations, limitations).
@@ -233,6 +234,90 @@ def extra_model(main: dict | None, narr: dict) -> str:
                                  "where the plan ignored the change" for f in extra_pr) + ".")
     if narr.get("extra_model_note"):
         parts.append(narr["extra_model_note"])
+    return "\n\n".join(parts)
+
+
+def latest_routing(label: str):
+    files = sorted((RES / "harness_routing").glob(f"{label}_*.json")) if (RES / "harness_routing").exists() else []
+    return load(files[-1]) if files else None
+
+
+def _tasks(rep: dict) -> list[dict]:
+    return [x for r in rep["repeats"] for x in r["rows"] if x["phase"] == "cold" and x["task"].startswith("E")]
+
+
+def routing_section(main: dict | None, narr: dict) -> str:
+    modes = [("Cloud only (main run, section 3)", main), ("Hybrid (default on the laptop)", latest_routing("hybrid-main")),
+             ("Local only (privacy mode)", latest_routing("local-only")),
+             ("Hybrid, cloud endpoint down (outage drill)", latest_routing("hybrid-cloud-down"))]
+    if not modes[1][1]:
+        return PENDING
+    rows = []
+    for name, rep in modes:
+        if not rep:
+            rows.append([name] + ["not run"] + [""] * 8)
+            continue
+        ts = _tasks(rep)
+        ok = [x for x in ts if x.get("success")]
+        cloud = [x.get("cloud_tokens") if "cloud_tokens" in x else x["prompt_tokens"] + x["completion_tokens"] for x in ts]
+        local = [x.get("local_tokens") or 0 for x in ts]
+        calls_l = sum(x.get("local_calls") or 0 for x in ts)
+        calls_c = sum(x.get("cloud_calls") if "cloud_calls" in x else x["llm_calls"] for x in ts)
+        walls = sorted(x["wall_s"] for x in ts)
+        agg = rep.get("aggregate", {})
+        rows.append([name, ", ".join(f"{r['summary']['cold']['success']}/{r['summary']['cold']['tasks']}" for r in rep["repeats"]),
+                     ms(agg, "cold.success_rate", True) if len(rep["repeats"]) > 1 else f"{len(ok) / len(ts) * 100:.1f}%",
+                     f"{sum(1 for x in ts if x.get('first_pass_attempt') == 1)}/{len(ts)}",
+                     round(statistics.median([x["speedup"] for x in ok]), 1) if ok else None,
+                     round(statistics.mean(cloud)), round(statistics.mean(local)),
+                     f"{calls_l / max(1, calls_l + calls_c) * 100:.0f}%", walls[len(walls) // 2],
+                     sum(1 for x in ts if x.get("error"))])
+    parts = [
+        "Same 13 tasks + trap, harness, sandbox and threshold as section 3. Routing policy: `app/config/routing.json`; "
+        f"local model `{modes[1][1].get('local_model')}` (Ollama, on the same laptop), cloud model "
+        f"`{modes[1][1].get('model')}`. In hybrid mode `research` and `grade` run locally and `plan`/`reflect` in the cloud; "
+        "a run whose query compares a personal-data column with a literal (task E13: `customers.email`) is local-only. "
+        "The outage drill points the cloud endpoint at a closed port, so every cloud request fails with a connection error.",
+        table(["Mode", "Passed per repeat", "Success rate", "Passed on attempt 1", "Median speedup ×",
+               "Cloud tokens / task", "Local tokens / task", "LLM calls served locally", "Wall p50 s", "Errors"], rows)]
+    chk = load(RES / "routing_check.json")
+    if chk and chk.get("files"):
+        by = {f["label"]: f for f in chk["files"]}
+        ev = []
+        for name, label in (("Hybrid", "hybrid-main"), ("Local only", "local-only"), ("Outage drill", "hybrid-cloud-down")):
+            f = by.get(label)
+            if not f:
+                continue
+            fb = f.get("fallbacks", {})
+            ev.append([name, f["runs"], f["local_only_runs"], f["cloud_requests_in_local_only_runs"],
+                       fb.get("cloud->local", 0), fb.get("local->cloud", 0),
+                       ", ".join(f"{k} {v}" for k, v in sorted(f.get("failed_calls", {}).items())) or "0",
+                       ", ".join(f"{k} {v}" for k, v in sorted(f.get("route_rules", {}).items()))])
+        parts += [f"**Routing evidence from `llm_usage` and the trace** (`scripts/check_routing.py`, {chk['date']}). A cloud "
+                  "request counts even if it failed, because the prompt was sent.",
+                  table(["Mode", "Runs", "Local-only runs", "Cloud requests made by local-only runs",
+                         "Fallbacks cloud → local", "Escalations local → cloud", "Failed requests", "Route rules used"], ev)]
+        w = narr.get("whatif_price")
+        h = by.get("hybrid-main")
+        if w and h and main:
+            mt = [x for x in _tasks(main) if "prompt_tokens" in x]
+            pt_c, ct_c = statistics.mean([x["prompt_tokens"] for x in mt]), statistics.mean([x["completion_tokens"] for x in mt])
+            n_h = h["runs"]
+            pt_h, ct_h = h["tokens"].get("cloud_prompt", 0) / n_h, h["tokens"].get("cloud_completion", 0) / n_h
+            c_cloud = (pt_c * w["input_per_m"] + ct_c * w["output_per_m"]) / 1e6
+            c_h = (pt_h * w["input_per_m"] + ct_h * w["output_per_m"]) / 1e6
+            parts.append(f"**What-if cloud cost per session** at the section 7 price ({w['label']}): cloud only "
+                         f"${c_cloud:.4f} ({round(pt_c):,} prompt + {round(ct_c):,} completion tokens) vs hybrid ${c_h:.4f} "
+                         f"({round(pt_h):,} + {round(ct_h):,}), {(1 - c_h / c_cloud) * 100:.0f}% less. Local inference has no "
+                         "per-token charge; it uses the laptop's GPU while a step runs.")
+    e13 = [(name, x) for name, rep in modes[1:] if rep for x in _tasks(rep) if x["task"] == "E13"]
+    if e13:
+        parts.append("**Personal-data task E13** (`WHERE email = '…'`): " + "; ".join(
+            f"{name.split(' (')[0].lower()}: {sum(1 for _, x in g if x.get('success'))}/{len(g)} passed, local-only "
+            f"{sum(1 for _, x in g if x.get('local_only'))}/{len(g)}, cloud calls {sum(x.get('cloud_calls') or 0 for _, x in g)}"
+            for name, g in [(n, [p for p in e13 if p[0] == n]) for n in dict.fromkeys(n for n, _ in e13)]) + ".")
+    if narr.get("routing_note"):
+        parts.append(narr["routing_note"])
     return "\n\n".join(parts)
 
 
@@ -494,7 +579,7 @@ def main() -> None:
         "PILOT_BAD": thr["max_bad_speedup"], "PILOT_GOOD": thr["min_good_speedup"], "THRESHOLD": thr["speedup_threshold"],
         "REPEATS": len((m or {}).get("repeats", [])) or "3 (planned)", "SUMMARY": summary_text,
         "MAIN_RESULTS": main_results(m), "PER_TASK": per_task(m), "ABLATION_ATTEMPTS": ablation_attempts(m, abl, narr),
-        "ABLATION_MEMORY": ablation_memory(mem, narr), "ABLATION_MODEL": extra_model(m, narr), "RAG_METRICS": rag_metrics(m), "ADVERSARIAL": adversarial(narr), "GUARDRAIL_MATRIX": guardrail_matrix(),
+        "ABLATION_MEMORY": ablation_memory(mem, narr), "ABLATION_MODEL": extra_model(m, narr), "ROUTING": routing_section(m, narr), "RAG_METRICS": rag_metrics(m), "ADVERSARIAL": adversarial(narr), "GUARDRAIL_MATRIX": guardrail_matrix(),
         "FAILURE_MODES": failure_modes(narr), "COST": cost(m, narr),
         "LIMITATIONS": "\n".join(f"* {x}" for x in narr.get("limitations", [])) or PENDING,
     }

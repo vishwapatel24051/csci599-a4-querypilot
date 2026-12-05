@@ -104,6 +104,14 @@ Done, committed and pushed:
 * 15:30-17:10: approval dialog fixed (duplicate id), DB restart policy, literal-pinned index guard + collation fact,
   demo query screening → `customers-email-ci-prefix` (attempt 1 failed 1/3 cold runs). See DEV_JOURNAL.
 
+* 2026-12-04 evening: **5th feature, hybrid cloud-local inference routing** (user approved "ok do it"): code
+  `app/querypilot/agent/router.py`, `agent/llm.py`, policy `app/config/routing.json`, tests `app/tests/test_router.py`
+  (93 unit tests pass). Laptop: QP_LLM_ROUTING=hybrid (Ollama gemma4:e4b on the host); GCE VM: routing=cloud (no GPU) —
+  the VM still runs 55f800f: run `deploy/gce/push.sh` once before recording. New seed demo query `customer-by-email`
+  (inserted on the laptop DB; not on the VM). Evaluation chain running (scratchpad run_routing_eval.sh): when done run
+  `python3 scripts/check_routing.py`, write `routing_note` in docs/report_narrative.json, regenerate the report
+  (section 4.5), commit. Then the final pass on slides/report must cover feature 5.
+
 Open (needs the user):
 1. Video: `docs/DEMO_SCRIPT.md` records on the cloud VM; self-correction take uses `customers-email-ci-prefix`
    (expect several takes; reset between takes).

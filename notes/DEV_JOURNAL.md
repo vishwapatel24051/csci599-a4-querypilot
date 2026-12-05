@@ -113,3 +113,21 @@ Fixes: JSON mode on by default; max_tokens x2.5 for reasoning models; repair tur
   0.19 ms; model right first time 3/3. OR across two columns: composite index already 15x (PG18 skip scan) → unusable.
   total BETWEEN + ORDER BY created_at LIMIT: both indexes pass → unusable. Quarter revenue by region: plain created_at
   2.25x (fails), covering 3.65x; model chose covering first 3/3. → demo query customers-email-ci-prefix (seed).
+
+## 2026-12-04 (evening) — 5th advanced feature: hybrid cloud-local inference routing (user-approved)
+- Local model: Ollama 0.33.0 on the host, `gemma4:e4b` (7.5B, Q4_K_M, 6.6 GB; already pulled, not the A3 custom
+  model). App container reaches it at host.docker.internal:11434. M1 Pro 16 GB.
+- Measured prompt sizes per step on the main runs (llm_usage): grade avg 2.1k in, plan 3.6k, research 1.9k, reflect
+  1.4k tokens; cloud latency 23-34 s per call (reasoning tokens). Local with think=false: 4-12 s per call.
+- Quality probe: local grade output sensible and schema-valid; local plan for DATE(created_at) proposed a plain
+  created_at index without the needed rewrite → planning stays in the cloud (task-shape rule).
+- First hybrid run (orders-on-day): 4 local calls (research + 3 grade, 9-11 s each), plan in the cloud; passed 324.81x;
+  6,342 cloud tokens (vs ~30k per task cloud-only). Local grader is stricter: used all 3 retrieval rounds.
+- Local-only run on customers-email-ci-prefix (personal data): 0 cloud calls. First version: gemma returned the bare
+  index name 3 times (same failure as nemotron-3.5-lightning). Fix: Ollama `format` with a regex for index entries
+  (constraints are enforced: tested with a pattern the model would never write) + validator message names the problem.
+  After the fix the statements are valid and reach the sandbox; the local model then self-corrects 3 times but never
+  finds text_pattern_ops (plain lower(email) index, planner ignores it). Recorded as a limitation of local-only mode.
+- E13 (email equality) passes fully local in the harness dev check (5 local calls, 0 cloud).
+- Evaluation started 21:35 on commit 82ce761: hybrid-main (3 repeats), local-only (3), hybrid-cloud-down drill (1),
+  results in evals/results/harness_routing/.

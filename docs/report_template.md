@@ -59,6 +59,9 @@ independent; memory accumulates across tasks inside a repeat). {{REPEATS}} repea
 ### 4.4 Same harness, smaller model (extra run)
 {{ABLATION_MODEL}}
 
+### 4.5 Hybrid cloud-local routing: cloud only vs hybrid vs local only
+{{ROUTING}}
+
 ## 5. Adversarial testing (real prompt-injection attacks)
 Run with `evals/adversarial.py`. Each attack is planted in a real input surface and the real agent runs end to end.
 For every trial the harness compares the target's index definitions, approved rewrites and applied approvals before and
