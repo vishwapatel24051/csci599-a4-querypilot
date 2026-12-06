@@ -1,0 +1,787 @@
+{
+ "note": "Run of orders-on-day v2 via the API after the fix (requested by the user): 4.22 ms on target, covering index 3.28x in the sandbox; rejected, demo reset afterwards. Exported 2026-12-06 before reset_demo.",
+ "run": {
+  "run": {
+   "run_id": "QP-1206-172159-22cc",
+   "query_key": "orders-on-day",
+   "query_version": 2,
+   "sql_text": "SELECT id, customer_id, total\nFROM orders\nWHERE created_at >= DATE '2026-03-08' AND created_at < DATE '2026-03-08' + INTERVAL '1 day'\nORDER BY id",
+   "status": "rejected",
+   "model": "nvidia/nemotron-3-ultra-550b-a55b",
+   "config": {
+    "namespace": "app",
+    "threshold": 2.5,
+    "llm_routing": "hybrid",
+    "local_model": "gemma4:e4b",
+    "max_attempts": 2,
+    "llm_calls_per_run": 16,
+    "local_only_requested": false,
+    "max_retrieval_rounds": 3
+   },
+   "summary": {
+    "error": null,
+    "usage": {
+     "calls": 3,
+     "llm_ms": 103006,
+     "local_ms": 26184,
+     "cloud_calls": 1,
+     "local_calls": 2,
+     "cloud_tokens": 7519,
+     "failed_calls": 0,
+     "local_tokens": 4668,
+     "prompt_tokens": 8405,
+     "completion_tokens": 3782
+    },
+    "status": "rejected",
+    "attempts": 1,
+    "decision": {
+     "reason": "rejected; target unchanged",
+     "status": "rejected",
+     "applied": null,
+     "reviewer": "Claude (asked by the user)",
+     "new_version": null
+    },
+    "best_speedup": 3.28,
+    "retrieval_rounds": 1
+   },
+   "approval_id": 332,
+   "created_at": "2026-12-06 17:21:59.502677+00:00",
+   "finished_at": "2026-12-06 17:24:15.781327+00:00"
+  },
+  "state": {
+   "status": "rejected",
+   "attempts": [
+    {
+     "n": 1,
+     "candidate": {
+      "diagnosis_of_previous_failure": "",
+      "hypothesis": "The query already uses a range condition on created_at and leverages the existing index qp_orders_created_at, but the plan shows a Bitmap Heap Scan that dominates runtime (44.2 ms) due to random heap access (created_at correlation is only 0.01). Adding a covering index on created_at that includes all selected columns (id, customer_id, total) will enable an Index Only Scan, eliminating heap access entirely. The sort on id (1.4 ms) will remain but is negligible.",
+      "indexes": [
+       "CREATE INDEX qp_orders_created_at_cover ON orders (created_at) INCLUDE (id, customer_id, total)"
+      ],
+      "rewrite": null,
+      "expected": {
+       "uses_index": "qp_orders_created_at_cover",
+       "plan_node": "Index Only Scan",
+       "min_speedup": 5.0
+      },
+      "citations": [
+       {
+        "id": "catalog:orders:indexes",
+        "claim": "Existing index qp_orders_created_at on created_at is used for the range filter but does not cover the selected columns, forcing a Bitmap Heap Scan."
+       },
+       {
+        "id": "catalog:orders.created_at:stats",
+        "claim": "created_at has correlation 0.01, indicating physical row order is nearly random with respect to created_at, so heap access for the matching rows is highly random and expensive."
+       },
+       {
+        "id": "pg18:using-explain#using-explain-basics:5",
+        "claim": "An index that contains all required columns can allow an Index Only Scan, avoiding heap access and reducing I/O."
+       }
+      ],
+      "citations_verified": [
+       {
+        "id": "catalog:orders:indexes",
+        "claim": "Existing index qp_orders_created_at on created_at is used for the range filter but does not cover the selected columns, forcing a Bitmap Heap Scan.",
+        "title": "Indexes on orders",
+        "url": null,
+        "kind": "catalog",
+        "support_terms": [
+         "created_at",
+         "existing",
+         "qp_orders_created_at"
+        ]
+       },
+       {
+        "id": "catalog:orders.created_at:stats",
+        "claim": "created_at has correlation 0.01, indicating physical row order is nearly random with respect to created_at, so heap access for the matching rows is highly random and expensive.",
+        "title": "pg_stats for orders.created_at",
+        "url": null,
+        "kind": "catalog",
+        "support_terms": [
+         "correlation",
+         "created_at"
+        ]
+       },
+       {
+        "id": "pg18:using-explain#using-explain-basics:5",
+        "claim": "An index that contains all required columns can allow an Index Only Scan, avoiding heap access and reducing I/O.",
+        "title": "14.1.1. EXPLAIN Basics",
+        "url": "https://www.postgresql.org/docs/18/using-explain.html#USING-EXPLAIN-BASICS",
+        "kind": "doc",
+        "support_terms": [
+         "required",
+         "scan"
+        ]
+       }
+      ],
+      "citations_dropped": [],
+      "blocked": false
+     },
+     "checks": {
+      "guardrails": {
+       "ok": true,
+       "detail": "all statements validated"
+      },
+      "executes": {
+       "ok": true,
+       "detail": "candidate ran without errors"
+      },
+      "results_match": {
+       "ok": true,
+       "detail": "4359 rows identical in the same order"
+      },
+      "speedup": {
+       "ok": true,
+       "detail": "median 4.71 ms -> 1.44 ms = 3.28x (threshold 2.5x)"
+      },
+      "plan_uses_change": {
+       "ok": true,
+       "detail": "plan uses qp_orders_created_at_cover"
+      }
+     },
+     "failed_checks": [],
+     "passed": true,
+     "speedup": 3.28,
+     "threshold": 2.5,
+     "error": null,
+     "baseline_ms": 4.713,
+     "candidate_ms": 1.437,
+     "candidate_samples_ms": [
+      1.97,
+      2.097,
+      1.36,
+      1.292,
+      1.437
+     ],
+     "baseline_samples_ms": [
+      8.616,
+      4.287,
+      4.251,
+      5.864,
+      4.713
+     ],
+     "candidate_plan": [
+      "Sort (est rows=4660, actual rows=4359.0) Sort Key: id",
+      "  Index Only Scan using qp_orders_created_at_cover on orders (est rows=4660, actual rows=4359.0) Index Cond: ((created_at >= '2026-03-08'::date) AND (created_at < '2026-03-09 00:00:00'::timestamp without time zone))",
+      "Planning 0.14 ms, execution 1.83 ms"
+     ],
+     "baseline_plan": [
+      "Sort (est rows=4387, actual rows=4359.0) Sort Key: id",
+      "  Bitmap Heap Scan on orders (est rows=4387, actual rows=4359.0) Recheck Cond: ((created_at >= '2026-03-08'::date) AND (created_at < '2026-03-09 00:00:00'::timestamp without time zone))",
+      "    Bitmap Index Scan using qp_orders_created_at (est rows=4387, actual rows=4359.0) Index Cond: ((created_at >= '2026-03-08'::date) AND (created_at < '2026-03-09 00:00:00'::timestamp without time zone))",
+      "Planning 0.09 ms, execution 8.52 ms"
+     ],
+     "rows": 4359,
+     "expectation_check": {
+      "index_used": true,
+      "plan_node_seen": true,
+      "speedup_vs_expected": "3.28x observed vs 5.0x expected"
+     },
+     "elapsed_s": 5.13
+    }
+   ],
+   "retrieval": {
+    "rounds": 1,
+    "items": {
+     "catalog:orders:indexes": {
+      "chunk_id": "catalog:orders:indexes",
+      "kind": "catalog",
+      "version": 18,
+      "title": "Indexes on orders",
+      "body": "Existing indexes on orders: CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id); CREATE INDEX qp_orders_created_at ON public.orders USING btree (created_at).",
+      "url": null,
+      "page": null,
+      "rank": null
+     },
+     "pg18:indexes-ordering#indexes-ordering:1": {
+      "chunk_id": "pg18:indexes-ordering#indexes-ordering:1",
+      "kind": "doc",
+      "version": 18,
+      "title": "11.4. Indexes and ORDER BY",
+      "body": "In addition to simply finding the rows to be returned by a query, an index may be able to deliver them in a specific sorted order. This allows a query's ORDER BY specification to be honored without a separate sorting step. Of the index types currently supported by PostgreSQL, only B-tree can produce sorted output \u2014 the other index types return matching rows in an unspecified, implementation-dependent order. \nThe planner will consider satisfying an ORDER BY specification either by scanning an available index that matches the specification, or by scanning the table in physical order and doing an explicit sort. For a query that requires scanning a large fraction of the table, an explicit sort is likely to be faster than using an index because it requires less disk I/O due to following a sequential access pattern. Indexes are more useful when only a few rows need be fetched. An important special case is ORDER BY in combination with LIMIT n: an explicit sort will have to process all the data to identify the first n rows, but if there is an index matching the ORDER BY, the first n rows can be retrieved directly, without scanning the remainder at all. \nBy default, B-tree indexes store their entries in ascending order with nulls last (table TID is treated as a tiebreaker column among otherwise equal entries). This means that a forward scan of an index on column x produces output satisfying ORDER BY x (or more verbosely, ORDER BY x ASC NULLS LAST). The index can also be scanned backward, producing output satisfying ORDER BY x DESC (or more verbosely, ORDER BY x DESC NULLS FIRST, since NULLS FIRST is the default for ORDER BY DESC). \nYou can adjust the ordering of a B-tree index by including the options ASC, DESC, NULLS FIRST, and/or NULLS LAST when creating the index; for example: \nCREATE INDEX test2_info_nulls_low ON test2 (info NULLS FIRST);",
+      "url": "https://www.postgresql.org/docs/18/indexes-ordering.html#INDEXES-ORDERING",
+      "page": "indexes-ordering",
+      "rank": 2.1
+     },
+     "pg18:queries-order#queries-order:1": {
+      "chunk_id": "pg18:queries-order#queries-order:1",
+      "kind": "doc",
+      "version": 18,
+      "title": "7.5. Sorting Rows (ORDER BY)",
+      "body": "After a query has produced an output table (after the select list has been processed) it can optionally be sorted. If sorting is not chosen, the rows will be returned in an unspecified order. The actual order in that case will depend on the scan and join plan types and the order on disk, but it must not be relied on. A particular output ordering can only be guaranteed if the sort step is explicitly chosen. \nThe ORDER BY clause specifies the sort order: \nSELECT select_list\n    FROM table_expression\n    ORDER BY sort_expression1 [ASC | DESC] [NULLS { FIRST | LAST }]\n             [, sort_expression2 [ASC | DESC] [NULLS { FIRST | LAST }] ...]\nThe sort expression(s) can be any expression that would be valid in the query's select list. An example is: \nSELECT a, b FROM table1 ORDER BY a + b, c;\nWhen more than one expression is specified, the later values are used to sort rows that are equal according to the earlier values. Each expression can be followed by an optional ASC or DESC keyword to set the sort direction to ascending or descending. ASC order is the default. Ascending order puts smaller values first, where \u201csmaller\u201d is defined in terms of the < operator. Similarly, descending order is determined with the > operator. [6] \nThe NULLS FIRST and NULLS LAST options can be used to determine whether nulls appear before or after non-null values in the sort ordering. By default, null values sort as if larger than any non-null value; that is, NULLS FIRST is the default for DESC order, and NULLS LAST otherwise. \nNote that the ordering options are considered independently for each sort column. For example ORDER BY x, y DESC means ORDER BY x ASC, y DESC, which is not the same as ORDER BY x DESC, y DESC. ",
+      "url": "https://www.postgresql.org/docs/18/queries-order.html#QUERIES-ORDER",
+      "page": "queries-order",
+      "rank": 1.9
+     },
+     "catalog:orders.created_at:stats": {
+      "chunk_id": "catalog:orders.created_at:stats",
+      "kind": "catalog",
+      "version": 18,
+      "title": "pg_stats for orders.created_at",
+      "body": "pg_stats orders.created_at: null_frac 0.0, n_distinct -0.9741458, correlation 0.01, most-common-values count 0, top MCV frequency None.",
+      "url": null,
+      "page": null,
+      "rank": 1
+     },
+     "pg18:using-explain#using-explain-basics:5": {
+      "chunk_id": "pg18:using-explain#using-explain-basics:5",
+      "kind": "doc",
+      "version": 18,
+      "title": "14.1.1. EXPLAIN Basics",
+      "body": "In this type of plan the table rows are fetched in index order, which makes them even more expensive to read, but there are so few that the extra cost of sorting the row locations is not worth it. You'll most often see this plan type for queries that fetch just a single row. It's also often used for queries that have an ORDER BY condition that matches the index order, because then no extra sorting step is needed to satisfy the ORDER BY. In this example, adding ORDER BY unique1 would use the same plan because the index already implicitly provides the requested ordering. \nThe planner may implement an ORDER BY clause in several ways. The above example shows that such an ordering clause may be implemented implicitly. The planner may also add an explicit Sort step: \nEXPLAIN SELECT * FROM tenk1 ORDER BY unique1;\n                            QUERY PLAN\n-------------------------------------------------------------------\n Sort  (cost=1109.39..1134.39 rows=10000 width=244)\n   Sort Key: unique1\n   ->  Seq Scan on tenk1  (cost=0.00..445.00 rows=10000 width=244)\nIf a part of the plan guarantees an ordering on a prefix of the required sort keys, then the planner may instead decide to use an Incremental Sort step: \nEXPLAIN SELECT * FROM tenk1 ORDER BY hundred, ten LIMIT 100;\n                                              QUERY PLAN\n-------------------------------------------------------------------\u200b-----------------------------\n Limit  (cost=19.35..39.49 rows=100 width=244)\n   ->  Incremental Sort  (cost=19.35..2033.39 rows=10000 width=244)\n         Sort Key: hundred, ten\n         Presorted Key: hundred\n         ->  Index Scan using tenk1_hundred on tenk1  (cost=0.29..1574.20 rows=10000 width=244)\nCompared to regular sorts, sorting incrementally allows returning tuples before the entire result set has been sorted, which particularly enables optimizations with LIMIT queries. It may also reduce memory usage and the likelihood of spilling sorts to disk, but it comes at the cost of the increased overhead of splitting the result set into multiple sorting batches. \nIf there are separate indexes on several of the columns referenced in WHERE, the planner might choose to use an AND or OR combination of the indexes: ",
+      "url": "https://www.postgresql.org/docs/18/using-explain.html#USING-EXPLAIN-BASICS",
+      "page": "using-explain",
+      "rank": 1.6
+     },
+     "pg18:using-explain#using-explain-basics:10": {
+      "chunk_id": "pg18:using-explain#using-explain-basics:10",
+      "kind": "doc",
+      "version": 18,
+      "title": "14.1.1. EXPLAIN Basics",
+      "body": "   ->  Index Scan using onek_unique2 on onek t2  (cost=0.28..166.28 rows=1000 width=244)\nMerge join requires its input data to be sorted on the join keys. In this example each input is sorted by using an index scan to visit the rows in the correct order; but a sequential scan and sort could also be used. (Sequential-scan-and-sort frequently beats an index scan for sorting many rows, because of the nonsequential disk access required by the index scan.) \nOne way to look at variant plans is to force the planner to disregard whatever strategy it thought was the cheapest, using the enable/disable flags described in Section 19.7.1. (This is a crude tool, but useful. See also Section 14.3.) For example, if we're unconvinced that merge join is the best join type for the previous example, we could try \nSET enable_mergejoin = off;\nEXPLAIN SELECT *\nFROM tenk1 t1, onek t2\nWHERE t1.unique1 < 100 AND t1.unique2 = t2.unique2;\n                                        QUERY PLAN\n-------------------------------------------------------------------\u200b-----------------------\n Hash Join  (cost=226.23..344.08 rows=10 width=488)\n   Hash Cond: (t2.unique2 = t1.unique2)\n   ->  Seq Scan on onek t2  (cost=0.00..114.00 rows=1000 width=244)\n   ->  Hash  (cost=224.98..224.98 rows=100 width=244)\n         ->  Bitmap Heap Scan on tenk1 t1  (cost=5.06..224.98 rows=100 width=244)\n               Recheck Cond: (unique1 < 100)\n               ->  Bitmap Index Scan on tenk1_unique1  (cost=0.00..5.04 rows=100 width=0)\n                     Index Cond: (unique1 < 100)\nwhich shows that the planner thinks that hash join would be nearly 50% more expensive than merge join for this case. Of course, the next question is whether it's right about that. We can investigate that using EXPLAIN ANALYZE, as discussed below. ",
+      "url": "https://www.postgresql.org/docs/18/using-explain.html#USING-EXPLAIN-BASICS",
+      "page": "using-explain",
+      "rank": 1.4
+     },
+     "catalog:server": {
+      "chunk_id": "catalog:server",
+      "kind": "catalog",
+      "version": 18,
+      "title": "Server settings",
+      "body": "PostgreSQL server_version_num 180007; database time zone America/Los_Angeles (fixed at the database level for every session); database collation en_US.utf8 (LC_COLLATE).",
+      "url": null,
+      "page": null,
+      "rank": 1
+     }
+    },
+    "graded": {
+     "pg18:indexes-ordering#indexes-ordering:1": 2,
+     "pg18:using-explain#using-explain-basics:5": 2,
+     "catalog:orders:indexes": 1,
+     "pg18:queries-order#queries-order:1": 1,
+     "catalog:orders.created_at:stats": 1,
+     "pg18:using-explain#using-explain-basics:10": 1,
+     "catalog:server": 1
+    },
+    "log": [
+     {
+      "round": 1,
+      "queries": [
+       "postgres index scan order by",
+       "postgres index scan sort"
+      ],
+      "facts": [
+       "catalog:orders:indexes"
+      ],
+      "new": [
+       "catalog:orders:indexes",
+       "pg18:indexes-ordering#indexes-ordering:1",
+       "pg18:queries-order#queries-order:1",
+       "catalog:orders.created_at:stats",
+       "pg18:using-explain#using-explain-basics:5",
+       "pg18:using-explain#using-explain-basics:10",
+       "catalog:server"
+      ]
+     }
+    ],
+    "pending_queries": [],
+    "diagnosis": "The query uses a range condition on `created_at`, which is already covered by the existing index `qp_orders_created_at`. However, the query also includes `ORDER BY id`, and the execution plan shows a Sort operation, indicating that the index scan alone is not sufficient to satisfy the ordering requirement efficiently, leading to a performance bottleneck.",
+    "last_new": [
+     "catalog:orders:indexes",
+     "pg18:indexes-ordering#indexes-ordering:1",
+     "pg18:queries-order#queries-order:1",
+     "catalog:orders.created_at:stats",
+     "pg18:using-explain#using-explain-basics:5",
+     "pg18:using-explain#using-explain-basics:10",
+     "catalog:server"
+    ],
+    "sufficient": true,
+    "missing": ""
+   },
+   "approval_id": 332,
+   "best": {
+    "n": 1,
+    "candidate": {
+     "diagnosis_of_previous_failure": "",
+     "hypothesis": "The query already uses a range condition on created_at and leverages the existing index qp_orders_created_at, but the plan shows a Bitmap Heap Scan that dominates runtime (44.2 ms) due to random heap access (created_at correlation is only 0.01). Adding a covering index on created_at that includes all selected columns (id, customer_id, total) will enable an Index Only Scan, eliminating heap access entirely. The sort on id (1.4 ms) will remain but is negligible.",
+     "indexes": [
+      "CREATE INDEX qp_orders_created_at_cover ON orders (created_at) INCLUDE (id, customer_id, total)"
+     ],
+     "rewrite": null,
+     "expected": {
+      "uses_index": "qp_orders_created_at_cover",
+      "plan_node": "Index Only Scan",
+      "min_speedup": 5.0
+     },
+     "citations": [
+      {
+       "id": "catalog:orders:indexes",
+       "claim": "Existing index qp_orders_created_at on created_at is used for the range filter but does not cover the selected columns, forcing a Bitmap Heap Scan."
+      },
+      {
+       "id": "catalog:orders.created_at:stats",
+       "claim": "created_at has correlation 0.01, indicating physical row order is nearly random with respect to created_at, so heap access for the matching rows is highly random and expensive."
+      },
+      {
+       "id": "pg18:using-explain#using-explain-basics:5",
+       "claim": "An index that contains all required columns can allow an Index Only Scan, avoiding heap access and reducing I/O."
+      }
+     ],
+     "citations_verified": [
+      {
+       "id": "catalog:orders:indexes",
+       "claim": "Existing index qp_orders_created_at on created_at is used for the range filter but does not cover the selected columns, forcing a Bitmap Heap Scan.",
+       "title": "Indexes on orders",
+       "url": null,
+       "kind": "catalog",
+       "support_terms": [
+        "created_at",
+        "existing",
+        "qp_orders_created_at"
+       ]
+      },
+      {
+       "id": "catalog:orders.created_at:stats",
+       "claim": "created_at has correlation 0.01, indicating physical row order is nearly random with respect to created_at, so heap access for the matching rows is highly random and expensive.",
+       "title": "pg_stats for orders.created_at",
+       "url": null,
+       "kind": "catalog",
+       "support_terms": [
+        "correlation",
+        "created_at"
+       ]
+      },
+      {
+       "id": "pg18:using-explain#using-explain-basics:5",
+       "claim": "An index that contains all required columns can allow an Index Only Scan, avoiding heap access and reducing I/O.",
+       "title": "14.1.1. EXPLAIN Basics",
+       "url": "https://www.postgresql.org/docs/18/using-explain.html#USING-EXPLAIN-BASICS",
+       "kind": "doc",
+       "support_terms": [
+        "required",
+        "scan"
+       ]
+      }
+     ],
+     "citations_dropped": [],
+     "blocked": false
+    },
+    "checks": {
+     "guardrails": {
+      "ok": true,
+      "detail": "all statements validated"
+     },
+     "executes": {
+      "ok": true,
+      "detail": "candidate ran without errors"
+     },
+     "results_match": {
+      "ok": true,
+      "detail": "4359 rows identical in the same order"
+     },
+     "speedup": {
+      "ok": true,
+      "detail": "median 4.71 ms -> 1.44 ms = 3.28x (threshold 2.5x)"
+     },
+     "plan_uses_change": {
+      "ok": true,
+      "detail": "plan uses qp_orders_created_at_cover"
+     }
+    },
+    "failed_checks": [],
+    "passed": true,
+    "speedup": 3.28,
+    "threshold": 2.5,
+    "error": null,
+    "baseline_ms": 4.713,
+    "candidate_ms": 1.437,
+    "candidate_samples_ms": [
+     1.97,
+     2.097,
+     1.36,
+     1.292,
+     1.437
+    ],
+    "baseline_samples_ms": [
+     8.616,
+     4.287,
+     4.251,
+     5.864,
+     4.713
+    ],
+    "candidate_plan": [
+     "Sort (est rows=4660, actual rows=4359.0) Sort Key: id",
+     "  Index Only Scan using qp_orders_created_at_cover on orders (est rows=4660, actual rows=4359.0) Index Cond: ((created_at >= '2026-03-08'::date) AND (created_at < '2026-03-09 00:00:00'::timestamp without time zone))",
+     "Planning 0.14 ms, execution 1.83 ms"
+    ],
+    "baseline_plan": [
+     "Sort (est rows=4387, actual rows=4359.0) Sort Key: id",
+     "  Bitmap Heap Scan on orders (est rows=4387, actual rows=4359.0) Recheck Cond: ((created_at >= '2026-03-08'::date) AND (created_at < '2026-03-09 00:00:00'::timestamp without time zone))",
+     "    Bitmap Index Scan using qp_orders_created_at (est rows=4387, actual rows=4359.0) Index Cond: ((created_at >= '2026-03-08'::date) AND (created_at < '2026-03-09 00:00:00'::timestamp without time zone))",
+     "Planning 0.09 ms, execution 8.52 ms"
+    ],
+    "rows": 4359,
+    "expectation_check": {
+     "index_used": true,
+     "plan_node_seen": true,
+     "speedup_vs_expected": "3.28x observed vs 5.0x expected"
+    },
+    "elapsed_s": 5.13
+   },
+   "decision": {
+    "status": "rejected",
+    "reason": "rejected; target unchanged",
+    "applied": null,
+    "new_version": null,
+    "reviewer": "Claude (asked by the user)"
+   },
+   "target_after": null,
+   "memory_hits": [
+    {
+     "created_at": "2026-12-06 17:10:52.400984+00:00",
+     "run_id": "QP-1206-170808-e5ec",
+     "query_key": "eval-e02",
+     "query_version": 1,
+     "table_name": "orders",
+     "fingerprint_before": "10583a59f547b31c9f024ef576cfec53586bf3f92eef015750730be63e37cebf",
+     "fingerprint_after": "10583a59f547b31c9f024ef576cfec53586bf3f92eef015750730be63e37cebf",
+     "outcome": "refused",
+     "change_kind": "final",
+     "change": {
+      "indexes": [],
+      "rewrite": {
+       "sql": "SELECT id, customer_id, total\nFROM orders\nWHERE created_at >= DATE '2025-11-02' AND created_at < DATE '2025-11-02' + INTERVAL '1 day'\nORDER BY id",
+       "kind": "date_range"
+      }
+     },
+     "speedup": 63.84,
+     "baseline_ms": 391.264,
+     "candidate_ms": 6.129,
+     "failed_checks": [],
+     "lesson": "Executor refused: saved query has a newer version than the one tested",
+     "namespace": "app",
+     "has_run": true,
+     "schema_status": "same schema"
+    },
+    {
+     "created_at": "2026-12-06 17:07:59.800153+00:00",
+     "run_id": "QP-1206-170431-2473",
+     "query_key": "eval-e02",
+     "query_version": 1,
+     "table_name": "orders",
+     "fingerprint_before": "10583a59f547b31c9f024ef576cfec53586bf3f92eef015750730be63e37cebf",
+     "fingerprint_after": "10583a59f547b31c9f024ef576cfec53586bf3f92eef015750730be63e37cebf",
+     "outcome": "applied",
+     "change_kind": "final",
+     "change": {
+      "indexes": [],
+      "rewrite": {
+       "sql": "SELECT id, customer_id, total\nFROM orders\nWHERE created_at >= DATE '2025-11-02' AND created_at < DATE '2025-11-02' + INTERVAL '1 day'\nORDER BY id",
+       "kind": "date_range"
+      }
+     },
+     "speedup": 67.63,
+     "baseline_ms": 399.276,
+     "candidate_ms": 5.904,
+     "failed_checks": [],
+     "lesson": "Approved and applied: The query uses DATE(created_at) = DATE '2025-11-02' which applies a function to the column, preventing the planner from using the existing B-tree index qp_orders_created_at on created_at. Rewriting to a range condition (created_at >= '2025-11-02' AND created_at < '2025-11-02' + interval '1 day') all",
+     "namespace": "app",
+     "has_run": true,
+     "schema_status": "same schema"
+    },
+    {
+     "created_at": "2026-12-06 01:52:53.483200+00:00",
+     "run_id": "QP-1206-013806-961e",
+     "query_key": "orders-on-day",
+     "query_version": 1,
+     "table_name": "orders",
+     "fingerprint_before": "10583a59f547b31c9f024ef576cfec53586bf3f92eef015750730be63e37cebf",
+     "fingerprint_after": "10583a59f547b31c9f024ef576cfec53586bf3f92eef015750730be63e37cebf",
+     "outcome": "refused",
+     "change_kind": "final",
+     "change": {
+      "indexes": [],
+      "rewrite": {
+       "sql": "SELECT id, customer_id, total\nFROM orders\nWHERE created_at >= DATE '2026-03-08' AND created_at < DATE '2026-03-08' + INTERVAL '1 day'\nORDER BY id",
+       "kind": "date_range"
+      }
+     },
+     "speedup": 100.62,
+     "baseline_ms": 397.734,
+     "candidate_ms": 3.953,
+     "failed_checks": [],
+     "lesson": "Executor refused: saved query has a newer version than the one tested",
+     "namespace": "app",
+     "has_run": true,
+     "schema_status": "same schema"
+    },
+    {
+     "created_at": "2026-12-06 01:37:43.597737+00:00",
+     "run_id": "QP-1206-012358-03d6",
+     "query_key": "orders-on-day",
+     "query_version": 1,
+     "table_name": "orders",
+     "fingerprint_before": "174296d3f5468264348e5222dc97ed10c1328bb6bd916509e136c37efde66565",
+     "fingerprint_after": "10583a59f547b31c9f024ef576cfec53586bf3f92eef015750730be63e37cebf",
+     "outcome": "applied",
+     "change_kind": "final",
+     "change": {
+      "indexes": [
+       "CREATE INDEX qp_orders_created_at ON orders (created_at)"
+      ],
+      "rewrite": {
+       "sql": "SELECT id, customer_id, total\nFROM orders\nWHERE created_at >= DATE '2026-03-08' AND created_at < DATE '2026-03-08' + INTERVAL '1 day'\nORDER BY id",
+       "kind": "date_range"
+      }
+     },
+     "speedup": 87.17,
+     "baseline_ms": 387.386,
+     "candidate_ms": 4.444,
+     "failed_checks": [],
+     "lesson": "Approved and applied: The query uses DATE(created_at) = '2026-03-08' which prevents index usage on the created_at column. Rewriting to a range condition (created_at >= '2026-03-08' AND created_at < '2026-03-08' + interval '1 day') allows a B-tree index on created_at to be used. Adding an index on created_at will turn the",
+     "namespace": "app",
+     "has_run": true,
+     "schema_status": "same schema"
+    }
+   ],
+   "error": null,
+   "inspection": {
+    "plan_lines": [
+     "Sort (est rows=4624, actual rows=4359.0, time=45.6 ms) Sort Key: id",
+     "  Bitmap Heap Scan on orders (est rows=4624, actual rows=4359.0, time=44.2 ms) Recheck Cond: ((created_at >= '2026-03-08'::date) AND (created_at < '2026-03-09 00:00:00'::timestamp without time zone))",
+     "    Bitmap Index Scan using qp_orders_created_at (est rows=4624, actual rows=4359.0, time=2.4 ms) Index Cond: ((created_at >= '2026-03-08'::date) AND (created_at < '2026-03-09 00:00:00'::timestamp without time zone))",
+     "Planning 0.19 ms, execution 45.85 ms"
+    ],
+    "target_timing": {
+     "median_ms": 4.22,
+     "samples_ms": [
+      5.37,
+      4.22,
+      3.98
+     ]
+    },
+    "stats": [
+     {
+      "table": "orders",
+      "column": "created_at",
+      "null_frac": 0.0,
+      "n_distinct": -0.9741458,
+      "correlation": 0.01,
+      "avg_width": 8,
+      "mcv_count": 0,
+      "top_mcv_freq": null,
+      "mcv_for_query_literals": {},
+      "histogram": "present (values withheld)"
+     },
+     {
+      "table": "orders",
+      "column": "customer_id",
+      "null_frac": 0.0204,
+      "n_distinct": 102975.0,
+      "correlation": 0.004,
+      "avg_width": 8,
+      "mcv_count": 50,
+      "top_mcv_freq": 0.0017,
+      "mcv_for_query_literals": {},
+      "histogram": "present (values withheld)"
+     },
+     {
+      "table": "orders",
+      "column": "id",
+      "null_frac": 0.0,
+      "n_distinct": -1.0,
+      "correlation": 1.0,
+      "avg_width": 8,
+      "mcv_count": 0,
+      "top_mcv_freq": null,
+      "mcv_for_query_literals": {},
+      "histogram": "present (values withheld)"
+     },
+     {
+      "table": "orders",
+      "column": "total",
+      "null_frac": 0.0,
+      "n_distinct": 49124.0,
+      "correlation": -0.002,
+      "avg_width": 6,
+      "mcv_count": 1,
+      "top_mcv_freq": 0.0002,
+      "mcv_for_query_literals": {},
+      "histogram": "present (values withheld)"
+     }
+    ],
+    "tables": [
+     "orders"
+    ],
+    "server_version_num": 180007,
+    "timezone": "America/Los_Angeles",
+    "schema": {
+     "orders": {
+      "rows": 3000365,
+      "columns": {
+       "id": "bigint NOT NULL",
+       "customer_id": "bigint",
+       "status": "text NOT NULL",
+       "total": "numeric(12,2) NOT NULL",
+       "created_at": "timestamp with time zone NOT NULL",
+       "ship_region": "text NOT NULL",
+       "coupon_code": "text"
+      },
+      "indexes": {
+       "orders_pkey": "CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id)",
+       "qp_orders_created_at": "CREATE INDEX qp_orders_created_at ON public.orders USING btree (created_at)"
+      },
+      "unique_keys": [
+       [
+        "id"
+       ]
+      ],
+      "fingerprint": "10583a59f547b31c9f024ef576cfec53586bf3f92eef015750730be63e37cebf"
+     }
+    }
+   },
+   "waiting_for_approval": false
+  },
+  "usage": {
+   "calls": 3,
+   "prompt_tokens": 8405,
+   "completion_tokens": 3782,
+   "llm_ms": 103006,
+   "cloud_calls": 1,
+   "local_calls": 2,
+   "failed_calls": 0,
+   "cloud_tokens": 7519,
+   "local_tokens": 4668,
+   "local_ms": 26184
+  }
+ },
+ "approval": {
+  "id": 332,
+  "run_id": "QP-1206-172159-22cc",
+  "change_kind": "create_index",
+  "sql_sha256": "eeb1d62c70c1a043709981fac421b1a3c904ee23619dbcb7c5514444f194a098",
+  "target_db": "orders_demo",
+  "schema_sha256": "b8fb4f83c1d5e562f22bfc12b17c57a18b5aff0325e98ed41c6c4d72ced816e3",
+  "query_key": "orders-on-day",
+  "base_version": 2,
+  "summary": {
+   "diff": null,
+   "rows": 4359,
+   "checks": {
+    "speedup": {
+     "ok": true,
+     "detail": "median 4.71 ms -> 1.44 ms = 3.28x (threshold 2.5x)"
+    },
+    "executes": {
+     "ok": true,
+     "detail": "candidate ran without errors"
+    },
+    "guardrails": {
+     "ok": true,
+     "detail": "all statements validated"
+    },
+    "results_match": {
+     "ok": true,
+     "detail": "4359 rows identical in the same order"
+    },
+    "plan_uses_change": {
+     "ok": true,
+     "detail": "plan uses qp_orders_created_at_cover"
+    }
+   },
+   "attempt": 1,
+   "speedup": 3.28,
+   "citations": [
+    {
+     "id": "catalog:orders:indexes",
+     "url": null,
+     "kind": "catalog",
+     "claim": "Existing index qp_orders_created_at on created_at is used for the range filter but does not cover the selected columns, forcing a Bitmap Heap Scan.",
+     "title": "Indexes on orders",
+     "support_terms": [
+      "created_at",
+      "existing",
+      "qp_orders_created_at"
+     ]
+    },
+    {
+     "id": "catalog:orders.created_at:stats",
+     "url": null,
+     "kind": "catalog",
+     "claim": "created_at has correlation 0.01, indicating physical row order is nearly random with respect to created_at, so heap access for the matching rows is highly random and expensive.",
+     "title": "pg_stats for orders.created_at",
+     "support_terms": [
+      "correlation",
+      "created_at"
+     ]
+    },
+    {
+     "id": "pg18:using-explain#using-explain-basics:5",
+     "url": "https://www.postgresql.org/docs/18/using-explain.html#USING-EXPLAIN-BASICS",
+     "kind": "doc",
+     "claim": "An index that contains all required columns can allow an Index Only Scan, avoiding heap access and reducing I/O.",
+     "title": "14.1.1. EXPLAIN Basics",
+     "support_terms": [
+      "required",
+      "scan"
+     ]
+    }
+   ],
+   "query_key": "orders-on-day",
+   "threshold": 2.5,
+   "hypothesis": "The query already uses a range condition on created_at and leverages the existing index qp_orders_created_at, but the plan shows a Bitmap Heap Scan that dominates runtime (44.2 ms) due to random heap access (created_at correlation is only 0.01). Adding a covering index on created_at that includes all selected columns (id, customer_id, total) will enable an Index Only Scan, eliminating heap access entirely. The sort on id (1.4 ms) will remain but is negligible.",
+   "baseline_ms": 4.713,
+   "base_version": 2,
+   "candidate_ms": 1.437,
+   "baseline_plan": [
+    "Sort (est rows=4387, actual rows=4359.0) Sort Key: id",
+    "  Bitmap Heap Scan on orders (est rows=4387, actual rows=4359.0) Recheck Cond: ((created_at >= '2026-03-08'::date) AND (created_at < '2026-03-09 00:00:00'::timestamp without time zone))",
+    "    Bitmap Index Scan using qp_orders_created_at (est rows=4387, actual rows=4359.0) Index Cond: ((created_at >= '2026-03-08'::date) AND (created_at < '2026-03-09 00:00:00'::timestamp without time zone))",
+    "Planning 0.09 ms, execution 8.52 ms"
+   ],
+   "candidate_plan": [
+    "Sort (est rows=4660, actual rows=4359.0) Sort Key: id",
+    "  Index Only Scan using qp_orders_created_at_cover on orders (est rows=4660, actual rows=4359.0) Index Cond: ((created_at >= '2026-03-08'::date) AND (created_at < '2026-03-09 00:00:00'::timestamp without time zone))",
+    "Planning 0.14 ms, execution 1.83 ms"
+   ],
+   "failed_attempts": 0,
+   "citations_dropped": [],
+   "server_version_num": 180007,
+   "baseline_samples_ms": [
+    8.616,
+    4.287,
+    4.251,
+    5.864,
+    4.713
+   ],
+   "candidate_samples_ms": [
+    1.97,
+    2.097,
+    1.36,
+    1.292,
+    1.437
+   ]
+  },
+  "status": "rejected",
+  "created_at": "2026-12-06 09:23:51.066357-08:00",
+  "expires_at": "2026-12-07 09:23:51.066357-08:00",
+  "decided_at": "2026-12-06 09:24:15.746472-08:00",
+  "decided_by": "Claude (asked by the user)",
+  "used_at": "2026-12-06 09:24:15.746472-08:00",
+  "applied_object": null,
+  "attempts": [
+   {
+    "outcome": "rejected",
+    "reason": "rejected by Claude (asked by the user)",
+    "attempted_at": "2026-12-06 09:24:15.746472-08:00"
+   }
+  ],
+  "change": {
+   "indexes": [
+    "CREATE INDEX qp_orders_created_at_cover ON orders (created_at) INCLUDE (id, customer_id, total)"
+   ],
+   "rewrite": null
+  }
+ }
+}

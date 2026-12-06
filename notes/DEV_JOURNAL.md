@@ -223,3 +223,8 @@ Fixes: JSON mode on by default; max_tokens x2.5 for reasoning models; repair tur
   API → 409 "orders-on-day v1 is an older version: v2 replaced it …", before any run record or LLM call; the UI
   disables Run agent for older versions (app.js v12, checked in headless Chrome). Scripts/tests can still run an old
   version directly. New test; suite 109 passed. (User's eval-e02 v1 run was refused the same way before this fix.)
+- Ran orders-on-day v2 for the user (QP-1206-172159-22cc): 4.22 ms on the target, so NOT already_fast (I had told the
+  user it would be; wrong: the 2 ms floor is below v2's time). Agent proposed covering index (created_at) INCLUDE
+  (id, customer_id, total), 4.71 → 1.44 ms (3.28x), 4 memory hits; rejected. v1 start → 409 as intended.
+- Exported the user's 2026-12-06 runs + this one to evals/results/real_ui_run/user_QP-1206-*.json, then
+  reset_demo: 0 qp_ indexes (target + template), 0 approvals, 0 approved versions, empty run history.

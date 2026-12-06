@@ -137,6 +137,7 @@ Things to try on the laptop (hybrid routing):
 | Try | What you should see |
 |---|---|
 | `orders-on-day` → Approve | Index + range rewrite; on 2026-12-05 the real database went 284 → 1.3 ms |
+| After that approval, run `orders-on-day` v2 (latest) | v2 takes ~4–6 ms on the real database, above the 2 ms skip, so the agent keeps tuning: on 2026-12-06 it proposed a covering index `(created_at) INCLUDE (id, customer_id, total)`, 4.71 → 1.44 ms (3.28×). v1 can no longer be run |
 | `customer-by-email` | The query compares `customers.email` with a value, so the whole run stays on the local model: every call in the trace is *local* |
 | Tick **Keep on this machine**, then Run agent | Every step runs on the local model, whatever the query |
 | **Reject** instead of Approve | The run ends as *rejected*; the database is unchanged; the outcome is remembered for next time |
