@@ -105,7 +105,8 @@ function showQuery(){
   if (!v) return;
   S.selected = {query_key: key, version: +ver, sql: v.sql_text, title: q.title};
   $('queryFile').textContent = key + '.sql';
-  $('queryVersionTag').textContent = `v${v.version} · ${v.source}${v.approval_id ? ' · approval #' + v.approval_id : ''}`;
+  $('queryVersionTag').textContent = `v${v.version} · ${v.source}${v.approval_id ? ' · approval #' + v.approval_id : ''}`
+    + (v.version < q.version ? ` · older version (latest is v${q.version})` : '');
   $('sqlView').innerHTML = highlight(v.sql_text);
   $('lineNumbers').textContent = v.sql_text.split('\n').map((_, i) => i + 1).join('\n');
   $('queryHint').textContent = q.title;
@@ -360,7 +361,8 @@ async function decide(action){
       $('approvalTag').className = 'tag ' + (r.status === 'applied' ? 'green' : 'red'); $('approvalTag').textContent = r.status;
       if ($('approvalCheck')) $('approvalCheck').closest('label').remove();
     }
-    await refreshDetail(); await loadQueries();
+    // An applied rewrite saves a new version: select it, so the next run tests the approved query, not the old one.
+    await refreshDetail(); await loadQueries(r.new_version ? `${currentApproval.query_key}|${r.new_version}` : undefined);
     if (currentApproval.run_id === S.runId && S.events.length)   // the run resumed: show the executor's events too
       follow(S.runId, S.events[S.events.length - 1].seq);
     $('approveButton').innerHTML = icon('refresh') + 'Resend the same approval'; $('approveButton').disabled = false;

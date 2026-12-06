@@ -209,3 +209,12 @@ Fixes: JSON mode on by default; max_tokens x2.5 for reasoning models; repair tur
   the demo checklist runs `vm.sh reset-demo` before recording. Exported all 11 first to evals/results/gce_vm_runs/;
   the only real cloud self-correction run (QP-1130-005846-af2b: 1.0x then 480.79x) was not in the repo before.
   It passed on attempt 2, so the app's new 2-attempt cap still covers the self-correction take.
+
+## 2026-12-05 17:20-18:00: user's own UI test
+- Run 1 orders-on-day v1 approved: index qp_orders_created_at + rewrite saved as v2; real DB 362.06 → 5.77 ms (62.75x).
+- Runs 2 and 3 tested v1 again (358 / 363 ms): after the approval the dropdown kept the old selection (v1). Run 2's
+  approval was refused, correctly ("saved query has a newer version than the one tested"). Run 2 recalled run 1 (1
+  memory hit).
+- Fix (app.js v11): after an applied rewrite the dropdown selects the new version; an older version's tag says
+  "older version (latest is vN)". Rebuilt while no run was executing.
+- Noticed, not changed: a refused approval stays "pending" in the approvals list until it expires.
