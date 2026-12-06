@@ -228,3 +228,6 @@ Fixes: JSON mode on by default; max_tokens x2.5 for reasoning models; repair tur
   (id, customer_id, total), 4.71 → 1.44 ms (3.28x), 4 memory hits; rejected. v1 start → 409 as intended.
 - Exported the user's 2026-12-06 runs + this one to evals/results/real_ui_run/user_QP-1206-*.json, then
   reset_demo: 0 qp_ indexes (target + template), 0 approvals, 0 approved versions, empty run history.
+- VM updated again at the user's request: push.sh deployed a3b9324 (app.js v12, older-version guard, save-time
+  planner check; routing cloud, 2 attempts, 2 ms skip), all 4 services healthy, then stopped (TERMINATED). Not reset:
+  `vm.sh reset-demo` stays the first step of the recording checklist.
