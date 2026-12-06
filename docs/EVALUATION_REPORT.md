@@ -1,6 +1,6 @@
 # QueryPilot: Evaluation Report
 
-CSCI 599 Assignment 4 · generated 2026-12-05 13:57 PST from the result files in `evals/results/` by `scripts/make_report.py`
+CSCI 599 Assignment 4 · generated 2026-12-06 09:54 PST from the result files in `evals/results/` by `scripts/make_report.py`
 (numbers are not typed by hand). Model: `nvidia/nemotron-3-ultra-550b-a55b` via NVIDIA NIM developer endpoint. Hardware: MacBook Pro M1 Pro,
 16 GB, Docker Desktop 8 GB / 10 CPUs. PostgreSQL 18.7.
 
@@ -429,6 +429,9 @@ Across all 102 harness runs (main, 1-attempt ablation, memory ablation): failed 
 | Replies that do not match the JSON schema (smaller model) | Extra run (section 4.4): planning, grading and retrieval-planning replies with missing or wrongly typed fields | The LLM client asks once more, quoting the validation error; a second mismatch stops the run with an error instead of guessing, so nothing is tested or proposed |
 | Local model wrote two JSON objects | Routing evaluation, local-only phase: gemma4:e4b sometimes followed its JSON answer with a second object; the parser took everything up to the last brace, so the schema check failed twice and the run stopped (first task of the aborted phase; 3 runs after the first fix) | Parse only the first complete object with json.JSONDecoder.raw_decode (74ad89d); extended to replies in a markdown fence (01aa4a4); unit tests for both |
 | Laptop slept during an evaluation | Lid closed on battery during the hybrid phase (22:04–23:12); caffeinate -i does not prevent lid-close sleep | Harness resumed on wake with no failed request (the timer does not count sleep); later phases ran on mains power with the lid open and caffeinate -i |
+| Re-running an already tuned query took 23.6 minutes | User test 2026-12-05: eval-e10 re-run after its approval (0.44 ms on the target); 3 attempts all below 2.5x, 18 LLM calls including 5 cloud timeouts, ended no_passing_candidate | App defaults QP_SKIP_BELOW_MS=2 (a query under 2 ms on the target ends as already_fast after inspect, no LLM call: the same re-run now takes about 1 s) and QP_MAX_ATTEMPTS=2. The harness keeps 3 attempts and no skip, so the evaluation protocol is unchanged (793804d) |
+| Mistyped column or wrong value type was saved and failed only in the run | Wrong-query test 2026-12-05: the validator checks the parse tree and table names, not column names or types, so `SELECT id, totl ...` was saved and the run stopped at inspect (3 s, no LLM call) | save_user_query also asks PostgreSQL to plan the query without running it (plain EXPLAIN, agent_ro, 5 s timeout); misspelled columns, ambiguous names and wrong value types are refused in the save dialog with PostgreSQL's message and hint (9378e7d). Errors that appear only when rows are read (division by zero) still end the run at inspect |
+| A run on a replaced query version produced an approval that was then refused | User test 2026-12-05/06: after an approval saved orders-on-day v2, the page kept v1 selected; two more runs tuned v1 and their approvals were refused ('saved query has a newer version than the one tested') | The page selects the new version after an approval (238f030); a run on an older version is not started (API 409 before any LLM call; Run agent disabled), so a full run can no longer end in a refusal for this reason (dfb6459). The approval-time check stays as the backstop |
 
 ## 7. Cost analysis
 | Item | Value |

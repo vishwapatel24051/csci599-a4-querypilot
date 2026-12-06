@@ -231,3 +231,19 @@ Fixes: JSON mode on by default; max_tokens x2.5 for reasoning models; repair tur
 - VM updated again at the user's request: push.sh deployed a3b9324 (app.js v12, older-version guard, save-time
   planner check; routing cloud, 2 attempts, 2 ms skip), all 4 services healthy, then stopped (TERMINATED). Not reset:
   `vm.sh reset-demo` stays the first step of the recording checklist.
+
+## 2026-12-06: spec audit (Assignment_4_Description.pdf, all sections)
+- Checked every requirement against the repo, report, deck and video script. Fixed:
+  - Report: 3 failure modes from the user's testing added (slow re-run → speed defaults; mistyped column → save-time
+    plan check; replaced-version runs → latest-only). Regenerated; no number changed.
+  - Stale counts: validator tests are 62 (README said 53, slide said 57); suite is 109 (README said 108).
+  - Code map: Guardrail 1 row now includes check_with_planner(). style.css attribution comment rewritten in the
+    spec's "Adapted from <source> — <rationale>" form; README attribution says the prototype was made with Claude.
+  - Deck (1796579708-60fb): safety slide shows the save-time plan check and 62 tests; future slide adds a
+    duplicate-index check. Rendered: both fit.
+  - PROCESS_LOG_DRAFT.md restructured into the spec's five parts (tools, narrative, AI-code attribution,
+    verification, learned); 218 words before the user's own sentences. Not committed (the user writes the final).
+  - scripts/make_submission_zip.sh: the GitHub repo is private, so the source ZIP is what TAs can open; refuses
+    without a committed PROCESS_LOG.md or with uncommitted changes; checks no .env is inside (2.6 MB, 209 files).
+- Demo queries re-timed on the target (customers-email-ci-prefix ~86-160 ms, customers-email-prefix 11 ms,
+  orders-on-day ~410-510 ms, customer-by-email 10 ms): all above the 2 ms skip, so every demo step still triggers.

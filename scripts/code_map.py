@@ -109,9 +109,12 @@ def build() -> str:
         ("Guardrail 1", "Parse-tree validation (pglast, PostgreSQL 18 parser)",
          ref(f"{PKG}/guardrails/validator.py", ("validate_query()", py_range(f"{PKG}/guardrails/validator.py", "validate_query")),
              ("validate_index()", py_range(f"{PKG}/guardrails/validator.py", "validate_index")),
-             ("validate_rewrite()", py_range(f"{PKG}/guardrails/validator.py", "validate_rewrite"))) +
-         "<br>`app/tests/test_validator.py` (53 tests)",
-         "`validate_query/index/rewrite`", "Enforceable code check on every statement (input, sandbox, executor re-check)."),
+             ("validate_rewrite()", py_range(f"{PKG}/guardrails/validator.py", "validate_rewrite"))) + "<br>" +
+         ref(f"{PKG}/approval/service.py", ("check_with_planner()", py_range(f"{PKG}/approval/service.py", "check_with_planner"))) +
+         "<br>`app/tests/test_validator.py` (62 tests), `app/tests/test_save_query_integration.py`",
+         "`validate_query/index/rewrite`, `check_with_planner`",
+         "Enforceable code check on every statement (input, sandbox, executor re-check). A saved query is also planned by "
+         "PostgreSQL without running it, so unknown columns and wrong types are refused at save time."),
         ("Guardrail 2", "Database roles + timeouts (permission scoping)",
          f"`db/target/10_init.sh` (L{text_range('db/target/10_init.sh', 'CREATE ROLE agent_ro', 'GRANT USAGE ON SCHEMA public TO agent_ro')}), "
          f"`db/sandbox/10_init.sh`, `db/memory/10_init.sh`",

@@ -206,7 +206,7 @@ rolled back. That is out of scope here.
 ### Testing
 ```bash
 python3.12 -m venv .venv && .venv/bin/pip install -r app/requirements.txt pytest     # once
-cd app && ../.venv/bin/python -m pytest -q && cd ..     # 108 tests, ~30 s; `integration` tests need the Compose DBs
+cd app && ../.venv/bin/python -m pytest -q && cd ..     # 109 tests, ~30 s; `integration` tests need the Compose DBs
 PYTHONPATH=app .venv/bin/python evals/harness.py --label mytest --outdir mine --tasks E01,E13 --repeats 1 --routing hybrid  # ~5 min
 PYTHONPATH=app .venv/bin/python evals/harness.py --label myfull --outdir mine --repeats 3 --routing hybrid   # all tasks, hours
 .venv/bin/python scripts/check_routing.py && .venv/bin/python scripts/make_report.py      # report from result files
@@ -310,7 +310,7 @@ Generated from the source by `scripts/code_map.py` (line ranges are computed, no
 | Advanced Feature 3 | Human-in-the-loop approval | `app/querypilot/agent/graph.py` (L379-408 `request_approval()`, L411-414 `await_approval() interrupt()`, L417-432 `execute()`)<br>`app/querypilot/agent/runner.py` (L109-117 `resume() Command(resume=…)`)<br>`app/querypilot/api/main.py` (L211-228 `decide()`)<br>`app/querypilot/web/app.js` (L327-354 `openApproval()`) | `await_approval`, `runner.resume` | LangGraph `interrupt()` before the executor; web form (non-developer) resumes with `Command(resume=…)`. |
 | Advanced Feature 4 | Agentic RAG with iterative retrieval | `app/querypilot/agent/graph.py` (L163-212 `retrieve()`, L215-250 `grade()`, L521-527 `_route_after_grade()`)<br>`app/querypilot/rag/retriever.py` (L64-83 `search()`, L86-112 `catalog_facts()`, L134-153 `verify_citations()`)<br>`scripts/fetch_docs.py`, `docs_snapshot/pg18/` (229 chunks, PostgreSQL 18) | `retrieve`, `grade`, `verify_citations` | LLM chooses searches/catalog facts, grades results, re-fetches only if weak (max 3 rounds). Citations must be in the retrieved set, match server major version, pass a lexical support check. |
 | Advanced Feature 5 | Hybrid cloud-local inference with intelligent routing | `app/querypilot/agent/router.py` (L46-76 `personal_data_literals()`, L79-92 `run_routing()`, L103-119 `local_status()`, L122-132 `note_cloud_result()`, L167-190 `decide()`)<br>`app/querypilot/agent/llm.py` (L212-243 `LLM.structured()`, L105-146 `LLM._cloud_chat()`, L148-169 `LLM._local_chat()`)<br>`app/querypilot/agent/schemas.py` (L71-75 `local_format()`)<br>`app/config/routing.json` (policy), `app/tests/test_router.py` | `decide`, `run_routing`, `LLM.structured` | Per call: personal data or user choice → local only (cloud refused, fail closed); local down → cloud; cloud failing or over budget → local; research/grade → local, plan/reflect → cloud; failed call falls back to the other side. Provider and reason stored per call in `llm_usage` and shown in the trace. |
-| Guardrail 1 | Parse-tree validation (pglast, PostgreSQL 18 parser) | `app/querypilot/guardrails/validator.py` (L197-251 `validate_query()`, L325-392 `validate_index()`, L397-411 `validate_rewrite()`)<br>`app/tests/test_validator.py` (53 tests) | `validate_query/index/rewrite` | Enforceable code check on every statement (input, sandbox, executor re-check). |
+| Guardrail 1 | Parse-tree validation (pglast, PostgreSQL 18 parser) | `app/querypilot/guardrails/validator.py` (L197-251 `validate_query()`, L325-392 `validate_index()`, L397-411 `validate_rewrite()`)<br>`app/querypilot/approval/service.py` (L84-95 `check_with_planner()`)<br>`app/tests/test_validator.py` (62 tests), `app/tests/test_save_query_integration.py` | `validate_query/index/rewrite`, `check_with_planner` | Enforceable code check on every statement (input, sandbox, executor re-check). A saved query is also planned by PostgreSQL without running it, so unknown columns and wrong types are refused at save time. |
 | Guardrail 2 | Database roles + timeouts (permission scoping) | `db/target/10_init.sh` (L11-27), `db/sandbox/10_init.sh`, `db/memory/10_init.sh` | `agent_ro`, `executor`, `sandbox_runner` | agent_ro: SELECT only on 4 tables; only executor can change the target. |
 | Guardrail 3 | DDL event triggers in the database | `db/seed/03_guards.sql` (L7-45) | `qp_guard_ddl`, `qp_guard_index_am` | executor/sandbox_runner may only CREATE INDEX (B-tree, not CONCURRENTLY). |
 | Guardrail 4 | Bound single-use approval tokens | `app/querypilot/approval/service.py` (L169-177 `_check()`, L194-253 `apply()`)<br>`db/target/qp_schema.sql` (L19-39) | `service.apply` | HMAC token bound to change SHA-256, DB, schema hash, run; consumed in the change's transaction. |
@@ -343,6 +343,7 @@ notes/            DEV_JOURNAL.md (factual build log)
   FastAPI, sse-starlette, psycopg 3, pglast, openai (client pointed at NVIDIA NIM), pydantic.
 * PostgreSQL 18 documentation excerpts in `docs_snapshot/pg18/` © The PostgreSQL Global Development Group, used under
   the PostgreSQL License (full notice in `docs_snapshot/pg18/LEGALNOTICE.txt`).
-* UI stylesheet adapted from the author's own QueryPilot prototype.
+* UI stylesheet adapted from the author's own QueryPilot prototype (a mock-up made with Claude as a claude.ai artifact;
+  attribution comment at the top of `app/querypilot/web/style.css`).
 * No code copied from tutorials, GitHub repositories or Stack Overflow. AI-assisted development is disclosed in
   `PROCESS_LOG.md`.
