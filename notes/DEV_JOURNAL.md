@@ -247,3 +247,11 @@ Fixes: JSON mode on by default; max_tokens x2.5 for reasoning models; repair tur
     without a committed PROCESS_LOG.md or with uncommitted changes; checks no .env is inside (2.6 MB, 209 files).
 - Demo queries re-timed on the target (customers-email-ci-prefix ~86-160 ms, customers-email-prefix 11 ms,
   orders-on-day ~410-510 ms, customer-by-email 10 ms): all above the 2 ms skip, so every demo step still triggers.
+
+## 2026-12-06 10:20-10:35: final pre-recording check
+- Laptop: app rebuilt at 2486fa6, 4 services healthy, 109 tests passed, 5 pages with no browser errors, Ollama
+  gemma4:e4b up. reset_demo, then the checklist's prep run QP-1206-182241-fc67 (orders-on-day, hybrid): 370.58 ms
+  target, attempt 1 passed 101.25x, 1 cloud / 4 local calls, rejected (shown from history in demo step 10).
+- VM: push.sh deployed 2486fa6; real run QP-1206-182432-dee7 (cloud routing): 821.56 ms target, 102.09x, 3 cloud
+  calls, 214 s, rejected; then vm.sh reset-demo: 0 runs, 0 approvals, 0 qp_ indexes (target and template), 0 table
+  comments, 0 demo memory, 4 seed queries. VM stopped (TERMINATED); volumes keep the clean state.
