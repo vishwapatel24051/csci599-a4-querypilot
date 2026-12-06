@@ -103,10 +103,13 @@ function showQuery(){
   const q = S.queries.find(x => x.query_key === key);
   const v = q && q.versions.find(x => x.version === +ver);
   if (!v) return;
-  S.selected = {query_key: key, version: +ver, sql: v.sql_text, title: q.title};
+  S.selected = {query_key: key, version: +ver, sql: v.sql_text, title: q.title, old: v.version < q.version};
   $('queryFile').textContent = key + '.sql';
   $('queryVersionTag').textContent = `v${v.version} · ${v.source}${v.approval_id ? ' · approval #' + v.approval_id : ''}`
-    + (v.version < q.version ? ` · older version (latest is v${q.version})` : '');
+    + (S.selected.old ? ` · older version: select v${q.version} (latest) to run` : '');
+  // Only the latest version can be run: a change found for an older one could never be approved.
+  $('runButton').disabled = S.selected.old || !$('progressBar').classList.contains('hidden');
+  $('runButton').title = S.selected.old ? `v${v.version} was replaced by v${q.version}. Select v${q.version} (latest) to run it.` : '';
   $('sqlView').innerHTML = highlight(v.sql_text);
   $('lineNumbers').textContent = v.sql_text.split('\n').map((_, i) => i + 1).join('\n');
   $('queryHint').textContent = q.title;
@@ -167,7 +170,7 @@ function follow(runId, after){   // stream a run's events after seq `after` (0 =
 }
 function setRunning(on){
   $('progressBar').classList.toggle('hidden', !on);
-  $('runButton').disabled = on;
+  $('runButton').disabled = on || !!(S.selected && S.selected.old);
   $('runStatus').className = 'tag ' + (on ? 'amber' : 'green');
   $('runStatus').textContent = on ? 'Running' : (S.detail ? S.detail.run.status : 'Idle');
 }

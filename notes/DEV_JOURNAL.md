@@ -218,3 +218,8 @@ Fixes: JSON mode on by default; max_tokens x2.5 for reasoning models; repair tur
 - Fix (app.js v11): after an applied rewrite the dropdown selects the new version; an older version's tag says
   "older version (latest is vN)". Rebuilt while no run was executing.
 - Noticed, not changed: a refused approval stays "pending" in the approvals list until it expires.
+- User: "why suggest a change if it's already applied and then refuse it?" Right: the stale-version check only ran
+  at approval time. Now a run on an older version is not started at all: runner.start_run(latest_only=True) from the
+  API → 409 "orders-on-day v1 is an older version: v2 replaced it …", before any run record or LLM call; the UI
+  disables Run agent for older versions (app.js v12, checked in headless Chrome). Scripts/tests can still run an old
+  version directly. New test; suite 109 passed. (User's eval-e02 v1 run was refused the same way before this fix.)

@@ -118,8 +118,9 @@ class StartRun(BaseModel):
 def start(r: StartRun):
     rate_limit("run")
     try:
-        return {"run_id": runner.start_run(r.query_key, r.version, background=True, local_only=r.local_only)}
-    except runner.Busy as e:
+        return {"run_id": runner.start_run(r.query_key, r.version, background=True, local_only=r.local_only,
+                                           latest_only=True)}
+    except (runner.Busy, runner.OlderVersion) as e:
         raise HTTPException(409, str(e))
     except runner.LocalUnavailable as e:
         raise HTTPException(400, str(e))

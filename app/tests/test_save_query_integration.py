@@ -44,3 +44,29 @@ def test_valid_query_passes_the_planner_check():
         # A runtime-only error is not visible to the planner: this one is saved and fails in the run instead.
         service.check_with_planner(conn, "SELECT id, total / 0 AS x FROM orders WHERE customer_id = 5 ORDER BY id",
                                    catalog)
+
+
+def test_run_on_an_older_version_is_not_started():
+    """The UI/API path (latest_only=True) refuses to start a run on a version that a newer one replaced: an approval
+    for it would be refused at the end anyway. Raised before any run record or LLM call."""
+    import os
+
+    import psycopg
+
+    from querypilot.agent import runner
+    from querypilot.config import get_settings
+
+    key = "pytest-versions"
+    s = get_settings()
+    admin = (f"host={s.target_host} port={s.target_port} dbname=orders_demo user=qp_admin "
+             f"password={os.environ['TARGET_ADMIN_PASSWORD']}")
+    try:
+        service.save_user_query(key, "v1", "SELECT id, total FROM orders WHERE customer_id = 5 ORDER BY id", "pytest")
+        service.save_user_query(key, "v2", "SELECT id, total FROM orders WHERE customer_id = 6 ORDER BY id", "pytest")
+        with pytest.raises(runner.OlderVersion) as e:
+            runner.start_run(key, 1, background=False, latest_only=True)
+        assert "v2 (latest)" in str(e.value)
+        assert not runner._active
+    finally:
+        with psycopg.connect(admin, autocommit=True) as a:
+            a.execute("DELETE FROM qp.saved_queries WHERE query_key = %s", (key,))

@@ -30,6 +30,11 @@ class LocalUnavailable(RuntimeError):
     pass
 
 
+class OlderVersion(RuntimeError):
+    """The selected saved-query version has been replaced by a newer one. A run on it could never be applied (an
+    approval is bound to the version it tested and is refused once a newer version exists), so it is not started."""
+
+
 def graph():
     global _graph, _pool
     with _lock:
@@ -60,10 +65,17 @@ def _invoke(payload, run_id: str) -> None:
 
 
 def start_run(query_key: str, version: int | None = None, background: bool = True, config: dict | None = None,
-              local_only: bool = False) -> str:
+              local_only: bool = False, latest_only: bool = False) -> str:
     q = service.get_query(query_key, version) if version else service.latest_query(query_key)
     if q is None:
         raise KeyError(f"no saved query {query_key!r} v{version}")
+    if latest_only and version:
+        latest = service.latest_query(query_key)
+        if latest and latest["version"] > q["version"]:
+            why = "an approved change saved it" if latest.get("source") == "approved_rewrite" else "it was saved later"
+            raise OlderVersion(f"{query_key} v{q['version']} is an older version: v{latest['version']} replaced it "
+                               f"({why}). Select v{latest['version']} (latest) and run that instead; a change found "
+                               f"for v{q['version']} could not be approved.")
     if local_only and get_settings().llm_routing == "cloud":
         raise LocalUnavailable("this deployment runs with routing mode 'cloud' (no local model), so a run cannot be "
                                "kept on this machine")
