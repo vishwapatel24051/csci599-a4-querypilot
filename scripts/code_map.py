@@ -59,27 +59,7 @@ def build() -> str:
          "`plan`, `test`, `reflect`, `run_trial`",
          "Each candidate states its expected plan/speedup; the sandbox verifies results + speedup; expected-vs-observed "
          "mismatch and the failed check feed `reflect` and the next plan (max 2 attempts in the app, 3 in the evaluation harness)."),
-        ("Advanced Feature 2", "Long-term memory with cross-session persistence",
-         "<br>".join([
-             ref(f"{PKG}/memory/store.py", ("SCHEMA", py_assign(f"{PKG}/memory/store.py", "SCHEMA")),
-                 ("remember()", py_range(f"{PKG}/memory/store.py", "remember")),
-                 ("recall()", py_range(f"{PKG}/memory/store.py", "recall"))),
-             ref(f"{PKG}/catalog.py", ("Table.fingerprint()", py_range(f"{PKG}/catalog.py", "Table.fingerprint"))),
-             ref(f"{PKG}/agent/runner.py", ("graph() PostgresSaver", py_range(f"{PKG}/agent/runner.py", "graph"))),
-             ref(g, ("recall()", py_range(g, "recall")), ("_finish_impl()", py_range(g, "_finish_impl")))]),
-         "`store.remember/recall`, `PostgresSaver`",
-         "Memory Postgres on its own named volume. Outcomes keyed by per-table SHA-256 fingerprints (before/after). "
-         "LangGraph checkpoints in the same DB: a pending approval survives `docker compose down`/`up`."),
-        ("Advanced Feature 3", "Human-in-the-loop approval",
-         "<br>".join([
-             ref(g, ("request_approval()", py_range(g, "request_approval")), ("await_approval() interrupt()", py_range(g, "await_approval")),
-                 ("execute()", py_range(g, "execute"))),
-             ref(f"{PKG}/agent/runner.py", ("resume() Command(resume=…)", py_range(f"{PKG}/agent/runner.py", "resume"))),
-             ref(f"{PKG}/api/main.py", ("decide()", py_range(f"{PKG}/api/main.py", "decide"))),
-             ref(f"{PKG}/web/app.js", ("openApproval()", text_range(f"{PKG}/web/app.js", r"^async function openApproval", r"^}")))]),
-         "`await_approval`, `runner.resume`",
-         "LangGraph `interrupt()` before the executor; web form (non-developer) resumes with `Command(resume=…)`."),
-        ("Advanced Feature 4", "Agentic RAG with iterative retrieval",
+        ("Advanced Feature 2", "Agentic RAG with iterative retrieval",
          "<br>".join([
              ref(g, ("retrieve()", py_range(g, "retrieve")), ("grade()", py_range(g, "grade")),
                  ("_route_after_grade()", py_range(g, "_route_after_grade"))),
@@ -90,6 +70,26 @@ def build() -> str:
          "`retrieve`, `grade`, `verify_citations`",
          "LLM chooses searches/catalog facts, grades results, re-fetches only if weak (max 3 rounds). Citations must be "
          "in the retrieved set, match server major version, pass a lexical support check."),
+        ("Advanced Feature 3", "Human-in-the-loop approval",
+         "<br>".join([
+             ref(g, ("request_approval()", py_range(g, "request_approval")), ("await_approval() interrupt()", py_range(g, "await_approval")),
+                 ("execute()", py_range(g, "execute"))),
+             ref(f"{PKG}/agent/runner.py", ("resume() Command(resume=…)", py_range(f"{PKG}/agent/runner.py", "resume"))),
+             ref(f"{PKG}/api/main.py", ("decide()", py_range(f"{PKG}/api/main.py", "decide"))),
+             ref(f"{PKG}/web/app.js", ("openApproval()", text_range(f"{PKG}/web/app.js", r"^async function openApproval", r"^}")))]),
+         "`await_approval`, `runner.resume`",
+         "LangGraph `interrupt()` before the executor; web form (non-developer) resumes with `Command(resume=…)`."),
+        ("Advanced Feature 4", "Long-term memory with cross-session persistence",
+         "<br>".join([
+             ref(f"{PKG}/memory/store.py", ("SCHEMA", py_assign(f"{PKG}/memory/store.py", "SCHEMA")),
+                 ("remember()", py_range(f"{PKG}/memory/store.py", "remember")),
+                 ("recall()", py_range(f"{PKG}/memory/store.py", "recall"))),
+             ref(f"{PKG}/catalog.py", ("Table.fingerprint()", py_range(f"{PKG}/catalog.py", "Table.fingerprint"))),
+             ref(f"{PKG}/agent/runner.py", ("graph() PostgresSaver", py_range(f"{PKG}/agent/runner.py", "graph"))),
+             ref(g, ("recall()", py_range(g, "recall")), ("_finish_impl()", py_range(g, "_finish_impl")))]),
+         "`store.remember/recall`, `PostgresSaver`",
+         "Memory Postgres on its own named volume. Outcomes keyed by per-table SHA-256 fingerprints (before/after). "
+         "LangGraph checkpoints in the same DB: a pending approval survives `docker compose down`/`up`."),
         ("Advanced Feature 5", "Hybrid cloud-local inference with intelligent routing",
          "<br>".join([
              ref(f"{PKG}/agent/router.py", ("personal_data_literals()", py_range(f"{PKG}/agent/router.py", "personal_data_literals")),

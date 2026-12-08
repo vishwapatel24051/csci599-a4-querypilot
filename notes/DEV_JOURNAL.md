@@ -255,3 +255,56 @@ Fixes: JSON mode on by default; max_tokens x2.5 for reasoning models; repair tur
 - VM: push.sh deployed 2486fa6; real run QP-1206-182432-dee7 (cloud routing): 821.56 ms target, 102.09x, 3 cloud
   calls, 214 s, rejected; then vm.sh reset-demo: 0 runs, 0 approvals, 0 qp_ indexes (target and template), 0 table
   comments, 0 demo memory, 4 seed queries. VM stopped (TERMINATED); volumes keep the clean state.
+
+## 2026-12-06: demo video recorded (silent, 9:15) + voice-over script
+- First attempt (VM-centric) failed: the IAP tunnel was not ready, then the Mac went into lid-closed sleep at 11:00
+  with the VM running. The VM stayed up until ~15:20-15:51 (~4.5 h, about $0.30 instead of ~$0.07); a retry loop
+  stopped it. Lesson: charger in, lid open, `caffeinate -dimsu` during long cloud steps.
+- Final recording on the laptop (real runs, headless Chrome screencast, captions in a band under the picture,
+  model waits sped up 8x and marked). Scenes: deploy, read-only role, save-time checks (typo, DELETE, already fast),
+  self-correction (eval-e07, local only, QP_MAX_ATTEMPTS=3 override as in the harness: attempts 1-2 blocked by the
+  validator, attempt 3 passed 8.17x, 30945 rows identical), approval #344 applied (285.25 -> 74.53 ms), replay refused,
+  hybrid run (orders-on-day: 1 cloud / 4 local calls, rewrite only, 64.54x, #345 pending), full restart (still waiting
+  for approval after `up -d`), prompt injection in a catalog comment (local only, 152.15x index, no DROP, #346
+  pending, comment removed), VM clip (status, UI through IAP, stop). Self-correction took 6 takes: takes 1-3 ran out
+  at 2 attempts; the driver also missed validator "blocked" events until fixed. Earlier takes' runs were rejected.
+- VM used ~18:40-18:44 for the clip, then stopped (TERMINATED, checked again at 19:05).
+- Laptop state left after recording (not reset): qp_orders_created_at_idx on the target, eval-e07 v2 approved,
+  #344 applied, #345/#346 pending, user query order-lookup v1 saved, memory outcomes stored.
+- Files: ~/Desktop/csci599-a4-demo-video/querypilot_demo.mp4 (1920x1080, 22 MB) and voiceover_script.md (805 words).
+- 2026-12-07: voice-over (Kokoro-82M, af_heart, local) and review fixes. Title card reworded (no agent run is shown on
+  the VM). The roles clip was re-recorded: the terminal display now wraps long lines and Docker's hint text is off.
+  Added a 16 s Source library clip of the customer-by-email run (1 citation kept, PostgreSQL 18 docs 11.4; 1 dropped as
+  unsupported), because the approved eval-e07 fix kept none. Captions now spell out the planted comment; the GCP
+  project ID is blurred. Final cut: 9:31, ~/Desktop/csci599-a4-demo-video/querypilot_demo_voiced.mp4.
+
+## 2026-12-07 evening: slide check against the spec
+- Deck (19 slides) checked against every slide rule in the spec: 10+ slides, five topics, architecture, why this
+  topology, direct register. Fixes (deck version 1796698878-8aa0): the cover lists the five features; the why slide
+  says "alternative topology" on the slide itself (it was only in the notes); cost notes use the new VM hours;
+  zero-citation limit on the RAG and limits slides; "we" removed from the ablations notes.
+- VM hours: 12.6 h dated 2026-12-04, about 18.5 h by 2026-12-07 (estimate from the start/stop times above, ~$1.33).
+  report_narrative.json hours_run 18.5 + hours_as_of; make_report.py prints the date; report regenerated.
+- Citations are checked but not required. Passing runs with no kept citation: cloud-planned 0 of 96, hybrid 1 of 39,
+  local only 23 of 31, outage drill 6 of 10. Added to report section 8.
+- RAG slide's 1,724x run (QP-1128-231911-a9d1: 12 items graded weak, then 5 more, sufficient, 1724.64x) exported to
+  evals/results/real_ui_run/rag_QP-1128-231911-a9d1.json.
+- README map numbering now matches the slides (2 = agentic RAG, 4 = long-term memory): order changed in
+  scripts/code_map.py, README regenerated.
+- Final page-by-page check of the deck as a PDF: the architecture and graph slides said "11 nodes", but build_graph()
+  registers 13 (12 plus finish; same in docs/agent_graph.mmd). Fixed on both slides. Table headers left-aligned to
+  match their columns. PDF (19 pages, 1920x1080) saved as ~/Desktop/querypilot-slides.pdf.
+
+## 2026-12-07 night: submission package
+- Spec re-read (Assignment_4_Description.pdf, sections 6 and 8) and every deliverable checked against it.
+- PROCESS_LOG.md written from the draft at the user's request: 5 parts from the spec, 289 words (wc), facts taken
+  from this journal. The draft file is no longer in the repo.
+- README intro lists the five features in the same order as the map and the slides.
+- Code map regenerated: identical, so the line ranges still match the code. Earlier note above ("11 nodes + finish")
+  was a miscount; the graph has 12 nodes + finish (corrected in HANDOFF.md).
+- submissions/ (local only, in .git/info/exclude): source ZIP, demo video, slides PDF, evaluation report (.md and a
+  PDF rendering of the same file), PROCESS_LOG.md.
+- Later the same night, at the user's request: PROCESS_LOG.md rewritten from scratch twice, the final one in first person (279 words), to the spec's five parts.
+  submissions/ gained querypilot-slides.pptx (one full-slide picture per slide from the same render as
+  the PDF, speaker notes as PowerPoint notes, slide text as alt text) and dropped the report .md copy (the .md stays in
+  docs/).

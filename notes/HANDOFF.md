@@ -51,7 +51,7 @@ Built and verified (numbers in DEV_JOURNAL.md):
   = PostgreSQL IMMUTABLE error FAIL; Query B range rewrite + index = 107× PASS (4359 rows identical in order).
 * Docs snapshot: 229 chunks from 29 PostgreSQL 18 pages (`docs_snapshot/pg18`, legal notice saved).
 * Approvals/executor integration tests pass (forged refused, apply once, replay refused, schema-change refused).
-* LangGraph graph (11 nodes + finish) with PostgresSaver; stub-LLM flow test passes (fail → reflect → pass → interrupt
+* LangGraph graph (12 nodes + finish) with PostgresSaver; stub-LLM flow test passes (fail → reflect → pass → interrupt
   → reject → memory). Mermaid: `docs/agent_graph.mmd`.
 * FastAPI + SSE + web UI (prototype CSS) in the app container. Endpoints in `app/querypilot/api/main.py`.
 * Eval set `evals/tasks.json`: 13 tasks + 1 trap, all screened with reference fixes (`evals/results/task_screen.json`).

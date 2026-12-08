@@ -557,7 +557,9 @@ def cost(main: dict | None, narr: dict) -> str:
                  f"${7 * g['demo_hours_per_day'] * run_h + disk_w:.2f}"],
                 ["Cloud cost per week, VM stopped", f"disk only ≈ ${disk_w:.2f}"],
                 ["Cloud cost actually incurred (estimate)",
-                 f"{g['hours_run']} h of VM time × ${run_h:.3f}/h ≈ ${g['hours_run'] * run_h:.2f}, plus disk ≈ "
+                 f"{g['hours_run']} h of VM time"
+                 + (f" (to {g['hours_as_of']}, from the start/stop times in notes/DEV_JOURNAL.md)" if g.get("hours_as_of") else "")
+                 + f" × ${run_h:.3f}/h ≈ ${g['hours_run'] * run_h:.2f}, plus disk ≈ "
                  f"${disk_w / 7:.2f}/day since {g['created']}; paid from course education credit"]]
     else:
         out += [["Cloud deployment cost per week", "$0 (Docker Compose on the laptop; no cloud resources)"]]
